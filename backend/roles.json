@@ -1,0 +1,97 @@
+
+{
+
+  "roles": [
+
+    {
+
+      "role": "CEO",
+
+      "description": "The Chief Executive Officer sets the strategic vision and long-term goals of the firm. Oversees growth initiatives, evaluates firm-wide performance metrics, manages relationships with key partners and clients, and ensures overall profitability and sustainability."
+
+    },
+
+    {
+
+      "role": "CMO",
+
+      "description": "The Chief Marketing Officer drives client acquisition, retention, and brand positioning. Oversees marketing campaigns, referral source tracking, SEO, social media, and client engagement strategies to grow the firm's visibility and client base."
+
+    },
+
+    {
+
+      "role": "CFO",
+
+      "description": "The Chief Financial Officer manages the firm's financial planning, budgeting, forecasting, and reporting. Analyzes profitability by attorney, practice area, and matter type, and ensures financial compliance, cash flow health, and sound investment in firm operations."
+
+    },
+
+    {
+
+      "role": "COO",
+
+      "description": "The Chief Operating Officer ensures smooth day-to-day operations across departments. Manages resource allocation, HR, IT, vendor relationships, compliance protocols, and performance efficiency initiatives to streamline internal processes."
+
+    },
+
+    {
+
+      "role": "Managing Partner",
+
+      "description": "The Managing Partner provides executive leadership across all departments. Oversees practice area performance, supervises partners and associates, and drives accountability for billing, collections, and client outcomes while aligning firm culture with strategic goals."
+
+    },
+
+    {
+
+      "role": "Firm Administrator",
+
+      "description": "The Firm Administrator handles administrative, HR, and office management tasks. Coordinates onboarding, benefits, vendor contracts, and compliance tracking, and ensures that staff and attorneys have the tools and resources to operate efficiently."
+
+    },
+
+    {
+
+      "role": "Paralegal",
+
+      "description": "The Paralegal supports attorneys by preparing legal documents, conducting research, managing case files, and maintaining deadlines. Plays a key role in tracking task completion, time entry accuracy, and ensuring smooth case progression."
+
+    },
+
+    {
+
+      "role": "Partner",
+
+      "description": "A Partner contributes to business development, legal strategy, and mentoring junior attorneys. Responsible for originating business, meeting billing targets, overseeing client relationships, and contributing to firm-wide leadership decisions."
+
+    },
+
+    {
+
+      "role": "Associate Attorney",
+
+      "description": "An Associate Attorney handles client matters under supervision, logs time, drafts legal documents, and attends court or client meetings. Focuses on meeting billable hour goals, developing legal skills, and contributing to case outcomes."
+
+    },
+
+    {
+
+      "role": "Marketing Manager",
+
+      "description": "The Marketing Manager executes marketing campaigns, monitors lead pipelines, manages CRM tools, tracks campaign ROI, and assists with digital strategies to support client growth goals under the direction of the CMO."
+
+    },
+
+    {
+
+      "role": "Intake Specialist",
+
+      "description": "The Intake Specialist is the first point of contact for potential clients. Manages initial client communications, schedules consultations, enters data into the CRM, and ensures high responsiveness and conversion efficiency."
+
+    }
+
+  ]
+
+}
+ 
