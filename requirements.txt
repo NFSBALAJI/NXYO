@@ -20,3 +20,4 @@ flask-cors
 openai
 langchain-openai
 passlib[bcrypt]
+jwt

@@ -1,6 +1,6 @@
 from typing import List
 from backend.llm_model import GroqLLM
-from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
+from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, DATA_BASE_NODE_PROMPT, THINGS_TOCONSIDER_FOR_DB, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
 from backend.state import Section, WorkerState, State
 from .db_tools import get_sql_toolkit
 from langchain_tavily import TavilySearch
@@ -92,7 +92,7 @@ def create_planned_answer_node(state: State):
     from backend.workflow_methods import current_date_tool
     tools.append(current_date_tool)
     from .utils import get_description_from_role_json
-    agent_exec = create_react_agent(llm, tools=tools, prompt=PLAN_AND_ANSWER_PROMPT.format(role=state['role'], description=get_description_from_role_json(state["role"])))
+    agent_exec = create_react_agent(llm, tools=tools, prompt=PLAN_AND_ANSWER_PROMPT.format(role=state['role'], description=get_description_from_role_json(state["role"]),database_considerations=THINGS_TOCONSIDER_FOR_DB))
     message = HumanMessage(content=state['query'])
     output = agent_exec.invoke({"messages": [message]})
     messages = output['messages']
@@ -136,34 +136,7 @@ def database_node(state):
     from backend.llm_model import GroqLLM
     llm = GroqLLM().get_model()
     sql_agent = create_sql_agent(llm=llm, db=db, agent_type=AgentType.ZERO_SHOT_REACT_DESCRIPTION,top_k=50000,verbose=True)
-    res = sql_agent.invoke({'input': f"""
-    You are an agent designed to interact with a SQL database.
-Given an input question, create a syntactically correct {db.dialect} query to run,
-then look at the results of the query and return the answer. Unless the user
-specifies a specific number of examples they wish to obtain.
-
-You can order the results by a relevant column. 
-Never query for all the columns from a specific table,only ask for the relevant columns given the question. 
-The amounts in revenue table are individual amounts not total amounts. So MAKE SURE to sum them up. DO NOT SKIP THIS.
-When considering collection amounts take discount into account. use billed time amount from revenue unless otherwise specified.
-
-If rate is being calculated use percentage instead of floats.
-
-You MUST double check your query before executing it. If you get an error while
-executing a query, rewrite the query and try again.
-
-You MUST double check all calculated values in final answer. 
-If you get any incorrect calculated values, do not include them in the final answer.
-
-DO NOT make any DML statements (INSERT, UPDATE, DELETE, DROP etc.) to the
-database.
-
-To start you should ALWAYS look at the tables in the database to see what you
-can query. Do NOT skip this step.
-
-Make sure the answer to question is formatted in markdown format.
-     Question:\n {question}\n
-"""})
+    res = sql_agent.invoke({'input': DATA_BASE_NODE_PROMPT.format(question=question,dialect=db.dialect, db_considerations=THINGS_TOCONSIDER_FOR_DB)})
     print("#############################\n", res['output'], "\n#############################")
     return {"complete_context": res['output']}
 
