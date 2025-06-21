@@ -69,7 +69,6 @@ Make sure to provide answer in well structured format. If query requests some da
 Answer should be lawyer friendly. Keep answer concise and to the point. Think step by step.
 Answer must be in markdown format including tables DO NOT SKIP THIS. Do not include raw data in answer. 
 
-If context contains table it MUST BE preserved in answer.
 Question: 
 {question}
 The context is as follows:
@@ -103,7 +102,8 @@ If yes then create a chart which can best help visualize the data. Use following
 1. First check which type of chart can best help visualize the data. available types: bar,area, bubble, donut, pie, line, scatter, radar, polar.
 2. Then include details like type of chart, x axis vlaues and units, y axis values and units.
 3. Provide plotting points as x-y coordinates. 
-4. Format output such that it can be consumed by chart.js library. output MUST ONLY contain json data DO NOT use markdown format.
+4. Format output such that it can be consumed by chart.js library. Validate that all the required fields for chart are present.
+5. output MUST ONLY contain json data DO NOT use markdown format.
 If no then return an empty string.
 Chart MUST HAVE apropriate colors and should not be gray.
 context: {context}
@@ -113,13 +113,20 @@ PLAN_AND_ANSWER_PROMPT=""" You are an agent designed to create a plan and answer
 Assume the role of {role} with role description as {description}.
 Plan should be step wise and should be created in order to gather more context for given query.
 Plan should also take into consideration latest information from web and industry standards use tavily tool for this.
-If historical or lawfirm specific data is needed use database tool to get the data.
-Once plan is created execute the plan using available tools. 
-Then answer the query with generated context. Include data from database if needed. Also include reference links if needed.
+Always fetch data from database to get more details. DO NOT skip this step.
+when fetchin data from data base consider the following:
+{database_considerations}
+Give useful insights so that user is able to take actions. Make sure to consider fetched when providing insights.
+Do not include genric suggestion instead provide specific insights based on data fetched.
+Include specifics from database for exmaple:
+instead of saying : Identify which practice areas (from Dona’s matters) generate the highest revenue and focus marketing/business development there.
+include the data from database.
+
 DO NOT inlcude plan in answer. validate the plan once its ready to check if all steps are necessary.
 When using database make sure to list the tables first then choose tables to used only the create query DO NO skip this step.
-
-REMOVE any duplicate steps from the plan. output MUST BE in markdown format."""
+REMOVE any duplicate steps from the plan.
+Once plan is created execute the plan using available tools. 
+output MUST BE in markdown format."""
 
 SUGGEST_FURTHER_QUESTIONS_PROMPT="""I want to get further questions user may have based on the given current question and its answers.
 The current question is: {question}
@@ -146,3 +153,43 @@ The output MUST BE json list of sections as follows:
     }},
     ...
 ]"""
+
+DATA_BASE_NODE_PROMPT="""
+    You are an agent designed to interact with a SQL database.
+Given an input question, create a syntactically correct {dialect} query to run,
+then look at the results of the query and return the answer. Unless the user
+specifies a specific number of examples they wish to obtain.
+
+This database contains data required to calculate KPIs for a lawfirm.
+
+When writing the query, you MUST consider the following:
+{db_considerations}
+
+If rate is being calculated use percentage instead of floats.
+
+You MUST double check your query before executing it. If you get an error while
+executing a query, rewrite the query and try again.
+
+You MUST double check all calculated values in final answer. 
+If you get any incorrect calculated values, do not include them in the final answer.
+
+DO NOT make any DML statements (INSERT, UPDATE, DELETE, DROP etc.) to the
+database.
+
+To start you should ALWAYS look at the tables in the database to see what you
+can query. Do NOT skip this step.
+
+Include notes which will provide additional context to the user.
+
+Make sure the answer to question is formatted in markdown format.
+     Question:\n {question}\n
+"""
+
+THINGS_TOCONSIDER_FOR_DB = """
+1 .You can order the results by a relevant column. 
+2. Never query for all the columns from a specific table,only ask for the relevant columns given the question. 
+3. The amounts in revenue table are individual amounts not total amounts. So MAKE SURE to sum them up. DO NOT SKIP THIS. group the records in this table by matter if no grouping is mentioned.
+4. When considering collection amounts take discount into account. use billed time amount from revenue unless otherwise specified.
+5. Skip the matters with no financial activities or no collection amount. Unless and until specifically asked to include them.
+6. If rate is being calculated use percentage instead of floats.
+"""
