@@ -2,6 +2,7 @@ from typing import List
 from backend.llm_model import GroqLLM
 from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, DATA_BASE_NODE_PROMPT, THINGS_TOCONSIDER_FOR_DB, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
 from backend.state import Section, WorkerState, State
+from backend.utils import get_description_from_role_json
 from .db_tools import get_sql_toolkit
 from langchain_tavily import TavilySearch
 from langchain_core.prompts import PromptTemplate
@@ -67,10 +68,10 @@ def final_answer_node_data_base(state: State) -> dict:
     llm = GroqLLM().get_model()
     prompt = PromptTemplate(
         template=FINAL_ANSWER_DATABASE_PROMPT,
-        input_variables=["context","question"],
+        input_variables=["context","question", "role", "description"],
     )
     chain = prompt | llm
-    response = chain.invoke({"question": state['query'],"context": state['complete_context']})
+    response = chain.invoke({"question": state['query'],"context": state['complete_context'],"role": state['role'], "description": get_description_from_role_json(state["role"])})
     return {"answer": response.content}
 
 def create_grpah_node(state: State):

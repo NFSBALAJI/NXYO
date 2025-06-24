@@ -39,7 +39,8 @@ def get_workflow():
     workflow.add_edge(START, "choose_category")
     workflow.add_conditional_edges("choose_category", check_if_general_or_law,{"GENERAL": "general_query_answer", "LAW_KPI": "choose_query_type"})
     workflow.add_edge("general_query_answer", END)
-    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "database_node", "ANALYSIS": "choose_role_to_answer_query", "REPORT": "create_sections_node"})
+    workflow.add_edge("choose_query_type", "choose_role_to_answer_query")
+    workflow.add_conditional_edges("choose_role_to_answer_query", check_if_data_or_analysis, {"DATABASE": "database_node", "ANALYSIS": "choose_role_to_answer_query", "REPORT": "create_sections_node"})
     workflow.add_edge("choose_role_to_answer_query", "create_planned_answer_node")
     
     # workflow.add_edge("create_plan_to_answer_query_v2", END)
