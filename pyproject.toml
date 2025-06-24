@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nyxo-backend"
+version = "1.0.1"
+authors = [
+    {name = "Nyxo Team"}
+]
+description = "Nyxo Backend - Law Firm KPI Analytics"
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dynamic = ["dependencies"]
+
+[project.scripts]
+nyxo-backend = "api.main:main"
+
+[tool.setuptools]
+packages = ["backend", "api"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+backend = ["*.json", "*.py"]
+api = ["*.py"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}

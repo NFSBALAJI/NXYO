@@ -1,5 +1,6 @@
 README.md
-setup.py
+pyproject.toml
+requirements.txt
 api/__init__.py
 api/main.py
 backend/Prompts.py

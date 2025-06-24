@@ -173,8 +173,16 @@ copy_source_files() {
         cp requirements.txt "$PACKAGE_DIR/"
     fi
     
+    # Copy pyproject.toml (modern packaging configuration)
+    if [[ -f "pyproject.toml" ]]; then
+        cp pyproject.toml "$PACKAGE_DIR/"
+    fi
+    
+    # Copy setup.py for backward compatibility (if it exists)
     if [[ -f "setup.py" ]]; then
         cp setup.py "$PACKAGE_DIR/"
+    elif [[ -f "setup.py.bak" ]]; then
+        cp setup.py.bak "$PACKAGE_DIR/setup.py"
     fi
     
     # Copy certificates if they exist
@@ -337,42 +345,11 @@ create_tar_package() {
 create_wheel_package() {
     log_info "Creating wheel package..."
     
-    # Update setup.py with requirements
-    cat > setup.py << EOF
-from setuptools import setup, find_packages
-
-with open("requirements.txt", "r") as fh:
-    requirements = fh.read().splitlines()
-
-setup(
-    name="nyxo-backend",
-    version="$VERSION",
-    author="Nyxo Team",
-    description="Nyxo Backend - Law Firm KPI Analytics",
-    long_description_content_type="text/markdown",
-    packages=find_packages(),
-    install_requires=requirements,
-    python_requires=">=3.9",
-    classifiers=[
-        "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: MIT License",
-        "Operating System :: OS Independent",
-    ],
-    entry_points={
-        'console_scripts': [
-            'nyxo-backend=api.main:main',
-        ],
-    },
-    include_package_data=True,
-    package_data={
-        'backend': ['*.json', '*.py'],
-        'api': ['*.py'],
-    },
-)
-EOF
-
-    python3 setup.py bdist_wheel
-    mv dist/*.whl "$DIST_DIR/"
+    # Install build tool if not present
+    pip install --quiet build
+    
+    # Use modern build tool instead of setup.py
+    python3 -m build --wheel --outdir "$DIST_DIR"
     
     log_success "Wheel package created in $DIST_DIR"
 }
