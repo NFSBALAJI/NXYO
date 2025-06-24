@@ -1,0 +1,2 @@
+[console_scripts]
+nyxo-backend = api.main:main
