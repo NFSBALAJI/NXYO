@@ -20,4 +20,4 @@ openai
 langchain-openai
 passlib[bcrypt]
 PyJWT
-python_dotenv
+python-dotenv
