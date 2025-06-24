@@ -61,7 +61,7 @@ definitions:
           - echo "Preparing for EC2 deployment..."
           - apt-get update && apt-get install -y openssh-client
           - echo "Uploading package to EC2..."
-          # Add your EC2 deployment commands here
+          - echo "Add your EC2 deployment commands here"
           - echo "Package ready for manual deployment"
           - echo "Run the following commands on your EC2 instance:"
           - echo "1. Download the package from artifacts"
@@ -89,7 +89,7 @@ pipelines:
           name: Create Release Package
           script:
             - echo "Installing packaging dependencies..."
-            - pip install --upgrade pip wheel setuptools
+            - pip install --upgrade pip wheel setuptools build
             - echo "Creating release package with tag version..."
             - chmod +x package.sh
             - ./package.sh -t all -v ${BITBUCKET_TAG#v} -c
