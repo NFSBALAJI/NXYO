@@ -51,3 +51,4 @@ Thumbs.db
 .venv/
 data/
 data/chat_history.db
+build/

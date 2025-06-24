@@ -2,7 +2,6 @@ langgraph
 langchain-core
 langchain-groq
 langchain-community
-dotenv
 tavily-python
 python-dotenv
 langchain
@@ -20,4 +19,5 @@ flask-cors
 openai
 langchain-openai
 passlib[bcrypt]
-jwt
+PyJWT
+python-dotenv

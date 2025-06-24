@@ -14,7 +14,7 @@ definitions:
           - echo "Installing system dependencies..."
           - apt-get update && apt-get install -y build-essential
           - echo "Upgrading pip and build tools..."
-          - pip install --upgrade pip wheel setuptools
+          - pip install --upgrade pip wheel setuptools build
           - echo "Installing Python dependencies..."
           - chmod +x install-deps.sh
           - ./install-deps.sh
@@ -32,7 +32,8 @@ definitions:
           - api/**
           - certs/**
           - env.example
-          - setup.py
+          - setup.py.bak
+          - pyproject.toml
           - README.md
           - verify-dependencies.sh
           - install-deps.sh
@@ -43,7 +44,7 @@ definitions:
           - pip
         script:
           - echo "Installing packaging dependencies..."
-          - pip install --upgrade pip wheel setuptools
+          - pip install --upgrade pip wheel setuptools build
           - echo "Creating deployment package..."
           - chmod +x package.sh
           - ./package.sh -t all -v ${BITBUCKET_BUILD_NUMBER:-1.0.0} -c

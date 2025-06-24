@@ -1,10 +1,59 @@
-Metadata-Version: 2.1
+Metadata-Version: 2.4
 Name: nyxo-backend
 Version: 1.0.1
 Summary: Nyxo Backend - Law Firm KPI Analytics
 Author: Nyxo Team
+License-Expression: MIT
 Classifier: Programming Language :: Python :: 3
-Classifier: License :: OSI Approved :: MIT License
 Classifier: Operating System :: OS Independent
 Requires-Python: >=3.8
 Description-Content-Type: text/markdown
+Requires-Dist: langgraph
+Requires-Dist: langchain-core
+Requires-Dist: langchain-groq
+Requires-Dist: langchain-community
+Requires-Dist: tavily-python
+Requires-Dist: python-dotenv
+Requires-Dist: langchain
+Requires-Dist: typing_extensions
+Requires-Dist: pydantic
+Requires-Dist: ipython
+Requires-Dist: setuptools
+Requires-Dist: oracledb
+Requires-Dist: sqlalchemy
+Requires-Dist: langchain_tavily
+Requires-Dist: transformers
+Requires-Dist: torch
+Requires-Dist: flask
+Requires-Dist: flask-cors
+Requires-Dist: openai
+Requires-Dist: langchain-openai
+Requires-Dist: passlib[bcrypt]
+Requires-Dist: PyJWT
+Requires-Dist: python-dotenv
+
+# nyxo-backend
+
+## Packaging
+
+This project uses modern Python packaging standards with `pyproject.toml`. The legacy `setup.py` is maintained for backward compatibility but should not be used directly.
+
+### Building the package
+
+```bash
+# Install build dependencies
+pip install build
+
+# Build wheel and source distribution
+python -m build
+
+# Or use the packaging script
+./package.sh -t all
+```
+
+### Development setup
+
+```bash
+# Install in development mode
+pip install -e .
+```
