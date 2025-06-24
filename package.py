@@ -184,8 +184,8 @@ echo "Installing Nyxo Backend..."
 python_version=$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:2])))')
 required_version="3.8"
 
-if ! python3 -c "import sys; exit(0 if sys.version_info >= (3,8) else 1)"; then
-    echo "Error: Python 3.8 or higher is required. Found: $python_version"
+if ! python3 -c "import sys; exit(0 if sys.version_info >= (3,9) else 1)"; then
+    echo "Error: Python 3.9 or higher is required. Found: $python_version"
     exit 1
 fi
 
@@ -472,7 +472,7 @@ setup(
     long_description_content_type="text/markdown",
     packages=find_packages(),
     install_requires=requirements,
-    python_requires=">=3.8",
+    python_requires=">=3.9",
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",

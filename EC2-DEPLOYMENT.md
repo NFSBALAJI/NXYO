@@ -1,155 +1,161 @@
-# Nyxo Backend Packaging - EC2 Deployment Summary
+# EC2 Deployment Guide for Nyxo Backend
 
-## Created Packaging Scripts
+## Prerequisites
 
-You now have two packaging scripts for the Nyxo Backend:
+### Python Version Requirement
+**Important**: Nyxo Backend requires **Python 3.9 or higher** due to dependencies like `langgraph`. 
 
-1. **`package.sh`** - Shell script (recommended for Linux/macOS)
-2. **`package.py`** - Python script (cross-platform)
-
-Both scripts create packages optimized for EC2 deployment (Docker functionality removed).
-
-## Available Package Types
-
-- **TAR Package** (`-t tar`): Complete deployment package with scripts
-- **Wheel Package** (`-t wheel`): Python wheel for pip installation
-- **All Packages** (`-t all`): Creates both tar and wheel packages
-
-## Quick Usage
-
-### Create Production Package for EC2
-
+### Check your current Python version:
 ```bash
-# Using shell script (recommended)
-./package.sh -t tar -v 2.0.0 -c
-
-# Using Python script
-python3 package.py -t tar -v 2.0.0 -c
+python3 --version
 ```
 
-### Create All Package Types
+If you're using Python 3.8 or lower, you'll need to upgrade.
 
+## Installing Python 3.9+ on EC2
+
+### For Amazon Linux 2023 (AL2023):
 ```bash
-./package.sh -t all -v 2.0.0 -c
+# Python 3.9+ should be available by default
+sudo yum update -y
+sudo yum install -y python3 python3-pip python3-devel
 ```
 
-## EC2 Deployment Process
-
-### 1. Package on Development Machine
-
+### For Amazon Linux 2:
 ```bash
-cd /path/to/nyxo-backend
-./package.sh -t tar -v 2.0.0 -c
+# Install Python 3.9 manually
+sudo yum install -y gcc openssl-devel bzip2-devel libffi-devel
+cd /tmp
+wget https://www.python.org/ftp/python/3.9.18/Python-3.9.18.tgz
+tar xzf Python-3.9.18.tgz
+cd Python-3.9.18
+./configure --enable-optimizations
+make altinstall
+sudo ln -sf /usr/local/bin/python3.9 /usr/local/bin/python3
 ```
 
-### 2. Upload to EC2
-
+### For Ubuntu 20.04+:
 ```bash
-scp dist/nyxo-backend-2.0.0.tar.gz ec2-user@your-ec2-instance:~/
+sudo apt update
+sudo apt install -y python3.9 python3.9-venv python3.9-dev python3-pip
+# Set Python 3.9 as default python3
+sudo update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.9 1
 ```
 
-### 3. Deploy on EC2
+## Bitbucket Pipeline Fix
 
+Your Bitbucket pipeline should use Python 3.9+ image. Update your `bitbucket-pipelines.yml`:
+
+```yaml
+image: python:3.11-slim  # Use 3.9, 3.10, or 3.11
+
+definitions:
+  steps:
+    - step: &build
+        name: Build and Package
+        script:
+          - python --version  # Verify version is 3.9+
+          - pip install --upgrade pip
+          - pip install -r requirements.txt
+          - chmod +x package.sh
+          - ./package.sh -t tar -v $BITBUCKET_BUILD_NUMBER
+        artifacts:
+          - dist/**
+```
+
+## Deployment Steps
+
+### 1. Upload Package to EC2
 ```bash
-# SSH to EC2 instance
+# From your local machine
+scp nyxo-backend-*.tar.gz ec2-user@your-ec2-instance:~/
+```
+
+### 2. Connect to EC2 and Extract
+```bash
 ssh ec2-user@your-ec2-instance
-
-# Extract package
-tar -xzf nyxo-backend-2.0.0.tar.gz
-cd nyxo-backend-2.0.0
-
-# Install system dependencies
-./install.sh
-
-# Configure environment
-cp env.example .env
-nano .env  # Edit with your actual values
-
-# Start application
-./run.sh
+cd ~
+tar -xzf nyxo-backend-*.tar.gz
+cd nyxo-backend-*
 ```
 
-### 4. Production Setup with systemd
-
+### 3. Verify Python Version
 ```bash
-# Copy to system location
-sudo cp -r nyxo-backend-2.0.0 /opt/nyxo-backend
-
-# Install systemd service
-sudo cp /opt/nyxo-backend/nyxo-backend.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable nyxo-backend
-sudo systemctl start nyxo-backend
-
-# Check status
-sudo systemctl status nyxo-backend
+python3 --version
+# Should show 3.9.x or higher
 ```
 
-## Package Contents
-
-Each tar package includes:
-
-```
-nyxo-backend-{version}/
-├── backend/              # Core backend Python code
-├── api/                  # Flask API code
-├── certs/               # SSL certificates
-├── requirements.txt     # Python dependencies
-├── setup.py            # Python package setup
-├── env.example         # Environment template
-├── Dockerfile          # Docker configuration (for reference)
-├── run.sh              # Shell start script
-├── install.sh          # System dependency installer
-├── nyxo-backend.service # Systemd service file
-└── DEPLOYMENT.md       # Detailed deployment guide
+### 4. Install System Dependencies
+```bash
+./install.sh
 ```
 
-## Environment Configuration
+### 5. Configure Environment
+```bash
+cp env.example .env
+nano .env  # or vim .env
+```
 
-Required environment variables in `.env`:
-
+Edit the `.env` file with your actual values:
 ```env
 # Flask Configuration
 FLASK_ENV=production
 FLASK_DEBUG=false
 
 # JWT Configuration
-JWT_SECRET=your_secure_jwt_secret_key
+JWT_SECRET=your_actual_secret_key_here
 
 # Database Configuration
 DATABASE_URL=sqlite:///data/nyxo.db
 
-# API Keys (required for functionality)
+# API Keys (required)
 GROQ_API_KEY=your_groq_api_key
 OPENAI_API_KEY=your_openai_api_key
 TAVILY_API_KEY=your_tavily_api_key
 ```
 
-## EC2 Security Group Requirements
+### 6. Start the Application
+```bash
+./run.sh
+```
 
-Ensure your EC2 security group allows:
-- **Port 8000** (or your configured port) for HTTP traffic
-- **Port 22** for SSH access
-- **Port 443** for HTTPS (if using SSL)
+## Troubleshooting Python Version Issues
 
-## Monitoring
+### 1. Check which python3 is being used:
+```bash
+which python3
+ls -la /usr/bin/python3*
+```
 
-- **Health Check**: `curl http://your-ec2-ip:8000/health`
-- **Logs**: `journalctl -u nyxo-backend -f`
-- **Service Status**: `systemctl status nyxo-backend`
+### 2. Create a specific python3.9 symlink:
+```bash
+sudo ln -sf /usr/local/bin/python3.9 /usr/bin/python3
+```
 
-## Troubleshooting
+### 3. For langgraph installation issues:
+```bash
+# Make sure you're using Python 3.9+
+python3 --version
+pip install --upgrade pip
+pip install langgraph
+```
 
-1. **Service fails to start**: Check logs with `journalctl -u nyxo-backend -f`
-2. **Port conflicts**: Modify port in `api/main.py` or kill conflicting processes
-3. **Permission issues**: Ensure proper file permissions and user access
-4. **Database errors**: Verify DATABASE_URL and data directory permissions
-5. **API key errors**: Confirm all required API keys are set in `.env`
+### 4. Missing system dependencies:
+```bash
+# For Amazon Linux
+sudo yum groupinstall -y "Development Tools"
+sudo yum install -y openssl-devel libffi-devel
 
-## Support Files
+# For Ubuntu
+sudo apt install -y build-essential libssl-dev libffi-dev
+```
 
-- **`PACKAGING.md`**: Detailed packaging documentation
-- **`DEPLOYMENT.md`**: Included in each package with deployment instructions
-- **Package scripts**: Both shell and Python versions available
-
-The packaging system is now optimized for EC2 deployment with no Docker dependencies required.
+### 5. Virtual environment issues:
+```bash
+# Remove and recreate venv
+rm -rf venv
+python3.9 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```

@@ -1,0 +1,107 @@
+# Bitbucket Pipelines configuration for Nyxo Backend
+image: python:3.11-slim
+
+definitions:
+  steps:
+    - step: &build-and-test
+        name: Build and Test
+        caches:
+          - pip
+        script:
+          - echo "Using Python version:"
+          - python --version
+          - pip --version
+          - echo "Installing system dependencies..."
+          - apt-get update && apt-get install -y build-essential
+          - echo "Upgrading pip and build tools..."
+          - pip install --upgrade pip wheel setuptools
+          - echo "Installing Python dependencies..."
+          - chmod +x install-deps.sh
+          - ./install-deps.sh
+          - echo "Running dependency verification..."
+          - chmod +x verify-dependencies.sh
+          - ./verify-dependencies.sh || echo "Verification completed with warnings"
+          - echo "Running basic validation tests..."
+          - python -c "import backend.workflow; print('Backend imports successful')"
+          - python -c "from api.main import app; print('API imports successful')"
+          - echo "Build completed successfully!"
+        artifacts:
+          - requirements.txt
+          - requirements-pinned.txt
+          - backend/**
+          - api/**
+          - certs/**
+          - env.example
+          - setup.py
+          - README.md
+          - verify-dependencies.sh
+          - install-deps.sh
+
+    - step: &package
+        name: Create Deployment Package
+        caches:
+          - pip
+        script:
+          - echo "Installing packaging dependencies..."
+          - pip install --upgrade pip wheel setuptools
+          - echo "Creating deployment package..."
+          - chmod +x package.sh
+          - ./package.sh -t all -v ${BITBUCKET_BUILD_NUMBER:-1.0.0} -c
+          - echo "Package contents:"
+          - ls -la dist/
+          - echo "Package created successfully!"
+        artifacts:
+          - dist/**
+
+    - step: &deploy-to-ec2
+        name: Deploy to EC2
+        deployment: production
+        script:
+          - echo "Preparing for EC2 deployment..."
+          - apt-get update && apt-get install -y openssh-client
+          - echo "Uploading package to EC2..."
+          # Add your EC2 deployment commands here
+          - echo "Package ready for manual deployment"
+          - echo "Run the following commands on your EC2 instance:"
+          - echo "1. Download the package from artifacts"
+          - echo "2. Extract: tar -xzf nyxo-backend-*.tar.gz"
+          - echo "3. Install: cd nyxo-backend-* && ./install.sh"
+          - echo "4. Configure: cp env.example .env && edit .env"
+          - echo "5. Start: ./run.sh"
+
+pipelines:
+  default:
+    - step: *build-and-test
+    - step: *package
+
+  branches:
+    main:
+      - step: *build-and-test
+      - step: *package
+      - step: *deploy-to-ec2
+
+  tags:
+    'v*':
+      - step: *build-and-test
+      - step: 
+          <<: *package
+          name: Create Release Package
+          script:
+            - echo "Installing packaging dependencies..."
+            - pip install --upgrade pip wheel setuptools
+            - echo "Creating release package with tag version..."
+            - chmod +x package.sh
+            - ./package.sh -t all -v ${BITBUCKET_TAG#v} -c
+            - echo "Release package contents:"
+            - ls -la dist/
+            - echo "Release package created successfully!"
+
+  custom:
+    manual-deploy:
+      - step: *build-and-test
+      - step: *package
+      - step: *deploy-to-ec2
+
+# Cache definitions
+caches:
+  pip: ~/.cache/pip
