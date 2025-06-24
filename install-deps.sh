@@ -49,7 +49,7 @@ echo "=== Verifying Critical Packages ==="
 python -c "
 critical_packages = [
     'langgraph', 'langchain_core', 'langchain', 'flask', 
-    'python_dotenv', 'sqlalchemy', 'openai'
+    'dotenv', 'sqlalchemy', 'openai'
 ]
 
 failed_packages = []
