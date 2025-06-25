@@ -53,7 +53,6 @@ definitions:
           - echo "Package created successfully!"
         artifacts:
           - dist/**
-
     - step: &deploy-to-ec2
         name: Deploy to EC2
         deployment: production
@@ -65,11 +64,10 @@ definitions:
           - echo "Package ready for manual deployment"
           - echo "Run the following commands on your EC2 instance:"
           - echo "1. Download the package from artifacts"
-          - echo "2. Extract: tar -xzf nyxo-backend-*.tar.gz"
-          - echo "3. Install: cd nyxo-backend-* && ./install.sh"
-          - echo "4. Configure: cp env.example .env && edit .env"
-          - echo "5. Start: ./run.sh"
-
+          - echo "2. Extract:\ tar -xzf nyxo-backend-*.tar.gz"
+          - echo "3. Install:\ cd nyxo-backend-* && ./install.sh"
+          - echo "4. Configure:\ cp env.example .env && edit .env"
+          - echo "5. Start:\ ./run.sh"
 pipelines:
   default:
     - step: *build-and-test
