@@ -1,4 +1,4 @@
-from backend.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, Role_Decision
+from backend.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, VALIDATOR_NODE_PROMPT, Role_Decision
 from backend.llm_model import GroqLLM
 from backend.state import State, Category, FirmRole, QueryType
 from langchain.output_parsers import StructuredOutputParser, ResponseSchema
@@ -57,3 +57,27 @@ def choose_role_to_answer_query(state: State, model:str=None):
     output = chain.invoke({"query": state['query']})
     role = output.role
     return {"role": role}
+
+def validate_output_of_query(state: State):
+    """
+    Validate the output to make sure there is not hallucination or invalid response.
+    """
+    final_answer = state['answer']
+    query= state['query']
+    llm = GroqLLM().get_model()
+    prompt = PromptTemplate(
+        template=VALIDATOR_NODE_PROMPT,
+        input_variables=["query", "context"],
+    )
+    chain = prompt | llm
+    response = chain.invoke({"query": query, "context": final_answer})
+    if response.content == "VALID":
+        return {"is_valid": True}
+    else:
+        return {"is_valid": False, "error": response.content.split(",")[1]}
+    
+def retrun_fall_back(state: State):
+    """
+    Return a fallback response in case of an error.
+    """
+    return {"error": "An error occurred while processing the query. Please try again later." + state.get("error", "")}

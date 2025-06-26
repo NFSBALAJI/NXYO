@@ -92,10 +92,13 @@ def create_planned_answer_node(state: State):
     tools.extend(sql_toolkit.get_tools())
     from backend.workflow_methods import current_date_tool
     tools.append(current_date_tool)
-    from .utils import get_description_from_role_json
+    from .utils import get_description_from_role_json, retry_on_rate_limit
     agent_exec = create_react_agent(llm, tools=tools, prompt=PLAN_AND_ANSWER_PROMPT.format(role=state['role'], description=get_description_from_role_json(state["role"]),database_considerations=THINGS_TOCONSIDER_FOR_DB))
     message = HumanMessage(content=state['query'])
-    output = agent_exec.invoke({"messages": [message]})
+    
+    # Use retry mechanism for OpenAI API calls
+    output = retry_on_rate_limit(agent_exec.invoke, {"messages": [message]})
+    
     messages = output['messages']
     if isinstance(messages[-1], AIMessage):
         content = messages[-1].content
@@ -135,9 +138,13 @@ def database_node(state):
     db = SQLDatabase(engine)
     question = state['query']
     from backend.llm_model import GroqLLM
+    from .utils import retry_on_rate_limit
     llm = GroqLLM().get_model()
     sql_agent = create_sql_agent(llm=llm, db=db, agent_type=AgentType.ZERO_SHOT_REACT_DESCRIPTION,top_k=50000,verbose=True)
-    res = sql_agent.invoke({'input': DATA_BASE_NODE_PROMPT.format(question=question,dialect=db.dialect, db_considerations=THINGS_TOCONSIDER_FOR_DB)})
+    
+    # Use retry mechanism for OpenAI API calls
+    res = retry_on_rate_limit(sql_agent.invoke, {'input': DATA_BASE_NODE_PROMPT.format(question=question,dialect=db.dialect, db_considerations=THINGS_TOCONSIDER_FOR_DB)})
+    
     print("#############################\n", res['output'], "\n#############################")
     return {"complete_context": res['output']}
 
