@@ -3,8 +3,10 @@ import uuid
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, START, END
 
+from backend.category_decision import retrun_fall_back, validate_output_of_query
 from backend.exploration import answer_query_with_search_context, create_sections_node, database_node
 from backend.state import State
+from backend.utils import check_if_is_valid
 from backend.workflow_methods import *
 
 
@@ -34,14 +36,15 @@ def get_workflow():
     workflow.add_node("create_planned_answer_node", create_planned_answer_node)
     workflow.add_node("further_questions_node", further_questions_node)
     workflow.add_node("create_sections_node", create_sections_node)
+    workflow.add_node("validate_output_of_query", validate_output_of_query)
+    workflow.add_node("retrun_fall_back", retrun_fall_back)
 
     
     workflow.add_edge(START, "choose_category")
-    workflow.add_conditional_edges("choose_category", check_if_general_or_law,{"GENERAL": "general_query_answer", "LAW_KPI": "choose_query_type"})
+    workflow.add_conditional_edges("choose_category", check_if_general_or_law,{"GENERAL": "general_query_answer", "LAW_KPI": "choose_role_to_answer_query"})
     workflow.add_edge("general_query_answer", END)
-    workflow.add_edge("choose_query_type", "choose_role_to_answer_query")
-    workflow.add_conditional_edges("choose_role_to_answer_query", check_if_data_or_analysis, {"DATABASE": "database_node", "ANALYSIS": "choose_role_to_answer_query", "REPORT": "create_sections_node"})
-    workflow.add_edge("choose_role_to_answer_query", "create_planned_answer_node")
+    workflow.add_edge("choose_role_to_answer_query", "choose_query_type")
+    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "database_node", "ANALYSIS": "create_planned_answer_node", "REPORT": "create_sections_node"})
     
     # workflow.add_edge("create_plan_to_answer_query_v2", END)
     # workflow.add_edge("data_node", END)
@@ -54,8 +57,10 @@ def get_workflow():
     # workflow.add_edge("synthesizer_node", "final_answer_node")
     workflow.add_edge("database_node","create_grpah_node")
     workflow.add_edge("create_grpah_node", "final_answer_node_data_base")
-    workflow.add_edge("final_answer_node_data_base","further_questions_node")
+    workflow.add_edge("final_answer_node_data_base", "validate_output_of_query")
+    workflow.add_conditional_edges("validate_output_of_query",check_if_is_valid,{"VALID":"further_questions_node","INVALID":"retrun_fall_back"})
     workflow.add_edge("further_questions_node",END)
+    workflow.add_edge("retrun_fall_back",END)
     workflow.add_edge("final_answer_node", "further_questions_node")
     workflow.add_edge("further_questions_node", END)
     # workflow.add_edge("final_answer_node", END)

@@ -45,3 +45,5 @@ class State(TypedDict):
     db_data: str
     graph: str
     further_questions: str
+    is_valid: bool
+    error: str | None

@@ -8,6 +8,7 @@ from flask_cors import CORS
 from backend.workflow import get_workflow
 from backend.state import State
 from backend.sqlite_db import SQLiteDB
+from backend.utils import with_timeout
 from passlib.hash import bcrypt
 import jwt
 
@@ -73,47 +74,61 @@ def chat():
 
     def generate():
         try:
-            workflow = get_workflow()
-            print(f"Workflow initialized: {workflow}")
+            def execute_workflow():
+                workflow = get_workflow()
+                print(f"Workflow initialized: {workflow}")
 
-            state = State({'query': user_message})
-            print(f"State initialized: {state}")
+                state = State({'query': user_message})
+                print(f"State initialized: {state}")
 
-            thread_config = {
-                "configurable": {
-                    "thread_id": thread_id,
+                thread_config = {
+                    "configurable": {
+                        "thread_id": thread_id,
+                    }
                 }
-            }
 
-            # Stream intermediate results
-            for chunk in workflow.stream({"query": state['query']}, config=thread_config):
-                print(chunk)
-                yield json.dumps({"progress": str(chunk)}) + '\n'
+                results = []
+                # Stream intermediate results
+                for chunk in workflow.stream({"query": state['query']}, config=thread_config):
+                    print(chunk)
+                    results.append({"progress": str(chunk)})
 
-            # Get final answer and save to database
-            final_state = workflow.get_state(config=thread_config)
-            final_answer = final_state.values.get('answer', '')
-            graph = final_state.values.get('graph', None)
-            further_questions = final_state.values.get('further_questions', None)
+                # Get final answer and save to database
+                final_state = workflow.get_state(config=thread_config)
+                final_answer = final_state.values.get('answer', '')
+                graph = final_state.values.get('graph', None)
+                further_questions = final_state.values.get('further_questions', None)
+                
+                # Save the chat message to SQLite database
+                db = SQLiteDB()
+                db.connect()
+                db.save_chat_message(
+                    message=user_message,
+                    response=final_answer,
+                    thread_id=thread_id,
+                    user_id=user_id
+                )
+                db.close()
+                
+                results.append({
+                    "answer": final_answer,
+                    "graph": graph,
+                    "thread_id": thread_id,
+                    "further_questions": further_questions,
+                })
+                
+                return results
+
+            # Execute workflow with timeout
+            results = with_timeout(execute_workflow)
             
-            # Save the chat message to SQLite database
-            db = SQLiteDB()
-            db.connect()
-            db.save_chat_message(
-                message=user_message,
-                response=final_answer,
-                thread_id=thread_id,
-                user_id=user_id
-            )
-            db.close()
-            
-            yield json.dumps({
-                "answer": final_answer,
-                "graph": graph,
-                "thread_id": thread_id,
-                "further_questions": further_questions,
-            })
+            # Yield all results
+            for result in results:
+                yield json.dumps(result) + '\n'
 
+        except TimeoutError:
+            print("Chat request timed out")
+            yield json.dumps({"error": "Request timed out, try again later"})
         except Exception as e:
             print(f"Error in chat endpoint: {str(e)}")
             yield json.dumps({"error": str(e)})
