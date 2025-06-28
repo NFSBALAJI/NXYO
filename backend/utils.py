@@ -5,6 +5,8 @@ from typing import Callable, Any
 import requests
 import signal
 from contextlib import contextmanager
+import concurrent.futures
+import threading
 
 def get_description_from_role_json(role :str):
     with open('backend/roles.json', 'r') as file:
@@ -118,16 +120,29 @@ def timeout_context(seconds: int):
     def timeout_handler(signum, frame):
         raise TimeoutError(f"Operation timed out after {seconds} seconds")
     
-    # Set up the signal handler
-    old_handler = signal.signal(signal.SIGALRM, timeout_handler)
-    signal.alarm(seconds)
-    
-    try:
+    # Check if we're in the main thread - only use signal-based timeout in main thread
+    if threading.current_thread() is threading.main_thread():
+        try:
+            # Set up the signal handler
+            old_handler = signal.signal(signal.SIGALRM, timeout_handler)
+            signal.alarm(seconds)
+            
+            try:
+                yield
+            finally:
+                # Clean up: cancel the alarm and restore the old handler
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, old_handler)
+        except ValueError as e:
+            # If signal setup fails (e.g., on some systems), fall back to no timeout
+            if "signal only works in main thread" in str(e):
+                yield
+            else:
+                raise
+    else:
+        # In non-main threads, we can't use signals, so just yield without timeout
+        # The timeout will be handled at a higher level by with_timeout using ThreadPoolExecutor
         yield
-    finally:
-        # Clean up: cancel the alarm and restore the old handler
-        signal.alarm(0)
-        signal.signal(signal.SIGALRM, old_handler)
 
 
 def with_timeout(func: Callable, timeout_seconds: int = None, *args, **kwargs) -> Any:
@@ -152,5 +167,15 @@ def with_timeout(func: Callable, timeout_seconds: int = None, *args, **kwargs) -
     if timeout_seconds is None:
         timeout_seconds = CHAT_API_CONFIG["timeout_seconds"]
     
-    with timeout_context(timeout_seconds):
-        return func(*args, **kwargs)
+    # If we're in the main thread, use the signal-based timeout context
+    if threading.current_thread() is threading.main_thread():
+        with timeout_context(timeout_seconds):
+            return func(*args, **kwargs)
+    else:
+        # If we're in a worker thread, use ThreadPoolExecutor for timeout
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(func, *args, **kwargs)
+            try:
+                return future.result(timeout=timeout_seconds)
+            except concurrent.futures.TimeoutError:
+                raise TimeoutError(f"Operation timed out after {timeout_seconds} seconds")
