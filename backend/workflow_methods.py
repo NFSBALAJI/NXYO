@@ -3,6 +3,7 @@ Workflow methods for the LangGraph workflow nodes.
 Contains various utility functions and decision nodes for the workflow.
 """
 
+from backend.ai_tools import InternalToolkit
 from backend.state import State
 from backend.llm_model import GroqLLM
 from backend.db_tools import get_sql_toolkit
@@ -85,6 +86,9 @@ def check_database_considerations(state: State, model: str = None) -> dict:
     # Get SQL toolkit for schema access
     sql_toolkit = get_sql_toolkit(llm)
     tools = sql_toolkit.get_tools()
+
+    internal_toolkit = InternalToolkit()
+    tools.extend(internal_toolkit.get_tools())
     
     # Create agent with database tools
     agent_exec = create_react_agent(
