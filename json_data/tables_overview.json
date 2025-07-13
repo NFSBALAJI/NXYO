@@ -1,0 +1,23 @@
+{
+  "tables": [
+    {
+      "name": "customer_contacts",
+      "description": "This table store data about customers like their personal information also customer information used by law firm. Use this table as primary source for  customer information."
+    },
+    {
+      "name": "matters_master",
+      "description_old": "Central reference for all legal matters, including metadata such as matter status, billing methods, client and attorney details, trust balances, and practice areas.",
+      "description": "Central reference for all legal matters, including metadata such as matter status, billing methods, client and attorney details, trust balances, and practice areas. Use for matter-level analysis and reporting. NOT for revenue, collection, profitability, utilization, realization, or billing queries."
+    },
+    {
+      "name": "matters_activities_v",
+      "description_old":"Combines invoice line items with matter metadata to report all time and expense entries linked to legal matters, including billing status, discounts, tax amounts, and total charges.",
+      "description": "Time/expense entries and activities at granular level. Use for: billable/non-billable hours, WIP, productivity analysis, activity details. NOT for billed/collections - use ezx_attorney_revenue_v instead. Flat fee: combine both tables (activities for non-billable, revenue for billed/collected). Group by matter."
+    },
+    {
+      "name":"ezx_attorney_revenue_v",
+      "description_old" : "This table should be used for financial summeries only. If billing method is involved use matters_master as this table does not have billing method related information.\n provides a comprehensive summary of invoice and collection data at the invoice level, segmented by attorney and matter. It captures key details such as billing and collection dates, responsible and originating attorneys, matter status, and practice area. The view differentiates between billed and collected transactions and breaks down amounts by time, expenses, interest, and credits. It includes both quantitative (e.g., hours, units) and monetary values to support revenue analysis. This view is instrumental in tracking attorney performance and client payment behavior. one row in this view is one transation so always groupe by matter as there might be number of transactions for a single.\n Usecase example \n - billing and revenue metrics calculation \n - attorney revenue performance calculation.",
+      "description" : "Financial summaries only. For billing method analysis, use matters_master instead. Invoice/collection data by attorney and matter. Includes billing dates, attorneys, matter status, practice area. Separates billed vs collected amounts (time, expenses, interest, credits). Contains hours, units, and monetary values. One row = one transaction, group by matter. Use for: billing/revenue metrics, attorney performance.For flat fee queries: use matters_activities_v for non-billable activities, ezx_attorney_revenue_v for billed/collected amounts.Note: This table should be atleast grouped at matter level because non-billable hours from activities, billed/collected flat fees from invoice/payment data."
+    }
+  ]
+}

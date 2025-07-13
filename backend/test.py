@@ -28,6 +28,7 @@ def print_query_plan(plan):
 
 state = State({'query':'What is height of burj khalifa?'})
 
+# For testing, let get_workflow create its own checkpointer
 chain = get_workflow()
 # Save the graph to a file instead of displaying directly
 # graph = chain.get_graph()

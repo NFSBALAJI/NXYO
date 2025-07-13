@@ -1,6 +1,7 @@
-from typing import List
+from typing import List, Any, Dict, Optional
+from backend.ai_tools import InternalToolkit
 from backend.llm_model import GroqLLM
-from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, DATA_BASE_NODE_PROMPT, THINGS_TOCONSIDER_FOR_DB, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
+from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, DATA_BASE_NODE_PROMPT, THINGS_TOCONSIDER_FOR_DB, THINGS_TOCONSIDER_FOR_DB_OPTIMIZED, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
 from backend.state import Section, WorkerState, State
 from backend.utils import get_description_from_role_json
 from .db_tools import get_sql_toolkit
@@ -8,6 +9,7 @@ from langchain_tavily import TavilySearch
 from langchain_core.prompts import PromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.prebuilt import create_react_agent
+from langchain.agents import AgentExecutor
 from langgraph.types import Send
 from langchain_core.output_parsers import JsonOutputParser
 from backend.oracle_db import OracleDB
@@ -15,6 +17,10 @@ from sqlalchemy import create_engine
 from langchain_community.utilities import SQLDatabase
 from langchain_community.agent_toolkits.sql.base import create_sql_agent
 from langchain.agents.agent_types import AgentType
+from langchain_core.globals import set_verbose, set_debug
+from langchain_core.callbacks import CallbackManager, StdOutCallbackHandler
+
+set_verbose(True)
 
 def explorer_node(state: WorkerState, model: str = None) -> dict:
     from sqlalchemy import create_engine
@@ -37,8 +43,8 @@ def explorer_node(state: WorkerState, model: str = None) -> dict:
              f"When providing insights make sure to include relevant links. Also provide examples wherever possible. "
              f"If there are any industry standard practises include those as well. The analysis should be limited to 200 to 300 words. ")
     messages = [HumanMessage(content=query)]
-    res = agent_exec.invoke({'messages':messages})
-    messages = res['messages']
+    res = agent_exec.invoke({'messages':messages},{'recursion_limit': 40})
+    
     if isinstance(messages[-1], AIMessage):
         desc = messages[-1].content
     else:
@@ -84,27 +90,58 @@ def create_grpah_node(state: State):
     response = chain.invoke({"context": state['complete_context']})
     return {"graph": response.content}
 
-def create_planned_answer_node(state: State):
+def create_planned_answer_node(state: State) -> dict:
+    """
+    Synchronous planning node that creates analysis using agent execution.
+    Reverted from async implementation for better stability.
+    """
     llm = GroqLLM().get_model()
     sql_toolkit = get_sql_toolkit(llm)
-    tavily_tool = TavilySearch(max_results=5,topic="general")
+    tavily_tool = TavilySearch(max_results=8, topic="general", country="us")
+    interal_toolkit = InternalToolkit()
     tools = [tavily_tool]
     tools.extend(sql_toolkit.get_tools())
-    from backend.workflow_methods import current_date_tool
-    tools.append(current_date_tool)
+    tools.extend(interal_toolkit.get_tools())
+    
     from .utils import get_description_from_role_json, retry_on_rate_limit
-    agent_exec = create_react_agent(llm, tools=tools, prompt=PLAN_AND_ANSWER_PROMPT.format(role=state['role'], description=get_description_from_role_json(state["role"]),database_considerations=THINGS_TOCONSIDER_FOR_DB))
-    message = HumanMessage(content=state['query'])
     
-    # Use retry mechanism for OpenAI API calls
-    output = retry_on_rate_limit(agent_exec.invoke, {"messages": [message]})
+    agent_exec = create_react_agent(
+        llm, 
+        tools=tools, 
+        prompt=PLAN_AND_ANSWER_PROMPT.format(
+            role=state['role'], 
+            description=get_description_from_role_json(state["role"]),
+            database_considerations=THINGS_TOCONSIDER_FOR_DB_OPTIMIZED
+        )
+    )
     
-    messages = output['messages']
-    if isinstance(messages[-1], AIMessage):
-        content = messages[-1].content
-    else:
-        content = "No Response"
-    return {"answer": content}
+    try:
+        message = HumanMessage(content=state['query'])
+        
+        # Use synchronous invoke with retry logic
+        output = retry_on_rate_limit(
+            agent_exec.invoke,
+            {"messages": [message]},
+            {'recursion_limit': 40}
+        )
+        
+        messages = output['messages']
+        for msg in messages:
+            print(msg)
+            
+        if isinstance(messages[-1], AIMessage):
+            final_answer = messages[-1].content
+        else:
+            final_answer = "No Response"
+        
+        # Log messages for debugging
+        print("#############################\n", final_answer, "\n#############################")
+        
+        return {"complete_context": final_answer}
+        
+    except Exception as e:
+        print(f"Error in create_planned_answer_node: {str(e)}")
+        return {"complete_context": f"Error processing analysis query: {str(e)}"}
 
 def further_questions_node(state: State) -> dict:
     llm = GroqLLM().get_model()
@@ -128,25 +165,54 @@ def create_sections_node(state: State) -> dict:
         content = "No Response"
     return {"sections": parser.parse(content)}
 
+
+
 """TODO: customer_contacts table has PII information.
 matter_activities exclude flag y or n.
 """
-def database_node(state):
-    
+def database_node(state) -> dict:
+    """
+    Synchronous database node that executes SQL queries and returns complete_context.
+    """
     ora_db = OracleDB()
     engine = create_engine(ora_db.get_conn_str())
     db = SQLDatabase(engine)
     question = state['query']
     from backend.llm_model import GroqLLM
     from .utils import retry_on_rate_limit
+    
     llm = GroqLLM().get_model()
-    sql_agent = create_sql_agent(llm=llm, db=db, agent_type=AgentType.ZERO_SHOT_REACT_DESCRIPTION,top_k=50000,verbose=True)
-    
-    # Use retry mechanism for OpenAI API calls
-    res = retry_on_rate_limit(sql_agent.invoke, {'input': DATA_BASE_NODE_PROMPT.format(question=question,dialect=db.dialect, db_considerations=THINGS_TOCONSIDER_FOR_DB)})
-    
-    print("#############################\n", res['output'], "\n#############################")
-    return {"complete_context": res['output']}
+    internal_toolkit = InternalToolkit()
+    tools = internal_toolkit.get_tools()
+    tools.extend(get_sql_toolkit(llm).get_tools())
+
+    sql_agent = create_react_agent(llm, tools=tools, 
+                                   prompt=DATA_BASE_NODE_PROMPT.format(dialect=db.dialect, db_considerations=THINGS_TOCONSIDER_FOR_DB_OPTIMIZED))
+
+    try:
+        message = HumanMessage(content=question)
+        
+        # Use retry mechanism for rate limit handling
+        res = retry_on_rate_limit(
+            sql_agent.invoke, 
+            {'messages': [message]}, 
+            {'recursion_limit': 40}
+        )
+        messages = res['messages']
+        
+        if isinstance(messages[-1], AIMessage):
+            final_answer = messages[-1].content
+        else:
+            final_answer = "No Response"
+        
+        # Log messages for debugging
+        print("#############################\n", final_answer, "\n#############################")
+        
+        return {"complete_context": final_answer}
+        
+    except Exception as e:
+        print(f"Error in database_node: {str(e)}")
+        return {"complete_context": f"Error processing database query: {str(e)}"}
 
 def answer_query_with_search_context(state: dict) -> dict:
     """

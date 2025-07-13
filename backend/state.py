@@ -23,6 +23,21 @@ class Section(BaseModel):
     description: str = Field(description="Description of the section")
     name: str = Field(description="Name of the section")
 
+class AnalysisStep(BaseModel):
+    step_id: int = Field(description="Unique identifier for the step")
+    step_type: Literal["database", "web_search", "calculation", "synthesis"] = Field(description="Type of analysis step")
+    description: str = Field(description="Description of what this step does")
+    tools_needed: List[str] = Field(description="List of tools required for this step")
+    dependencies: List[int] = Field(description="List of step IDs this step depends on", default=[])
+    expected_output: str = Field(description="Expected output from this step")
+
+class AnalysisPlan(BaseModel):
+    plan_id: str = Field(description="Unique identifier for the analysis plan")
+    steps: List[AnalysisStep] = Field(description="List of analysis steps")
+    parallel_groups: List[List[int]] = Field(description="Groups of step IDs that can run in parallel")
+    synthesis_requirements: str = Field(description="Requirements for final synthesis")
+    final_deliverable: str = Field(description="Description of final expected deliverable")
+
 class WorkerState(TypedDict):
     step: Step
     completed_sections: Annotated[list, operator.add]
@@ -37,9 +52,7 @@ class State(TypedDict):
     sql_query_result: dict
     answer: str
     role: str
-    plan: QueryPlan
     sections: List[Section]
-    completed_sections: Annotated[list, operator.add]
     complete_context: str
     db_context: str
     db_data: str
@@ -47,3 +60,13 @@ class State(TypedDict):
     further_questions: str
     is_valid: bool
     error: str | None
+    database_considerations_met: str
+    validation_reason: str | None
+    validation_retry_count: int
+    # Analysis workflow fields
+    analysis_plan: AnalysisPlan | None
+    parallel_execution_groups: List[dict]
+    group_execution_results: dict
+    analysis_synthesis: str | None
+    current_step_index: int
+    analysis_context: dict

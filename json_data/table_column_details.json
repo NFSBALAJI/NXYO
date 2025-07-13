@@ -1,0 +1,504 @@
+{
+    "table":[
+        {
+            "name": "ezx_attorney_revenue_v",
+            "columns": [
+                {
+                    "name": "DATES",
+                    "description": "The date associated with the transaction or invoice. Typically, billing is based on the invoice date, while collections are based on the transaction date."
+                },
+                {
+                    "name": "YEAR",
+                    "description": "The year extracted from the date field."
+                },
+                {
+                    "name": "MONTH",
+                    "description": "The month extracted from the date field."
+                },
+                {
+                    "name": "TYPE",
+                    "description": "Indicates whether the entry is for a billed or collected transaction."
+                },
+                {
+                    "name": "RESPONSIBLE_ATTORNEY",
+                    "description": "The attorney currently handling the matter."
+                },
+                {
+                    "name": "ORIGINATING_ATTORNEY",
+                    "description": "The attorney who originally opened the matter."
+                },
+                {
+                    "name": "ATTORNEY_NAME",
+                    "description": "The name of the attorney associated with the entry (i.e., the working attorney)."
+                },
+                {
+                    "name": "CUSTOMER_NAME",
+                    "description": "The name of the client linked to the matter."
+                },
+                {
+                    "name": "MATTER_ID",
+                    "description": "A unique internal identifier for the matter (string or integer)."
+                },
+                {
+                    "name": "MATTER_NUMBER",
+                    "description": "The reference number assigned to the matter."
+                },
+                {
+                    "name": "MATTER_STATUS",
+                    "description": "The current status of the matter (e.g., \"Open\", \"Closed\", \"Pending\")."
+                },
+                {
+                    "name": "PRACTICE_AREA",
+                    "description": "The legal practice area (e.g., \"Litigation\", \"Corporate\", \"Family Law\")."
+                },
+                {
+                    "name": "ENTRY_CATEGORY",
+                    "description": "The type of transaction (e.g., Time Entry, Expense Entry)."
+                },
+                {
+                    "name": "INVOICE_NUMBER",
+                    "description": "The reference number assigned to the invoice."
+                },
+                {
+                    "name": "INVOICE_DATE",
+                    "description": "The date the invoice was issued."
+                },
+                {
+                    "name": "TRANSACTION_DATE",
+                    "description": "The date the payment was recorded (may differ from the invoice date)."
+                },
+                {
+                    "name": "QUANTITY",
+                    "description": "The quantity of units (e.g., hours for time entries, units for expenses)."
+                },
+                {
+                    "name": "TOTAL",
+                    "description": "The total amount of the transaction (could be billed, collected, or adjusted)."
+                },
+                {
+                    "name": "BILLED_TIME_HRS",
+                    "description": "The total hours billed for time entries."
+                },
+                {
+                    "name": "BILLED_EXPENSE_HRS",
+                    "description": "The total units billed for expense-related work."
+                },
+                {
+                    "name": "BILLED_TIME_AMOUNT",
+                    "description": "The monetary amount billed for time entries."
+                },
+                {
+                    "name": "BILLED_EXPENSE_AMOUNT",
+                    "description": "The monetary amount billed for expenses (e.g., filing fees, travel)."
+                },
+                {
+                    "name": "BILLED_INTEREST_AMOUNT",
+                    "description": "The interest amount billed."
+                },
+                {
+                    "name": "COLLECTION_TIME_AMOUNT",
+                    "description": "The amount collected for time entries."
+                },
+                {
+                    "name": "COLLECTION_EXPENSE_AMOUNT",
+                    "description": "The amount collected for expenses."
+                },
+                {
+                    "name": "CREDITS_ISSUED",
+                    "description": "The amount credited or adjusted (e.g., discounts, write-offs)."
+                },
+                {
+                    "name": "INTEREST_COLLECTION",
+                    "description": "The interest amount collected."
+                }
+            ]
+        },
+        {
+            "name": "matters_master",
+            "columns": [
+                {
+                    "name": "MATTER_ID",
+                    "description": "This column shows the matter id."
+                },
+                {
+                    "name": "MATTER_NUMBER",
+                    "description": "This column shows the matter number."
+                },
+                {
+                    "name": "MATTER_LINE_NUMBER",
+                    "description": "This column shows the matter line number."
+                },
+                {
+                    "name": "DISPLAY_NUMBER",
+                    "description": "This column shows the display number."
+                },
+                {
+                    "name": "DESCRIPTION",
+                    "description": "This column shows the matter description."
+                },
+                {
+                    "name": "STATUS",
+                    "description": "This column shows the status of the matter like Open, Closed or Pending."
+                },
+                {
+                    "name": "BILLABLE",
+                    "description": "This column shows whether a matter is Billable or Not."
+                },
+                {
+                    "name": "BILLING_METHOD",
+                    "description": "This column shows matter billing method like flat, contingency, hourly."
+                },
+                {
+                    "name": "OPEN_DATE",
+                    "description": "This column shows the date on which the matter is opened."
+                },
+                {
+                    "name": "CLOSE_DATE",
+                    "description": "This column shows the date on which the matter is closed."
+                },
+                {
+                    "name": "PENDING_DATE",
+                    "description": "This column shows the date on which the matter is kept on hold or pending."
+                },
+                {
+                    "name": "CLIENT_ID",
+                    "description": "This column shows the customer’s id."
+                },
+                {
+                    "name": "CLIENT_NAME",
+                    "description": "This column shows the customer's name."
+                },
+                {
+                    "name": "CLIENT_TYPE",
+                    "description": "This column shows the customer type whether its company or person."
+                },
+                {
+                    "name": "CLIENT_FIRST_NAME",
+                    "description": "This column shows the customer's first name."
+                },
+                {
+                    "name": "CLIENT_MIDDLE_NAME",
+                    "description": "This column shows the customer's Middle name."
+                },
+                {
+                    "name": "CLIENT_LAST_NAME",
+                    "description": "This column shows the customer's last name."
+                },
+                {
+                    "name": "RESPONSIBLE_ATTORNEY",
+                    "description": "This column shows the person who is responsible for handling the matter."
+                },
+                {
+                    "name": "ORIGINATING_ATTORNEY",
+                    "description": "This column shows the person who originated/created the matter."
+                },
+                {
+                    "name": "PRACTICE_AREA",
+                    "description": "This column shows matter type like divorce, litigation etc."
+                },
+                {
+                    "name": "MATTER_TRUST_FUNDS",
+                    "description": "This column shows the trust balance amount of the matter."
+                },
+                {
+                    "name": "MATTER_ACCOUNT_TYPE",
+                    "description": "This column shows the matter’s account type."
+                },
+                {
+                    "name": "LOCATION",
+                    "description": "This column shows the location."
+                },
+                {
+                    "name": "CUSTOM_COLUMN1 to CUSTOM_COLUMN15",
+                    "description": "If we need to add any new column for any of the client, we will make use of these columns."
+                },
+                {
+                    "name": "SOURCE",
+                    "description": "This column shows the application."
+                },
+                {
+                    "name": "UPDATED_DATE",
+                    "description": "This column shows the date on which the table is updated."
+                }
+            ]
+        },
+        {
+            "name": "matters_activities_v",
+            "columns": [
+                {
+                    "name": "INVOICE_YEAR",
+                    "description": "Derived from the activity date; represents the year in which the activity was created."
+                },
+                {
+                    "name": "INVOICE_MONTH",
+                    "description": "Derived from the activity date; represents the month in which the activity was created."
+                },
+                {
+                    "name": "TYPE",
+                    "description": "Indicates the billing status of the activity:\n  - BILLED: Activities already invoiced.\n  - UNBILLED: Activities created but not yet added to an invoice.\n  - DRAFT: Activities included in draft invoices, which are editable and not yet finalized.\n  - NON-BILLABLE: Activities not eligible for invoicing.\n\nNote: Clio categorizes BILLED, UNBILLED, and DRAFT as billable, while NON-BILLABLE remains non-billable."
+                },
+                {
+                    "name": "INVOICE_TYPE",
+                    "description": "Type of the associated invoice (details not provided—consider expanding if applicable)."
+                },
+                {
+                    "name": "ACTIVITY_ID",
+                    "description": "Unique identifier for each activity."
+                },
+                {
+                    "name": "INVOICE_NUMBER",
+                    "description": "Displays the invoice number if the activity is associated with an invoice."
+                },
+                {
+                    "name": "INVOICE_LINE_NUMBER",
+                    "description": "Position of the activity on the invoice."
+                },
+                {
+                    "name": "MATTER_ID",
+                    "description": "Unique identifier for the matter."
+                },
+                {
+                    "name": "MATTER_NUMBER",
+                    "description": "Reference number for the matter."
+                },
+                {
+                    "name": "MATTER_DESCRIPTION",
+                    "description": "Description of the matter."
+                },
+                {
+                    "name": "STATUS",
+                    "description": "Status of the matter:\n  o Open: Active matter.\n  o Pending: Matter not yet fully active or closed.\n  o Closed: Matter is concluded."
+                },
+                {
+                    "name": "MATTER_STATUS",
+                    "description": "Duplicate of STATUS; both represent the same information."
+                },
+                {
+                    "name": "MATTER_BILLING_METHOD",
+                    "description": "Indicates the billing method used:\n  - Hourly: Billing based on hours worked.\n  - Flat Rate: Fixed fee for a service, regardless of time.\n  - Contingency: Payment based on a successful outcome, often as a percentage of the settlement or award.\n\nNote: For flat rate matters, activities linked to the matter are typically non-billable."
+                },
+                {
+                    "name": "MATTER_OPEN_DATE",
+                    "description": "Date the matter was opened."
+                },
+                {
+                    "name": "MATTER_CLOSE_DATE",
+                    "description": "Date the matter was closed (null if still open)."
+                },
+                {
+                    "name": "INVOICE_DATE",
+                    "description": "Date the invoice was generated."
+                },
+                {
+                    "name": "ACTIVITY_DATE",
+                    "description": "Date the activity was created."
+                },
+                {
+                    "name": "ACTIVITY_DATE2",
+                    "description": "Same as ACTIVITY_DATE."
+                },
+                {
+                    "name": "DESCRIPTION",
+                    "description": "Description of the activity."
+                },
+                {
+                    "name": "CUSTOMER_ID",
+                    "description": "Unique ID of the customer."
+                },
+                {
+                    "name": "CUSTOMER_NAME",
+                    "description": "Name of the customer."
+                },
+                {
+                    "name": "ROUND_QTY_HRS",
+                    "description": "Rounded quantity or hours recorded for the activity (time or expense)."
+                },
+                {
+                    "name": "RATE",
+                    "description": "Billing rate associated with the activity. This can vary by user, matter, or category."
+                },
+                {
+                    "name": "FLAT_RATE",
+                    "description": "Indicates if the entry is a flat fee:\n1: Flat activity\n0: Time entry"
+                },
+                {
+                    "name": "NON_BILLABLE",
+                    "description": "Billing eligibility of the activity:\n1: Non-billable\n0: Billable"
+                },
+                {
+                    "name": "TOTAL",
+                    "description": "Total amount charged for the activity."
+                },
+                {
+                    "name": "TOTAL_WITHOUT_DISCOUNT",
+                    "description": "Amount charged before applying discounts."
+                },
+                {
+                    "name": "TAX_AMOUNT",
+                    "description": "Total tax amount applied to the activity."
+                },
+                {
+                    "name": "PRIMARY_TAX",
+                    "description": "Primary tax component."
+                },
+                {
+                    "name": "SECONDARY_TAX",
+                    "description": "Secondary tax component."
+                },
+                {
+                    "name": "DISCOUNT_AMOUNT",
+                    "description": "Total discount applied to the activity."
+                },
+                {
+                    "name": "LINE_DISCOUNT",
+                    "description": "Discount applied at the activity (line item) level."
+                },
+                {
+                    "name": "INVOICE_DISCOUNT",
+                    "description": "Discount applied at the invoice level."
+                },
+                {
+                    "name": "NON_BILLABLE_TOTAL",
+                    "description": "Total value of non-billable activities."
+                },
+                {
+                    "name": "STATE",
+                    "description": "Invoice status:\n-Awaiting Approval: Invoice created but pending approval.\n-Awaiting Payment: Invoice sent, awaiting payment.\n-Draft: Invoice still in progress.\n-Paid: Invoice has been paid.\n-None: No invoice status available."
+                },
+                {
+                    "name": "ATTORNEY_ID",
+                    "description": "Initials of the attorney associated with the activity."
+                },
+                {
+                    "name": "ATTORNEY_NAME",
+                    "description": "Name of the user who performed the activity."
+                },
+                {
+                    "name": "PAID",
+                    "description": "Amount paid against the invoice."
+                },
+                {
+                    "name": "PAID_AT",
+                    "description": "Date when payment was received."
+                },
+                {
+                    "name": "DUE_DATE",
+                    "description": "Invoice due date."
+                },
+                {
+                    "name": "PAID_YEAR",
+                    "description": "Year when payment was made."
+                },
+                {
+                    "name": "PAID_MONTH",
+                    "description": "Month of the payment."
+                },
+                {
+                    "name": "PAID_QTR",
+                    "description": "Quarter in which the payment was made."
+                },
+                {
+                    "name": "ENTRY_CATEGORY",
+                    "description": "Indicates whether the activity is a time entry or an expense."
+                },
+                {
+                    "name": "ENTRY_TYPE",
+                    "description": "It shows activity type as time entry and expense entry. For some of the clients there could be two types under expense entry such as soft and hard cost."
+                },
+                {
+                    "name": "PRACTICE_AREA",
+                    "description": "Legal area to which the matter belongs (e.g., family law, corporate law)."
+                },
+                {
+                    "name": "RESPONSIBLE_ATTORNEY",
+                    "description": "Primary attorney managing the matter and client relationship."
+                },
+                {
+                    "name": "ORIGINATING_ATTORNEY",
+                    "description": "Attorney who originally brought in the matter."
+                },
+                {
+                    "name": "SOURCE",
+                    "description": "Source system of the data. Always contains the value CMANAGE."
+                },
+                {
+                    "name": "ACTIVITY_CATEGORY",
+                    "description": "Classification of the activity type (e.g., legal research, client communication, court appearance), helpful for organizing time and expense entries."
+                }
+            ]
+        },
+        {
+            "name": "customer_contacts",
+            "columns": [
+                {
+                    "name": "CONTACT_ID",
+                    "description": "Unique identifier for the contact."
+                },
+                {
+                    "name": "FULL_NAME",
+                    "description": "Full name of the contact."
+                },
+                {
+                    "name": "PREFIX",
+                    "description": "Prefix or title of the contact."
+                },
+                {
+                    "name": "FIRST_NAME",
+                    "description": "First name of the contact."
+                },
+                {
+                    "name": "MIDDLE_NAME",
+                    "description": "Middle name of the contact."
+                },
+                {
+                    "name": "LAST_NAME",
+                    "description": "Last name of the contact."
+                },
+                {
+                    "name": "TYPE",
+                    "description": "Type of contact (Company or Person)."
+                },
+                {
+                    "name": "STATUS",
+                    "description": "Current status of the contact."
+                },
+                {
+                    "name": "CONTACT_SOURCE",
+                    "description": "Source of the contact."
+                },
+                {
+                    "name": "JOB_TITLE",
+                    "description": "Job title of the contact."
+                },
+                {
+                    "name": "INITIALS",
+                    "description": "Initials of the contact."
+                },
+                {
+                    "name": "PRIMARY_EMAIL_ADDRESS",
+                    "description": "Primary email address."
+                },
+                {
+                    "name": "SECONDARY_EMAIL_ADDRESS",
+                    "description": "Secondary email address."
+                },
+                {
+                    "name": "PRIMARY_PHONE_NUMBER",
+                    "description": "Primary phone number."
+                },
+                {
+                    "name": "SECONDARY_PHONE_NUMBER",
+                    "description": "Secondary phone number."
+                },
+                {
+                    "name": "SOURCE",
+                    "description": "System source of the contact."
+                },
+                {
+                    "name": "UPDATED_DATE",
+                    "description": "Last updated date."
+                }
+            ]
+        }
+    ]
+}
