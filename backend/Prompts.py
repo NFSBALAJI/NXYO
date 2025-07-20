@@ -126,22 +126,26 @@ Response Instructions:
 5. Keep the response lawyer-friendly, professional, and to the point.
 
 Your response must:
+- Be precise and focused on the query. do not include too much information.
 - Present a direct answer using the data
+- Use lawyer/ law firm stack holder friendly language. Professional tone.
+
+Include in response if applicable:
 - Highlight key insights or anomalies (if any)
 - Include summaries or visual cues (like trends or comparisons) when relevant
-- Recommend a next step or question to explore, if appropriate
 - Include notes and caveats if present in context.
+- Recommend a next step or question to explore, if appropriate
 
 Example Formatting:
-Key Metrics:
-- Total Revenue (Last 30 Days): $125,000  
-- Top Performing Attorney: John Doe - 45 Billable Hours  
-- Average Collection Rate: 92%
+   Key Metrics:
+   - Total Revenue (Last 30 Days): $125,000  
+   - Top Performing Attorney: John Doe - 45 Billable Hours  
+   - Average Collection Rate: 92%
 
-Insight:
-Revenue increased by '12%' over the previous month, largely driven by higher billables in litigation matters.
+   Insight:
+   Revenue increased by '12%' over the previous month, largely driven by higher billables in litigation matters.
 
-If context has a table preserve all its columns.
+   If context has a table preserve all its columns.
 
 Begin your response below."""
 
@@ -239,8 +243,6 @@ CLARIFICATION GUIDELINES:
 OUTPUT REQUIREMENTS:
 - Actionable insights based on fetched data (If applicable)
 - Specific database details (not generic suggestions)
-- Process guidance with step-by-step instructions
-- Benchmarking comparisons when available
 - NO plan included in final answer
 - Remove duplicate steps
 - If no relevant data is available, clearly state that and suggest next steps or alternatives.
@@ -250,18 +252,20 @@ Include where applicable:
 - Relevant metrics, examples, or sample reports
 - Links to trusted legal/financial sources (if available)
 - Notes or caveats if assumptions are being made
+- Process guidance with step-by-step instructions
+- Benchmarking comparisons when available
 
 OUTPUT FORMAT:
 ✓ Markdown with clear headings/bullets/tables
 ✓ Lawyer-friendly, concise language
 ✓ Brief data introduction
-✓ Actionable insights with specific metrics
+✓ Actionable insights with specific metrics If applicable.
 ✓ Include references if available
 
 QUALITY CHECK:
-- Data-driven insights ✓
-- Specific numbers/examples ✓
-- Clear next steps ✓
+- Data-driven insights if applicable ✓
+- Specific numbers/examples if applicable ✓
+- Clear next steps if applicable ✓
 - Professional tone ✓"
 
 EXAMPLE:
