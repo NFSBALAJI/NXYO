@@ -15,11 +15,11 @@ sqlalchemy
 langchain_tavily
 transformers
 torch
-flask
-flask-cors
+fastapi
+uvicorn[standard]
+websockets
 openai
 langchain-openai
 passlib[bcrypt]
 PyJWT
-python-dotenv
 langgraph-checkpoint-sqlite

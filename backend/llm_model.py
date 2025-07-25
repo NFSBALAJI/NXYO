@@ -35,9 +35,21 @@ class GroqLLM:
             max_tokens=4096,
             openai_api_key=OPENAI_API_KEY,
         )
+        reasoning = {
+                "effort": "medium",  # 'low', 'medium', or 'high'
+        }
+        self.open_o4mini_ai_model = ChatOpenAI(
+            model_name="o4-mini-2025-04-16",
+            max_tokens=4096,
+            openai_api_key=OPENAI_API_KEY,
+            reasoning=reasoning
+        )
 
     def get_model(self):
         return self.open_ai_model
+    
+    def get_o4mini_ai_model(self):
+        return self.open_o4mini_ai_model
 
     def get_structured_response(
         self,

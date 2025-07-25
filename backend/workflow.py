@@ -76,7 +76,7 @@ def get_workflow(checkpointer=None):
 
     workflow.add_edge("further_questions_node", END)
     # workflow.add_edge("final_answer_node", END)
-    workflow.add_edge("create_planned_answer_node", "final_answer_node")
+    workflow.add_edge("create_planned_answer_node", "further_questions_node")
     workflow.add_edge("final_answer_node", "further_questions_node")
     workflow.add_edge("further_questions_node", END)
 

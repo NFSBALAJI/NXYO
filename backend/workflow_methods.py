@@ -176,9 +176,9 @@ def db_query_node(state: State, model: str = None) -> dict:
     from backend.Prompts import DATA_BASE_NODE_PROMPT
     
     # Setup database connection for schema access
-    ora_db = OracleDB()
-    engine = create_engine(ora_db.get_conn_str())
-    db = SQLDatabase(engine)
+    from backend.connection_pool import get_pooled_database, get_pooled_tools
+    
+    db = get_pooled_database()
     question = state['query']
     
     # Get validation feedback from previous attempts
@@ -192,10 +192,8 @@ def db_query_node(state: State, model: str = None) -> dict:
     else:
         llm = GroqLLM(model).get_model()
     
-    # Setup tools for database schema access
-    internal_toolkit = InternalToolkit()
-    tools = internal_toolkit.get_tools()
-    tools.extend(get_sql_toolkit(llm).get_tools())
+    # Use pooled tools
+    tools = get_pooled_tools(llm)
     
     # Build validation feedback section
     feedback_section = ""

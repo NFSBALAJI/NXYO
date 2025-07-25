@@ -50,7 +50,7 @@ def hybrid_database_execution_node(state: State, model: str = None) -> dict:
 
 def execute_sql_directly(sql_query: str) -> Tuple[List[Tuple], List[str], Dict[str, Any]]:
     """
-    Execute SQL query directly against the database.
+    Execute SQL query directly against the database using connection pool.
     
     Args:
         sql_query: SQL query to execute
@@ -61,7 +61,9 @@ def execute_sql_directly(sql_query: str) -> Tuple[List[Tuple], List[str], Dict[s
         - column_names: List of column names  
         - execution_info: Metadata about execution
     """
-    ora_db = OracleDB()
+    from backend.connection_pool import get_pooled_oracle
+    
+    ora_db = get_pooled_oracle()
     
     try:
         ora_db.connect()
