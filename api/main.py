@@ -544,11 +544,17 @@ async def login(user_data: UserLogin):
             raise HTTPException(status_code=401, detail='Invalid username or password.')
         
         # Get user info from database for user pools initialization
-        user_id = str(user_row[0])
-        username = user_row[2]
-        user_schema = user_row[5] if len(user_row) > 5 and user_row[5] else None
-        user_role = user_row[6] if len(user_row) > 6 and user_row[6] else 'user'
-        must_change_password = bool(user_row[7]) if len(user_row) > 7 else False  # must_change_password column
+        try:
+            # Use column names for reliability
+            user_schema = user_row["schema"] if "schema" in user_row.keys() else None
+            user_role = user_row["role"] if "role" in user_row.keys() else "user"
+            must_change_password = bool(user_row["must_change_password"]) if "must_change_password" in user_row.keys() else False
+            user_id = str(user_row["id"])
+            username = user_row["username"]
+            email = user_row["email"] if "email" in user_row.keys() else None
+        except Exception as e:
+            logger.error(f"Error mapping user row to fields: {e}")
+            raise HTTPException(status_code=500, detail="Internal server error")
         
         logger.info(f"Successful login for user: {username} (ID: {user_id})")
         
@@ -576,7 +582,7 @@ async def login(user_data: UserLogin):
             'user_id': user_id,
             'username': username,
             'role': user_role,  # Keep role for quick access control
-            'email': user_row[1] if len(user_row) > 1 else None
+            'email': email
         }
         token = create_access_token(token_data)
         
