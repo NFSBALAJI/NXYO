@@ -44,26 +44,15 @@ class UserPoolUtils:
                 logger.warning(f"User not found in database: {user_id}")
                 return None
 
-            # Support both dict and tuple return types for backward compatibility
-            if isinstance(user_row, dict):
-                user_info = {
-                    'id': user_row.get('id'),
-                    'email': user_row.get('email'),
-                    'username': user_row.get('username'),
-                    'schema': user_row.get('schema'),
-                    'role': user_row.get('role', 'user'),
-                    'created_at': user_row.get('created_at')
-                }
-            else:
-                # Fallback to tuple (legacy)
-                user_info = {
-                    'id': user_row[0],
-                    'email': user_row[1] if len(user_row) > 1 else None,
-                    'username': user_row[2] if len(user_row) > 2 else None,
-                    'schema': user_row[5] if len(user_row) > 5 else None,
-                    'role': user_row[6] if len(user_row) > 6 else 'user',
-                    'created_at': user_row[4] if len(user_row) > 4 else None
-                }
+            # Use column names directly (sqlite3.Row supports dict-like access)
+            user_info = {
+                'id': user_row['id'],
+                'email': user_row['email'],
+                'username': user_row['username'],
+                'schema': user_row['schema'],
+                'role': user_row['role'] if user_row['role'] is not None else 'user',
+                'created_at': user_row['created_at']
+            }
 
             logger.info(f"Retrieved user info from database: {user_id}")
             return user_info
