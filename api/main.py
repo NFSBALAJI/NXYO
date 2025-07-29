@@ -681,7 +681,7 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
               </body>
             </html>
             """
-            send_email(user_data.email, html_body, subject="Your Nyxo Temporary Password")
+            send_email(user_data.email,"Your Nyxo Temporary Password", html_body)
         except Exception as e:
             logger.error(f"Failed to send email to {user_data.email}: {e}")
             db.delete_user(user_row[0])  # Rollback user creation
