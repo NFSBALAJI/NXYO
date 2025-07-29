@@ -8,8 +8,12 @@ from contextlib import contextmanager
 import concurrent.futures
 import threading
 
+from dotenv import load_dotenv
+import os
+
 def get_description_from_role_json(role :str):
-    with open('backend/roles.json', 'r') as file:
+    roles_json_path = os.get("ROLES_JSON_PATH", "backend/roles.json")
+    with open(roles_json_path, 'r') as file:
         data = json.load(file)
         for item in data["roles"]:
             if item["role"] == role:
