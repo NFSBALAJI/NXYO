@@ -106,4 +106,4 @@ class InternalToolkit(BaseToolkit):
     """Internal tools for database operations."""
     
     def get_tools(self):
-        return [todays_date_tool, get_column_details_tool]
+        return [todays_date_tool, get_column_details_tool,get_table_details_tool]

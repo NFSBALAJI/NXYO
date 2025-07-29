@@ -78,15 +78,3 @@ def get_user_input_and_improve_plan(state: State, model: str = None) -> dict:
     return {
         "plan": value
     }
-
-
-def human_in_the_loop(state: State, model: str = None) -> dict:
-    """
-    This function is a placeholder for human in the loop interaction.
-    It can be used to get user input or feedback on the plan.
-    """
-    
-    human_input = interrupt({"messages": state["messages"]})
-    # When resumed, human_input will contain the human's response
-    state["messages"].append({"role": "human", "content": human_input["data"]})
-    return state

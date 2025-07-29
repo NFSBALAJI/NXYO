@@ -126,6 +126,8 @@ class SQLiteDB:
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             schema TEXT,
+            role TEXT DEFAULT 'user',
+            must_change_password INTEGER DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
         """
@@ -135,17 +137,17 @@ class SQLiteDB:
         except sqlite3.Error as e:
             raise Exception(f"Error creating users table: {str(e)}")
 
-    def add_user(self, email: str, username: str, password_hash: str, schema: str = None):
+    def add_user(self, email: str, username: str, password_hash: str, schema: str = None, role: str = 'user', must_change_password: int = 1):
         """Add a new user to the database"""
         if not self.connection:
             self.connect()
         insert_sql = """
-        INSERT INTO users (email, username, password_hash, schema)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO users (email, username, password_hash, schema, role, must_change_password)
+        VALUES (?, ?, ?, ?, ?, ?)
         """
         try:
             with self.connection:
-                self.connection.execute(insert_sql, (email, username, password_hash, schema))
+                self.connection.execute(insert_sql, (email, username, password_hash, schema, role, must_change_password))
         except sqlite3.IntegrityError as e:
             raise Exception("Email or username already exists.")
         except sqlite3.Error as e:
@@ -162,6 +164,29 @@ class SQLiteDB:
                 return cursor.fetchone()
         except sqlite3.Error as e:
             raise Exception(f"Error retrieving user: {str(e)}")
+
+    def get_user_by_id(self, user_id: int):
+        """Retrieve a user by ID"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM users WHERE id = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (user_id,))
+                return cursor.fetchone()
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving user: {str(e)}")
+    
+    def delete_user(self, user_id: int):
+        """Delete a user by ID"""
+        if not self.connection:
+            self.connect()
+        delete_sql = "DELETE FROM users WHERE id = ?"
+        try:
+            with self.connection:
+                self.connection.execute(delete_sql, (user_id,))
+        except sqlite3.Error as e:
+            raise Exception(f"Error deleting user: {str(e)}")
             
     def close(self):
         """Close the database connection"""

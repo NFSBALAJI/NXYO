@@ -45,6 +45,7 @@ class WorkerState(TypedDict):
 class State(TypedDict):
     query: str
     thread_id: str  # Add thread_id for WebSocket progress updates
+    user_id: str  # Add user_id for user-specific pool access
     category: str
     query_type: QueryType
     tables: list[str]

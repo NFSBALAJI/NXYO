@@ -1,8 +1,12 @@
 from backend.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, VALIDATOR_NODE_PROMPT, Role_Decision
 from backend.llm_model import GroqLLM
+from backend.logging_config import get_component_logger
 from backend.state import State, Category, FirmRole, QueryType
 from langchain.output_parsers import StructuredOutputParser, ResponseSchema
 from langchain_core.prompts import PromptTemplate
+
+# Initialize logger for exploration module
+category_decision_logger = get_component_logger("category_decision")
 
 def make_category_decision(state: State, model:str=None):
     category_schema = [ResponseSchema(name="step", description="The category of the query")]
@@ -20,7 +24,7 @@ def make_category_decision(state: State, model:str=None):
     chain = prompt | llm
     output = chain.invoke({"query": state['query']})
     category = output.step
-    return {"category": category}
+    return {"category": category, "graph":''}
 
 def make_query_type_decision(state: State, model:str=None):
     query_type_schema = [ResponseSchema(name="type", description="The type of the query")]
@@ -56,6 +60,7 @@ def choose_role_to_answer_query(state: State, model:str=None):
     chain = prompt | llm
     output = chain.invoke({"query": state['query']})
     role = output.role
+    category_decision_logger.info(f"Chosen role for query '{state['query']}': {role}")
     return {"role": role}
 
 def validate_output_of_query(state: State):

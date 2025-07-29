@@ -2,19 +2,38 @@ import os
 from typing import Optional
 import oracledb
 from dotenv import load_dotenv
+import json
 
 
 class OracleDB:
-    def __init__(self,schema: str = None, thick_mode= False):
+    def __init__(self, schema: str, thick_mode=False):
         load_dotenv()
-        self.username: str = os.getenv("ORACLE_USERNAME")
-        self.password: str = os.getenv("ORACLE_PASSWORD")
+        self.schema = schema
+        self.thick_mode = thick_mode
         self.host: str = os.getenv("ORACLE_HOST")
         self.port: str = os.getenv("ORACLE_PORT")
         self.service_name: str = os.getenv("ORACLE_SERVICE_NAME")
         self.connection: Optional[oracledb.Connection] = None
-        self.schema = schema
-        self.thick_mode = thick_mode
+        # Load schema passwords from JSON
+        self.schema_passwords = self._load_schema_passwords()
+        # Always require schema and fetch username/password from JSON
+        if not self.schema:
+            raise ValueError("Schema name must be provided for OracleDB")
+        pw = self.schema_passwords.get(self.schema)
+        if not pw:
+            raise ValueError(f"No password found for schema '{self.schema}' in schema_passwords.json")
+        self.username = self.schema
+        self.password = pw
+
+    def _load_schema_passwords(self):
+        try:
+            with open(os.path.join(os.path.dirname(__file__), '../json_data/schema_passwords.json'), 'r') as f:
+                data = json.load(f)
+                # Return a dict mapping schema to password
+                return {item['db_schema']: item['db_schema_passoword'] for item in data['details']}
+        except Exception as e:
+            print(f"Error loading schema passwords: {e}")
+            return {}
 
     def get_conn_str(self) -> str:
         # Create SQLAlchemy engine URL

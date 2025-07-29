@@ -1,17 +1,11 @@
-import uuid
 
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, START, END
 
 from backend.category_decision import choose_role_to_answer_query, make_category_decision, make_query_type_decision, retrun_fall_back, validate_output_of_query
-from backend.db_tools import get_info_from_db
 from backend.exploration import answer_query_with_search_context, assign_steps_node, create_grpah_node, create_planned_answer_node, create_sections_node, database_node, explorer_node, final_answer_node, final_answer_node_data_base, further_questions_node, synthesizer_node
-from backend.hybrid_database_execution import hybrid_database_execution_node
 from backend.plan import create_plan_to_answer_query, get_user_input_and_improve_plan
 from backend.state import State
 from backend.utils import check_if_data_or_analysis, check_if_general_or_law, check_if_is_valid
-from backend.workflow_methods import *
-
 
 def get_workflow(checkpointer=None):
     """
@@ -39,7 +33,6 @@ def get_workflow(checkpointer=None):
     workflow.add_node("synthesizer_node", synthesizer_node)
     workflow.add_node("final_answer_node", final_answer_node)
     workflow.add_node("final_answer_node_data_base", final_answer_node_data_base)
-    workflow.add_node("get_info_from_db", get_info_from_db)
     workflow.add_node("database_node", database_node)
     workflow.add_node("choose_query_type", make_query_type_decision)
     workflow.add_node("create_grpah_node", create_grpah_node)

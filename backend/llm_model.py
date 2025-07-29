@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Type
+from typing import Any, Dict, Type
 from langchain.output_parsers import StructuredOutputParser,ResponseSchema
 from langchain_core.exceptions import OutputParserException
 from langchain_core.prompts import PromptTemplate

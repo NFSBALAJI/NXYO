@@ -1,45 +1,46 @@
-from typing import List, Any, Dict, Optional
-from backend.ai_tools import InternalToolkit
+from typing import List, Any, Dict
+import uuid
 from backend.llm_model import GroqLLM
 from backend.Prompts import CREATE_REPORT_SECTIONS_PROMPT, DATA_BASE_NODE_PROMPT, THINGS_TOCONSIDER_FOR_DB, THINGS_TOCONSIDER_FOR_DB_OPTIMIZED, WORKER_PROMPT, FINAL_ANSWER_PROMPT, FINAL_ANSWER_DATABASE_PROMPT, CREATE_CHART_PROMPT, PLAN_AND_ANSWER_PROMPT, SUGGEST_FURTHER_QUESTIONS_PROMPT
-from backend.state import Section, WorkerState, State
+from backend.state import WorkerState, State
 from backend.utils import get_description_from_role_json
-from .db_tools import get_sql_toolkit
+from backend.logging_config import get_component_logger, log_workflow_start, log_workflow_end
+from backend.logger_utils import log_llm_interaction, log_database_query, PerformanceMonitor, log_error_with_context
 from langchain_tavily import TavilySearch
 from langchain_core.prompts import PromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.prebuilt import create_react_agent
-from langchain.agents import AgentExecutor
-from langgraph.types import Send
 from langchain_core.output_parsers import JsonOutputParser
-from backend.oracle_db import OracleDB
-from sqlalchemy import create_engine
-from langchain_community.utilities import SQLDatabase
-from langchain_community.agent_toolkits.sql.base import create_sql_agent
-from langchain.agents.agent_types import AgentType
 from langchain_core.globals import set_verbose, set_debug
-from langchain_core.callbacks import CallbackManager, StdOutCallbackHandler, BaseCallbackHandler
+from langchain_core.callbacks import BaseCallbackHandler
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Union
-from langchain_core.messages import BaseMessage
 from langchain_core.agents import AgentAction, AgentFinish
 from langchain_core.outputs import LLMResult
 
 set_verbose(True)
 
+# Initialize logger for exploration module
+exploration_logger = get_component_logger("exploration")
+
 class TimingCallbackHandler(BaseCallbackHandler):
-    def __init__(self):
+    def __init__(self, thread_id: str = None):
         self.tool_details = {}  # Store tool name -> {description, total_time, call_count}
         self.llm_start_time = None
         self.llm_thinking_time = 0
         self.current_tool_start_time = None
         self.current_tool_name = None
+        self.thread_id = thread_id
+        self.logger = get_component_logger("timing_callback", thread_id=thread_id)
 
     def on_llm_start(self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any) -> Any:
         """Run when LLM starts."""
         self.llm_start_time = time.time()
-        print(f"[{datetime.now().isoformat()}] LLM thinking started...")
+        self.logger.debug("LLM thinking started", extra={
+            "workflow_step": "llm_start",
+            "thread_id": self.thread_id
+        })
 
     def on_llm_end(self, response: LLMResult, **kwargs: Any) -> Any:
         """Run when LLM ends."""
@@ -47,7 +48,13 @@ class TimingCallbackHandler(BaseCallbackHandler):
             llm_end_time = time.time()
             elapsed = llm_end_time - self.llm_start_time
             self.llm_thinking_time += elapsed
-            print(f"[{datetime.now().isoformat()}] LLM thinking finished. Time taken: {elapsed:.2f} seconds.")
+            elapsed_ms = int(elapsed * 1000)
+            
+            self.logger.info("LLM thinking completed", extra={
+                "workflow_step": "llm_end",
+                "thread_id": self.thread_id,
+                "execution_time_ms": elapsed_ms
+            })
             self.llm_start_time = None
 
     def on_tool_start(self, serialized: Dict[str, Any], input_str: str, **kwargs: Any) -> Any:
@@ -65,42 +72,70 @@ class TimingCallbackHandler(BaseCallbackHandler):
                 'call_count': 0
             }
         
-        print(f"[{datetime.now().isoformat()}] Starting tool: {tool_name}")
+        self.logger.debug("Tool execution started", extra={
+            "workflow_step": "tool_start",
+            "thread_id": self.thread_id,
+            "tool_name": tool_name,
+            "details": {"tool_description": tool_description}
+        })
 
     def on_tool_end(self, output: str, **kwargs: Any) -> Any:
         """Run when tool ends."""
         if self.current_tool_start_time and self.current_tool_name:
             elapsed = time.time() - self.current_tool_start_time
+            elapsed_ms = int(elapsed * 1000)
             
             # Update tool details
             if self.current_tool_name in self.tool_details:
                 self.tool_details[self.current_tool_name]['total_time'] += elapsed
                 self.tool_details[self.current_tool_name]['call_count'] += 1
             
-            print(f"[{datetime.now().isoformat()}] Tool '{self.current_tool_name}' finished. Time taken: {elapsed:.2f} seconds.")
+            self.logger.info("Tool execution completed", extra={
+                "workflow_step": "tool_end",
+                "thread_id": self.thread_id,
+                "tool_name": self.current_tool_name,
+                "execution_time_ms": elapsed_ms
+            })
             self.current_tool_start_time = None
             self.current_tool_name = None
 
     def on_tool_error(self, error: Union[Exception, KeyboardInterrupt], **kwargs: Any) -> Any:
         """Run when tool errors."""
         if self.current_tool_name:
-            print(f"[{datetime.now().isoformat()}] Tool '{self.current_tool_name}' encountered an error: {error}")
             # Still count the time even if there was an error
+            elapsed_ms = 0
             if self.current_tool_start_time and self.current_tool_name in self.tool_details:
                 elapsed = time.time() - self.current_tool_start_time
+                elapsed_ms = int(elapsed * 1000)
                 self.tool_details[self.current_tool_name]['total_time'] += elapsed
                 self.tool_details[self.current_tool_name]['call_count'] += 1
+                
+            self.logger.error("Tool execution failed", extra={
+                "workflow_step": "tool_error",
+                "thread_id": self.thread_id,
+                "tool_name": self.current_tool_name,
+                "execution_time_ms": elapsed_ms,
+                "error": str(error)
+            })
             self.current_tool_start_time = None
             self.current_tool_name = None
 
     def on_agent_action(self, action: AgentAction, **kwargs: Any) -> Any:
         """Run on agent action."""
         tool_name = action.tool
-        print(f"[{datetime.now().isoformat()}] Agent action: {tool_name} with input: {action.tool_input}")
+        self.logger.debug("Agent action initiated", extra={
+            "workflow_step": "agent_action",
+            "thread_id": self.thread_id,
+            "tool_name": tool_name,
+            "details": {"tool_input": str(action.tool_input)[:200]}
+        })
 
     def on_agent_finish(self, finish: AgentFinish, **kwargs: Any) -> Any:
         """Run on agent finish."""
-        print(f"[{datetime.now().isoformat()}] Agent finished.")
+        self.logger.info("Agent workflow finished", extra={
+            "workflow_step": "agent_finish",
+            "thread_id": self.thread_id
+        })
 
     def get_timing_summary(self) -> str:
         """Generate a formatted timing summary table."""
@@ -131,20 +166,36 @@ class TimingCallbackHandler(BaseCallbackHandler):
         return summary
 
 class DebugCallbackHandler(BaseCallbackHandler):
-    """Simple debug callback handler to test if callbacks are working"""
-    def __init__(self):
-        print(f"[{datetime.now().isoformat()}] DebugCallbackHandler initialized")
+    """Debug callback handler for development and troubleshooting"""
+    def __init__(self, thread_id: str = None):
+        self.thread_id = thread_id
+        self.logger = get_component_logger("debug_callback", thread_id=thread_id)
+        self.logger.debug("DebugCallbackHandler initialized", extra={
+            "workflow_step": "debug_callback_init",
+            "thread_id": self.thread_id
+        })
     
     def on_llm_start(self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any) -> Any:
-        print(f"[{datetime.now().isoformat()}] DEBUG: LLM start called")
+        self.logger.debug("DEBUG: LLM start called", extra={
+            "workflow_step": "debug_llm_start",
+            "thread_id": self.thread_id
+        })
     
     def on_llm_end(self, response: LLMResult, **kwargs: Any) -> Any:
-        print(f"[{datetime.now().isoformat()}] DEBUG: LLM end called")
+        self.logger.debug("DEBUG: LLM end called", extra={
+            "workflow_step": "debug_llm_end",
+            "thread_id": self.thread_id
+        })
     
     def on_tool_start(self, serialized: Dict[str, Any], input_str: str, **kwargs: Any) -> Any:
         tool_name = serialized.get('name', 'unknown')
-        print(f"[{datetime.now().isoformat()}] DEBUG: Tool start called: {tool_name}")
-        print(f"[{datetime.now().isoformat()}] DEBUG: Tool input: {input_str[:100]}..." if len(input_str) > 100 else f"[{datetime.now().isoformat()}] DEBUG: Tool input: {input_str}")
+        input_preview = input_str[:100] + "..." if len(input_str) > 100 else input_str
+        self.logger.debug("DEBUG: Tool start called", extra={
+            "workflow_step": "debug_tool_start",
+            "thread_id": self.thread_id,
+            "tool_name": tool_name,
+            "details": {"input_preview": input_preview}
+        })
     
     def on_tool_end(self, output: str, **kwargs: Any) -> Any:
         # Handle both string output and ToolMessage object
@@ -156,36 +207,125 @@ class DebugCallbackHandler(BaseCallbackHandler):
             output_str = str(output)
         
         output_preview = output_str[:100] + "..." if len(output_str) > 100 else output_str
-        print(f"[{datetime.now().isoformat()}] DEBUG: Tool end called with output: {output_preview}")
+        self.logger.debug("DEBUG: Tool end called", extra={
+            "workflow_step": "debug_tool_end",
+            "thread_id": self.thread_id,
+            "details": {"output_preview": output_preview}
+        })
 
     def on_agent_action(self, action: AgentAction, **kwargs: Any) -> Any:
-        print(f"[{datetime.now().isoformat()}] DEBUG: Agent action - Tool: {action.tool}")
+        self.logger.debug("DEBUG: Agent action", extra={
+            "workflow_step": "debug_agent_action",
+            "thread_id": self.thread_id,
+            "tool_name": action.tool
+        })
 
     def on_agent_finish(self, finish: AgentFinish, **kwargs: Any) -> Any:
-        print(f"[{datetime.now().isoformat()}] DEBUG: Agent finished with: {finish.return_values}")
+        self.logger.debug("DEBUG: Agent finished", extra={
+            "workflow_step": "debug_agent_finish",
+            "thread_id": self.thread_id,
+            "details": {"return_values": str(finish.return_values)[:200]}
+        })
 
 def explorer_node(state: WorkerState, model: str = None) -> dict:
-    from sqlalchemy import create_engine
-    from backend.oracle_db import OracleDB
-    from langchain_community.utilities import SQLDatabase
-    from langchain_community.agent_toolkits.sql.toolkit import SQLDatabaseToolkit
-    ora_db = OracleDB()
-    engine = create_engine(ora_db.get_conn_str())
-    db = SQLDatabase(engine)
+    """
+    Explorer node that uses user-specific database connections and tools.
+    Falls back to global pools if user_id is not available.
+    """
+    # Get thread_id for logging correlation
+    thread_id = getattr(state, 'thread_id', None) or str(uuid.uuid4())
+    logger = get_component_logger("explorer_node", thread_id=thread_id)
+    
+    logger.info("Entering explorer node", extra={
+        "workflow_step": "explorer_node_start",
+        "thread_id": thread_id
+    })
+    
+    # Extract user_id from state if available (could be WorkerState or have user_id in context)
+    user_id = None
+    
+    # Try to get user_id from state (different approaches for different state types)
+    if hasattr(state, 'get'):
+        user_id = state.get('user_id')
+    elif isinstance(state, dict) and 'user_id' in state:
+        user_id = state['user_id']
+    
+    # Check if step has any context that might contain user_id
     step = state['step']
-    llm = GroqLLM(model).get_model() if model else GroqLLM().get_model()
-    sql_toolkit = SQLDatabaseToolkit(db=db, llm=llm)
-    tavily_tool = TavilySearch(max_results=5,topic="general")
+    
+    # Setup database connection and tools based on user_id availability
+    if user_id:
+        logger.info("Using user-specific pools for database connection", extra={
+            "workflow_step": "explorer_node_user_pools",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        
+        # Use user-specific pools for database schema isolation
+        from backend.user_connection_pool import get_user_pooled_database, get_user_pooled_tools
+        
+        # Get cached database connection and tools for this specific user
+        db = get_user_pooled_database(user_id)
+        llm = GroqLLM(model).get_model() if model else GroqLLM().get_model()
+        tools_from_pool = get_user_pooled_tools(user_id, llm)
+        
+        if not db or not tools_from_pool:
+            logger.error("Failed to get user pools, falling back to global pools", extra={
+                "workflow_step": "explorer_node_fallback",
+                "thread_id": thread_id,
+                "user_id": user_id
+            })
+            user_id = None  # Force fallback
+        else:
+            # Extract SQL tools from user pool
+            sql_tools = [tool for tool in tools_from_pool if hasattr(tool, 'name') and 'sql' in tool.name.lower()]
+            logger.info("Successfully initialized user-specific database tools", extra={
+                "workflow_step": "explorer_node_user_tools_ready",
+                "thread_id": thread_id,
+                "user_id": user_id,
+                "details": {"sql_tools_count": len(sql_tools)}
+            })
+    
+    if not user_id:
+        logger.info("No user_id available, using global database pools", extra={
+            "workflow_step": "explorer_node_global_pools",
+            "thread_id": thread_id
+        })
+        
+        # Fallback to direct database connection (original logic)
+        from sqlalchemy import create_engine
+        from backend.oracle_db import OracleDB
+        from langchain_community.utilities import SQLDatabase
+        from langchain_community.agent_toolkits.sql.toolkit import SQLDatabaseToolkit
+        
+        ora_db = OracleDB(schema="AI_DEMO")  # TODO: Pass correct schema dynamically
+        engine = create_engine(ora_db.get_conn_str())
+        db = get_user_pooled_database(user_id)
+        llm = GroqLLM(model).get_model() if model else GroqLLM().get_model()
+        sql_toolkit = SQLDatabaseToolkit(db=db, llm=llm)
+        sql_tools = sql_toolkit.get_tools()
+        logger.info("Using global database connection", extra={
+            "workflow_step": "explorer_node_global_connection",
+            "thread_id": thread_id,
+            "details": {"sql_tools_count": len(sql_tools)}
+        })
+    
+    # Add Tavily search tool
+    tavily_tool = TavilySearch(max_results=5, topic="general")
     tools = [tavily_tool]
-    tools.extend(sql_toolkit.get_tools())
-    agent_exec = create_react_agent(llm,tools=tools,prompt=WORKER_PROMPT)
+    tools.extend(sql_tools)
+    
+    # Create React agent with the appropriate tools
+    agent_exec = create_react_agent(llm, tools=tools, prompt=WORKER_PROMPT)
+    
     query = (f"You are given a task to do the analysis based on context. Context is a one step of a plan to answer query for a law firm. "
              f"Make sure to make answer lawyer friendly."
              f"Given this context:\nDescription: {step.description} \n Analyze this information and provide relevant insights."
              f"When providing insights make sure to include relevant links. Also provide examples wherever possible. "
              f"If there are any industry standard practises include those as well. The analysis should be limited to 200 to 300 words. ")
+    
     messages = [HumanMessage(content=query)]
-    res = agent_exec.invoke({'messages':messages},{'recursion_limit': 40})
+    res = agent_exec.invoke({'messages': messages}, {'recursion_limit': 40})
     
     if isinstance(messages[-1], AIMessage):
         desc = messages[-1].content
@@ -209,7 +349,13 @@ def final_answer_node(state: State) -> dict:
     )
     from .utils import get_description_from_role_json
     chain = prompt | llm
-    response = chain.invoke({"context": state['complete_context'],"role": state['role'], "description": get_description_from_role_json(state["role"])})
+    
+    # Get role with safe access - should be set by choose_role_to_answer_query
+    role = state.get('role')
+    if not role:
+        return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first."}
+    
+    response = chain.invoke({"context": state['complete_context'],"role": role, "description": get_description_from_role_json(role)})
     return {"answer": response.content}
 
 def final_answer_node_data_base(state: State) -> dict:
@@ -219,7 +365,13 @@ def final_answer_node_data_base(state: State) -> dict:
         input_variables=["context","question", "role", "description"],
     )
     chain = prompt | llm
-    response = chain.invoke({"question": state['query'],"context": state['complete_context'],"role": state['role'], "description": get_description_from_role_json(state["role"])})
+    
+    # Get role with safe access - should be set by choose_role_to_answer_query
+    role = state.get('role')
+    if not role:
+        return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first."}
+    
+    response = chain.invoke({"question": state['query'],"context": state['complete_context'],"role": role, "description": get_description_from_role_json(role)})
     return {"answer": response.content}
 
 def create_grpah_node(state: State):
@@ -235,24 +387,78 @@ def create_grpah_node(state: State):
 def create_planned_answer_node(state: State) -> dict:
     """
     Synchronous planning node that creates analysis using agent execution.
-    Reverted from async implementation for better stability.
+    Uses user-specific connection and agent pools for role-based and schema isolation.
     """
-    # Use connection pool to avoid expensive database setup
-    from backend.connection_pool import get_pooled_tools
+    # Get user_id from state for user-specific pool access
+    user_id = state.get('user_id')
+    thread_id = getattr(state, 'thread_id', None) or str(uuid.uuid4())
+    logger = get_component_logger("create_planned_answer_node", thread_id=thread_id, user_id=user_id)
+    
+    # DEBUG: Log state contents at entry
+    logger.info(f"State keys at entry: {list(state.keys())}")
+    logger.info(f"State['role'] at entry: {state.get('role')}")
+    
+    if not user_id:
+        logger.error("No user_id found in state", extra={
+            "workflow_step": "planned_answer_node_error",
+            "thread_id": thread_id
+        })
+        return {"answer": "Error: User authentication required for database access"}
+        
+    logger.info("Using user-specific pools for analysis", extra={
+        "workflow_step": "planned_answer_node_start",
+        "thread_id": thread_id,
+        "user_id": user_id
+    })
+    # Use user-specific pools for role-based and schema isolation
+    from backend.user_connection_pool import get_user_pooled_tools
+    from backend.user_agent_pool import get_user_pooled_planned_answer_agent
     
     llm = GroqLLM().get_model()
-    tavily_tool = TavilySearch(max_results=8, topic="general", country="us")
+    tavily_tool = TavilySearch(max_results=8, topic="general", country="United States")
     
-    # Get tools from connection pool (includes SQL toolkit and internal toolkit)
-    pooled_tools = get_pooled_tools(llm)
+    # Get tools from user connection pool (includes SQL toolkit and internal toolkit with user's schema)
+    pooled_tools = get_user_pooled_tools(user_id, llm)
+    
+    if not pooled_tools:
+        logger.error("Failed to get user tools", extra={
+            "workflow_step": "planned_answer_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"answer": f"Error: Unable to initialize tools for user {user_id}"}
+    
     tools = [tavily_tool]
     tools.extend(pooled_tools)
     
-    from .utils import get_description_from_role_json, retry_on_rate_limit
+    # Get role from state - no default fallback, role must be set by choose_role_to_answer_query
+    role = state.get('role')
+    logger.info(f"Role for planned answer node: {role}", extra={
+            "workflow_step": "planned_answer_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+    if not role:
+        logger.error("No role found in state - role must be set by choose_role_to_answer_query node", extra={
+            "workflow_step": "planned_answer_node_missing_role",
+            "thread_id": thread_id,
+            "user_id": user_id,
+            "state_keys": list(state.keys())
+        })
+        return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first to determine the appropriate role for answering this query."}
     
-    # Use agent pool to get cached React agent
-    from backend.agent_pool import get_pooled_planned_answer_agent
-    agent_exec = get_pooled_planned_answer_agent(tools, state.get('role', 'default'))
+    # Use user-specific agent pool to get cached React agent (role-specific for this user)
+    agent_exec = get_user_pooled_planned_answer_agent(user_id, tools, role) 
+    
+    if not agent_exec:
+        logger.error("Failed to get planned answer agent", extra={
+            "workflow_step": "planned_answer_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"answer": f"Error: Unable to initialize agent for user {user_id}"}
+    
+    from .utils import get_description_from_role_json, retry_on_rate_limit
     
     try:
         message = HumanMessage(content=state['query'])
@@ -281,8 +487,11 @@ def create_planned_answer_node(state: State) -> dict:
         )
         
         messages = output['messages']
-        for msg in messages:
-            print(msg)
+        logger.debug("Agent execution messages received", extra={
+            "workflow_step": "planned_answer_messages",
+            "thread_id": thread_id,
+            "message_count": len(messages)
+        })
             
         if isinstance(messages[-1], AIMessage):
             final_answer = messages[-1].content
@@ -293,19 +502,26 @@ def create_planned_answer_node(state: State) -> dict:
         if websocket_progress_callback.progress_manager and thread_id:
             websocket_progress_callback._send_progress("✅ Analysis planning complete! Preparing detailed insights...")
         
-        # Log messages for debugging
+        # Log final answer for debugging (extract text content if available)
         if final_answer and isinstance(final_answer, list) and 'text' in final_answer[0]:
             text_content = final_answer[0]['text']
-            print(text_content)
+            logger.debug("Analysis text content extracted", extra={
+                "workflow_step": "planned_answer_text_extracted",
+                "thread_id": thread_id,
+                "content_length": len(text_content)
+            })
         
         return {"answer": text_content}
         
     except Exception as e:
-        print(f"Error in create_planned_answer_node: {str(e)}")
-        
         # Send error recovery message
         if 'websocket_progress_callback' in locals() and websocket_progress_callback.progress_manager and thread_id:
             websocket_progress_callback._send_progress("⚠️ Nyxo encountered an issue during analysis - working on alternative approach...")
+        
+        log_error_with_context(logger, e, thread_id, {
+            "workflow_step": "planned_answer_node_error",
+            "user_id": user_id
+        })
         
         return {"complete_context": f"Error processing analysis query: {str(e)}"}
 
@@ -320,15 +536,52 @@ def further_questions_node(state: State) -> dict:
     return {"further_questions": response.content}
 
 def create_sections_node(state: State) -> dict:
-    # Use connection pool to avoid expensive database setup
-    from backend.connection_pool import get_pooled_tools
+    """
+    Creates report sections using user-specific connection and agent pools.
+    Uses user's schema for database access and role for agent configuration.
+    """
+    # Get user_id from state for user-specific pool access
+    user_id = state.get('user_id')
+    thread_id = getattr(state, 'thread_id', None) or str(uuid.uuid4())
+    logger = get_component_logger("create_sections_node", thread_id=thread_id, user_id=user_id)
+    
+    if not user_id:
+        logger.error("No user_id found in state", extra={
+            "workflow_step": "sections_node_error",
+            "thread_id": thread_id
+        })
+        return {"sections": "Error: User authentication required for database access"}
+        
+    logger.info("Using user-specific pools for sections", extra={
+        "workflow_step": "sections_node_start",
+        "thread_id": thread_id,
+        "user_id": user_id
+    })
+    # Use user-specific pools for schema isolation
+    from backend.user_connection_pool import get_user_pooled_tools
+    from backend.user_agent_pool import get_user_pooled_sections_agent
     
     llm = GroqLLM().get_model()
-    pooled_tools = get_pooled_tools(llm)
+    pooled_tools = get_user_pooled_tools(user_id, llm)
     
-    # Use agent pool to get cached React agent
-    from backend.agent_pool import get_pooled_sections_agent
-    agent_exec = get_pooled_sections_agent(pooled_tools)
+    if not pooled_tools:
+        logger.error("Failed to get user tools for sections", extra={
+            "workflow_step": "sections_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"sections": f"Error: Unable to initialize tools for user {user_id}"}
+    
+    # Use user-specific agent pool to get cached React agent
+    agent_exec = get_user_pooled_sections_agent(user_id, pooled_tools)
+    
+    if not agent_exec:
+        logger.error("Failed to get sections agent", extra={
+            "workflow_step": "sections_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"sections": f"Error: Unable to initialize sections agent for user {user_id}"}
     
     response = agent_exec.invoke({"messages": [HumanMessage(content=state['query'])]})
     messages = response['messages']
@@ -346,55 +599,107 @@ matter_activities exclude flag y or n.
 """
 def database_node(state) -> dict:
     """
+    Database node that uses user-specific database connections and tools.
+    """
+    # Get thread_id and user_id for logging correlation
+    thread_id = getattr(state, '_thread_id', None) or state.get('thread_id') or str(uuid.uuid4())
+    user_id = state.get('user_id')
+    logger = get_component_logger("database_node", thread_id=thread_id, user_id=user_id)
+    
+    logger.info("Entering database node", extra={
+        "workflow_step": "database_node_start",
+        "thread_id": thread_id,
+        "user_id": user_id
+    })
+    """
     Synchronous database node that executes SQL queries and returns complete_context.
+    Uses user-specific connection and agent pools for database schema isolation.
     """
     print(f"[{datetime.now().isoformat()}] Entering database_node...")
-    total_start_time = time.time()
-
-    # Use connection pool to avoid expensive setup
-    from backend.connection_pool import get_pooled_database, get_pooled_tools
+    total_start_time = time.time()    # Get user_id from state for user-specific pool access
+    user_id = state.get('user_id')
+    if not user_id:
+        print("[DATABASE NODE ERROR] No user_id found in state")
+        return {"complete_context": "Error: User authentication required for database access"}
+        
+    print(f"[{datetime.now().isoformat()}] Using user-specific pools for user {user_id}...")
+    # Use user-specific pools for database schema isolation
+    from backend.user_connection_pool import get_user_pooled_database, get_user_pooled_tools
+    from backend.user_agent_pool import get_user_pooled_database_agent
     from backend.llm_model import GroqLLM
     from .utils import retry_on_rate_limit
     
-    print(f"[{datetime.now().isoformat()}] Using connection pool for database access...")
+    print(f"[{datetime.now().isoformat()}] Using user connection pool for database access...")
     infrastructure_start = time.time()
     
-    # Get cached database connection and tools
-    db = get_pooled_database()
+    # Get cached database connection and tools for this specific user
+    db = get_user_pooled_database(user_id)
     llm = GroqLLM().get_model()
-    tools = get_pooled_tools(llm)
+    tools = get_user_pooled_tools(user_id, llm)
+    
+    if not db or not tools:
+        logger.error("Failed to get user pools", extra={
+            "workflow_step": "database_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"complete_context": f"Error: Unable to initialize database connection for user {user_id}"}
     
     infrastructure_time = time.time() - infrastructure_start
-    print(f"[{datetime.now().isoformat()}] Infrastructure setup completed in {infrastructure_time:.2f}s")
+    logger.info("User-specific infrastructure setup completed", extra={
+        "workflow_step": "database_infrastructure_ready",
+        "thread_id": thread_id,
+        "user_id": user_id,
+        "execution_time_ms": int(infrastructure_time * 1000)
+    })
+
+    # Use user-specific agent pool to get cached React agent
+    sql_agent = get_user_pooled_database_agent(user_id, tools, db.dialect)
+    
+    if not sql_agent:
+        logger.error("Failed to get database agent", extra={
+            "workflow_step": "database_node_error",
+            "thread_id": thread_id,
+            "user_id": user_id
+        })
+        return {"complete_context": f"Error: Unable to initialize database agent for user {user_id}"}
 
     question = state['query']
-
-    # Use agent pool to get cached React agent
-    from backend.agent_pool import get_pooled_database_agent
-    sql_agent = get_pooled_database_agent(tools, db.dialect)
 
     try:
         message = HumanMessage(content=question)
         
-        # Get thread_id from state for WebSocket progress updates
-        thread_id = getattr(state, '_thread_id', None) or state.get('thread_id')
-        print(f"[DATABASE NODE DEBUG] Thread ID extracted from state: {thread_id}")
-        print(f"[DATABASE NODE DEBUG] State type: {type(state)}")
-        print(f"[DATABASE NODE DEBUG] State keys: {list(state.keys()) if hasattr(state, 'keys') else 'Not a dict'}")
+        logger.debug("Database node debug info", extra={
+            "workflow_step": "database_node_debug",
+            "thread_id": thread_id,
+            "details": {
+                "state_type": str(type(state)),
+                "state_keys": list(state.keys()) if hasattr(state, 'keys') else 'Not a dict'
+            }
+        })
         
         # Create a custom progress callback that sends messages directly (if available)
         # This will be used for immediate progress updates during database operations
         def send_db_progress(message: str):
             """Send database progress message"""
-            print(f"[DB PROGRESS] {message}")
+            logger.info("Database progress", extra={
+                "workflow_step": "database_progress",
+                "thread_id": thread_id,
+                "progress_message": message
+            })
             # Note: Direct WebSocket sending is handled by the main workflow loop
             # This is just for logging during database operations
         
         # Initialize callback handlers
-        timing_callback = TimingCallbackHandler()
-        debug_callback = DebugCallbackHandler()
+        timing_callback = TimingCallbackHandler(thread_id=thread_id)
+        debug_callback = DebugCallbackHandler(thread_id=thread_id)
         websocket_progress_callback = WebSocketProgressCallbackHandler(thread_id=thread_id)
-        print(f"[DATABASE NODE DEBUG] WebSocket callback initialized with thread_id: {websocket_progress_callback.thread_id}")
+        
+        logger.debug("WebSocket callback initialized", extra={
+            "workflow_step": "database_node_callbacks",
+            "thread_id": thread_id,
+            "callback_thread_id": websocket_progress_callback.thread_id
+        })
         print(f"[DATABASE NODE DEBUG] Progress manager available: {websocket_progress_callback.progress_manager is not None}")
         
         config = {
@@ -406,8 +711,13 @@ def database_node(state) -> dict:
         send_db_progress("🧠 Nyxo is analyzing your database query requirements...")
 
         # Use retry mechanism for rate limit handling
-        print(f"[{datetime.now().isoformat()}] Invoking SQL agent to generate and execute query...")
-        print(f"[{datetime.now().isoformat()}] Callback handlers initialized: timing={timing_callback}, debug={debug_callback}, websocket={websocket_progress_callback}")
+        logger.info("Invoking SQL agent to generate and execute query", extra={
+            "workflow_step": "database_sql_agent_start",
+            "thread_id": thread_id,
+            "details": {
+                "callbacks_initialized": f"timing={bool(timing_callback)}, debug={bool(debug_callback)}, websocket={bool(websocket_progress_callback)}"
+            }
+        })
         agent_start_time = time.time()
         
         send_db_progress("🔍 Nyxo is planning the optimal SQL query strategy...")
@@ -419,9 +729,17 @@ def database_node(state) -> dict:
         )
         agent_end_time = time.time()
         agent_elapsed = agent_end_time - agent_start_time
-        print(f"[{datetime.now().isoformat()}] SQL agent invocation finished. Total agent time: {agent_elapsed:.2f} seconds.")
-        print(f"[{datetime.now().isoformat()}] Callback handler after execution - LLM thinking time: {timing_callback.llm_thinking_time:.2f}s")
-        print(f"[{datetime.now().isoformat()}] Callback handler after execution - Total tools executed: {len(timing_callback.tool_details)}")
+        agent_elapsed_ms = int(agent_elapsed * 1000)
+        
+        logger.info("SQL agent invocation completed", extra={
+            "workflow_step": "database_sql_agent_complete",
+            "thread_id": thread_id,
+            "execution_time_ms": agent_elapsed_ms,
+            "details": {
+                "llm_thinking_time_ms": int(timing_callback.llm_thinking_time * 1000),
+                "total_tools_executed": len(timing_callback.tool_details)
+            }
+        })
 
         messages = res['messages']
         
@@ -432,24 +750,47 @@ def database_node(state) -> dict:
         else:
             final_answer = "No Response"
         
-        # Log messages for debugging
-        print("#############################\n", final_answer, "\n#############################")
+        # Log final answer for debugging (truncated for security)
+        logger.debug("Database query final answer generated", extra={
+            "workflow_step": "database_final_answer",
+            "thread_id": thread_id,
+            "details": {
+                "answer_length": len(final_answer),
+                "answer_preview": final_answer[:100] + "..." if len(final_answer) > 100 else final_answer
+            }
+        })
         
         # Display comprehensive timing summary
-        print(timing_callback.get_timing_summary())
+        timing_summary = timing_callback.get_timing_summary()
+        logger.info("Database node timing summary", extra={
+            "workflow_step": "database_timing_summary",
+            "thread_id": thread_id,
+            "details": {"timing_summary": timing_summary[:500] + "..." if len(timing_summary) > 500 else timing_summary}
+        })
 
         total_end_time = time.time()
         total_elapsed = total_end_time - total_start_time
-        print(f"[{datetime.now().isoformat()}] Exiting database_node. Total time taken: {total_elapsed:.2f} seconds.")
+        total_elapsed_ms = int(total_elapsed * 1000)
+        
+        logger.info("Exiting database node successfully", extra={
+            "workflow_step": "database_node_complete",
+            "thread_id": thread_id,
+            "execution_time_ms": total_elapsed_ms
+        })
 
         return {"complete_context": final_answer}
         
     except Exception as e:
-        print(f"Error in database_node: {str(e)}")
-        
         total_end_time = time.time()
         total_elapsed = total_end_time - total_start_time
-        print(f"[{datetime.now().isoformat()}] Exiting database_node with error. Total time taken: {total_elapsed:.2f} seconds.")
+        total_elapsed_ms = int(total_elapsed * 1000)
+        
+        log_error_with_context(logger, e, thread_id, {
+            "workflow_step": "database_node_error",
+            "execution_time_ms": total_elapsed_ms,
+            "user_id": user_id
+        })
+        
         return {"complete_context": f"Error processing database query: {str(e)}"}
 
 def answer_query_with_search_context(state: dict) -> dict:

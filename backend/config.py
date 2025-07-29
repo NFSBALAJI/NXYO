@@ -29,3 +29,24 @@ LLM_CONFIG = {
 CHAT_API_CONFIG = {
     "timeout_seconds": int(os.getenv("CHAT_API_TIMEOUT_SECONDS", "360")),  # 6 minutes default
 }
+
+# JWT configuration
+JWT_CONFIG = {
+    "secret": os.getenv("JWT_SECRET", "dev_secret_key_change_in_production"),
+    "algorithm": os.getenv("JWT_ALGORITHM", "HS256"),
+    "expiration_seconds": int(os.getenv("JWT_EXP_DELTA_SECONDS", "3600"))  # 1 hour
+}
+
+# Logging configuration
+LOGGING_CONFIG = {
+    "log_level": os.getenv("LOG_LEVEL", "INFO").upper(),
+    "log_dir": os.getenv("LOG_DIR", "logs"),
+    "max_bytes": int(os.getenv("LOG_MAX_BYTES", "10485760")),  # 10MB
+    "backup_count": int(os.getenv("LOG_BACKUP_COUNT", "30")),  # 30 days
+    "console_output": os.getenv("LOG_CONSOLE_OUTPUT", "true").lower() == "true",
+}
+
+# Export for easy importing
+JWT_SECRET = JWT_CONFIG["secret"]
+JWT_ALGORITHM = JWT_CONFIG["algorithm"] 
+JWT_EXP_DELTA_SECONDS = JWT_CONFIG["expiration_seconds"]
