@@ -12,7 +12,8 @@ from dotenv import load_dotenv
 import os
 
 def get_description_from_role_json(role :str):
-    roles_json_path = os.get("ROLES_JSON_PATH", "backend/roles.json")
+    load_dotenv()  # Load environment variables from .env file
+    roles_json_path = os.getenv("ROLES_JSON_PATH", "backend/roles.json")
     with open(roles_json_path, 'r') as file:
         data = json.load(file)
         for item in data["roles"]:
