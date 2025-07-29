@@ -834,7 +834,6 @@ if __name__ == '__main__':
             port=5001,
             ssl_keyfile=key_path,
             ssl_certfile=cert_path,
-            reload=True
         )
     else:
         logger.warning("SSL certificates not found. Running without SSL on port 5001")
@@ -842,6 +841,5 @@ if __name__ == '__main__':
         uvicorn.run(
             "main:app",
             host="0.0.0.0",
-            port=5001,
-            reload=True
+            port=5001
         )
