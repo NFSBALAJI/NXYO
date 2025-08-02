@@ -1,0 +1,4 @@
+---
+description: Code needs to be modular. Code needs to be reusable. Before writting new code check if there is similar implementation available. Prefer using classes. Do not create additional files unless necessary. Create documentation only if the developer can use it later point, create documentation in docs directory.
+alwaysApply: false
+---

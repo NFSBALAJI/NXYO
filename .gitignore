@@ -53,3 +53,4 @@ data/
 data/chat_history.db
 build/
 logs/
+.cursor/

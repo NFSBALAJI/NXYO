@@ -1,0 +1,338 @@
+from langchain_community.tools import tool
+from langchain_core.tools.base import BaseToolkit
+from typing import List
+from langgraph.types import interrupt
+import json
+import os
+import time
+from backend.logging.logging_config import get_component_logger
+
+# Cache loaded JSON data to avoid repeated file reads
+_cache = {}
+_scratchpad = ""
+
+# Simple rate limiting for column details tool
+_column_details_last_call = 0
+_column_details_min_interval = 0.1  # Minimum 100ms between calls
+
+def _load_json_once(cache_key, file_paths):
+    """Load JSON file once and cache it"""
+    logger = get_component_logger("_load_json_once")
+    
+    if cache_key not in _cache:
+        logger.debug(f"Cache miss for key '{cache_key}', loading from file paths: {file_paths}")
+        for path in file_paths:
+            if os.path.exists(path):
+                logger.info(f"Loading JSON data from path: {path}")
+                try:
+                    with open(path, 'r') as f:
+                        _cache[cache_key] = json.load(f)
+                    logger.info(f"Successfully loaded JSON data from {path}")
+                    break
+                except Exception as e:
+                    logger.error(f"Error loading JSON from {path}: {str(e)}")
+                    continue
+        else:
+            logger.warning(f"No valid JSON file found in paths: {file_paths}")
+            _cache[cache_key] = None
+    else:
+        logger.debug(f"Cache hit for key '{cache_key}', using cached data")
+    
+    return _cache[cache_key]
+
+# Define tools as standalone functions
+@tool
+def human_clarification_tool(question: str):
+    """Get clarification from user for ambiguous questions."""
+    # Interrupt the workflow to request human clarification
+    response = interrupt({
+        "type": "human_clarification", 
+        "question": question,
+        "message": f"Need clarification: {question}"
+    })
+    
+    # When resumed, response will contain the user's clarification
+    # The response should be a dict with clarification from Command(resume=...)
+    if isinstance(response, dict):
+        if "clarification" in response:
+            return response["clarification"]
+        elif "type" in response and response["type"] == "accept" and "clarification" in response:
+            return response["clarification"]
+    elif isinstance(response, str):
+        # Handle case where clarification is provided directly as string
+        return response
+    else:
+        # Fallback - return the response as-is
+        return str(response)
+
+@tool
+def todays_date_tool():
+    """Returns today's date in YYYY-MM-DD format."""
+    from datetime import datetime
+    return datetime.now().strftime("%Y-%m-%d")
+
+@tool
+def get_table_details_tool(table_name: str):
+    """Get table description. Use for table info."""
+    # Initialize logger for this tool
+    logger = get_component_logger("get_table_details_tool")
+    
+    # Log function entry with parameters
+    logger.info(f"get_table_details_tool called with table_name='{table_name}'")
+    
+    try:
+        paths = ['json_data/tables_overview.json', 'backend/json_data/tables_overview.json']
+        logger.debug(f"Loading table details from paths: {paths}")
+        
+        data = _load_json_once('_table_cache', paths)
+        
+        if not data:
+            logger.warning(f"Table details data not found for table '{table_name}' - no data loaded from paths")
+            return f"Table {table_name} not found"
+        
+        logger.debug(f"Successfully loaded table details data with {len(data.get('tables', []))} tables")
+        
+        for table in data.get("tables", []):
+            if table["name"].lower() == table_name.lower():
+                logger.info(f"Found table '{table_name}' in table details data")
+                
+                # Return minimal description, remove unnecessary words
+                desc = table["description"]
+                # Compress common phrases
+                desc = desc.replace("This table contains", "Contains")
+                desc = desc.replace("information about", "info on")
+                desc = desc.replace("provides details", "details")
+                
+                logger.info(f"get_table_details_tool completed successfully for table '{table_name}' - returning description")
+                return desc
+        
+        logger.warning(f"Table '{table_name}' not found in table details data")
+        return f"{table_name} not found"
+        
+    except Exception as e:
+        logger.error(f"Error in get_table_details_tool for table '{table_name}': {str(e)}", exc_info=True)
+        return f"Error retrieving table details for {table_name}: {str(e)}"
+
+@tool
+def get_column_details_tool(table_name: str, column_names: List[str]):
+    """Get column descriptions for multiple columns in a single call. 
+    
+    IMPORTANT: Always batch multiple columns from the same table in ONE call to prevent rate limiting.
+    Example: get_column_details_tool("table_name", ["col1", "col2", "col3"])
+    
+    Args:
+        table_name: Name of the table
+        column_names: List of column names to get descriptions for (batch multiple columns together)
+    """
+    # Initialize logger for this tool
+    logger = get_component_logger("get_column_details_tool")
+    
+    # Log function entry with parameters
+    logger.info(f"get_column_details_tool called with table_name='{table_name}', column_names={column_names} (batch size: {len(column_names)})")
+    
+    # Validate input
+    if not column_names or len(column_names) == 0:
+        logger.warning("get_column_details_tool called with empty column_names list")
+        return "Error: column_names list cannot be empty. Please provide a list of column names to get descriptions for."
+    
+    if len(column_names) == 1:
+        logger.info("Single column request - consider batching with other columns from same table for efficiency")
+    
+    # Simple rate limiting to prevent too many rapid calls
+    global _column_details_last_call
+    current_time = time.time()
+    time_since_last_call = current_time - _column_details_last_call
+    
+    if time_since_last_call < _column_details_min_interval:
+        sleep_time = _column_details_min_interval - time_since_last_call
+        logger.info(f"Rate limiting: sleeping for {sleep_time:.3f}s to prevent too many rapid calls")
+        time.sleep(sleep_time)
+    
+    _column_details_last_call = time.time()
+    
+    try:
+        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        logger.debug(f"Loading column details from paths: {paths}")
+        
+        data = _load_json_once('_column_cache', paths)
+        
+        if not data:
+            logger.warning(f"Column details data not found for table '{table_name}' - no data loaded from paths")
+            return f"{table_name} columns not found"
+        
+        logger.debug(f"Successfully loaded column details data with {len(data.get('table', []))} tables")
+        
+        table_found = False
+        for table in data.get("table", []):
+            if table["name"].lower() == table_name.lower():
+                table_found = True
+                logger.info(f"Found table '{table_name}' in column details data")
+                
+                result = {}
+                
+                # Check both possible keys for columns
+                columns_data = table.get("columns", table.get("columns", []))
+                logger.debug(f"Table '{table_name}' has {len(columns_data)} columns")
+                
+                cols = {col["name"].lower(): col["description"] for col in columns_data}
+                logger.debug(f"Available columns in table '{table_name}': {list(cols.keys())}")
+                
+                found_columns = []
+                not_found_columns = []
+                
+                for col_name in column_names:
+                    if col_name.lower() in cols:
+                        desc = cols.get(col_name.lower(), f"{col_name} not found")
+                        # Compress descriptions
+                        desc = desc.replace("This column contains", "")
+                        desc = desc.replace("represents", "=")
+                        desc = desc.replace("indicates", "shows")
+                        result[col_name] = desc.strip()
+                        found_columns.append(col_name)
+                        logger.debug(f"Found column '{col_name}' with description: {desc.strip()}")
+                    else:
+                        result[col_name] = f"{col_name} not found in table '{table_name}'. Use sql_db_schema tool to see available columns."
+                        not_found_columns.append(col_name)
+                        logger.warning(f"Column '{col_name}' not found in table '{table_name}'")
+                
+                logger.info(f"Column lookup results for table '{table_name}': {len(found_columns)} found, {len(not_found_columns)} not found")
+                if found_columns:
+                    logger.info(f"Found columns: {found_columns}")
+                if not_found_columns:
+                    logger.warning(f"Not found columns: {not_found_columns}")
+                
+                result_json = json.dumps(result, separators=(',', ':'))
+                logger.info(f"get_column_details_tool completed successfully for table '{table_name}' - returning {len(result)} column descriptions")
+                return result_json
+        
+        if not table_found:
+            logger.warning(f"Table '{table_name}' not found in column details data")
+            return f"{table_name} not found. Use sql_db_list_tables tool to see available tables, then use sql_db_schema tool to check table structure."
+            
+    except Exception as e:
+        logger.error(f"Error in get_column_details_tool for table '{table_name}': {str(e)}", exc_info=True)
+        return f"Error retrieving column details for {table_name}: {str(e)}"
+
+@tool
+def get_multiple_table_column_details_tool(table_column_mapping: str):
+    """Get column descriptions for multiple tables and columns in a single call.
+    
+    This tool is optimized to prevent rate limiting by batching all column requests.
+    Pass a JSON string mapping tables to their columns.
+    
+    Example: {"table1": ["col1", "col2"], "table2": ["col3", "col4"]}
+    
+    Args:
+        table_column_mapping: JSON string mapping table names to lists of column names
+    """
+    logger = get_component_logger("get_multiple_table_column_details_tool")
+    
+    try:
+        # Parse the mapping
+        mapping = json.loads(table_column_mapping)
+        if not isinstance(mapping, dict):
+            return "Error: table_column_mapping must be a JSON object mapping table names to column lists"
+        
+        logger.info(f"get_multiple_table_column_details_tool called with {len(mapping)} tables")
+        
+        # Load the column details data once
+        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        data = _load_json_once('_column_cache', paths)
+        
+        if not data:
+            return "Error: Column details data not found"
+        
+        results = {}
+        
+        # Process each table
+        for table_name, column_names in mapping.items():
+            if not isinstance(column_names, list):
+                results[table_name] = f"Error: Column names for table '{table_name}' must be a list"
+                continue
+                
+            table_found = False
+            for table in data.get("table", []):
+                if table["name"].lower() == table_name.lower():
+                    table_found = True
+                    
+                    cols = {col["name"].lower(): col["description"] for col in table.get("columns", [])}
+                    table_results = {}
+                    
+                    for col_name in column_names:
+                        if col_name.lower() in cols:
+                            desc = cols.get(col_name.lower(), f"{col_name} not found")
+                            # Compress descriptions
+                            desc = desc.replace("This column contains", "")
+                            desc = desc.replace("represents", "=")
+                            desc = desc.replace("indicates", "shows")
+                            table_results[col_name] = desc.strip()
+                        else:
+                            table_results[col_name] = f"{col_name} not found in table '{table_name}'"
+                    
+                    results[table_name] = table_results
+                    break
+            
+            if not table_found:
+                results[table_name] = f"Table '{table_name}' not found"
+        
+        result_json = json.dumps(results, separators=(',', ':'))
+        logger.info(f"get_multiple_table_column_details_tool completed successfully - processed {len(mapping)} tables")
+        return result_json
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"JSON decode error in get_multiple_table_column_details_tool: {str(e)}")
+        return f"Error: Invalid JSON format in table_column_mapping: {str(e)}"
+    except Exception as e:
+        logger.error(f"Error in get_multiple_table_column_details_tool: {str(e)}", exc_info=True)
+        return f"Error retrieving multiple table column details: {str(e)}"
+
+@tool
+def get_available_columns_tool(table_name: str):
+    """Get list of available columns for a table. Use this before accessing specific columns to ensure they exist."""
+    # Initialize logger for this tool
+    logger = get_component_logger("get_available_columns_tool")
+    
+    # Log function entry with parameters
+    logger.info(f"get_available_columns_tool called with table_name='{table_name}'")
+    
+    try:
+        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        logger.debug(f"Loading column details from paths: {paths}")
+        
+        data = _load_json_once('_column_cache', paths)
+        
+        if not data:
+            logger.warning(f"Column details data not found for table '{table_name}' - no data loaded from paths")
+            return f"Table {table_name} not found"
+        
+        logger.debug(f"Successfully loaded column details data with {len(data.get('table', []))} tables")
+        
+        for table in data.get("table", []):
+            if table["name"].lower() == table_name.lower():
+                logger.info(f"Found table '{table_name}' in column details data")
+                
+                # Get all column names
+                columns_data = table.get("columns", table.get("columns", []))
+                column_names = [col["name"] for col in columns_data]
+                
+                logger.info(f"Table '{table_name}' has {len(column_names)} available columns")
+                logger.debug(f"Available columns in table '{table_name}': {column_names}")
+                
+                # Return formatted list of columns
+                result = f"Available columns in table '{table_name}':\n" + "\n".join([f"- {col}" for col in column_names])
+                
+                logger.info(f"get_available_columns_tool completed successfully for table '{table_name}' - returning {len(column_names)} columns")
+                return result
+        
+        logger.warning(f"Table '{table_name}' not found in column details data")
+        return f"Table {table_name} not found"
+        
+    except Exception as e:
+        logger.error(f"Error in get_available_columns_tool for table '{table_name}': {str(e)}", exc_info=True)
+        return f"Error retrieving available columns for {table_name}: {str(e)}"
+
+class InternalToolkit(BaseToolkit):
+    """Internal tools for database operations."""
+    
+    def get_tools(self):
+        return [todays_date_tool, get_column_details_tool, get_multiple_table_column_details_tool, get_table_details_tool, get_available_columns_tool, human_clarification_tool]

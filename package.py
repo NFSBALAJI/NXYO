@@ -24,15 +24,16 @@ class NyxoPackager:
         # Files and directories to include
         self.include_files = [
             "requirements.txt",
-            "setup.py",
+            "pyproject.toml",
             "README.md",
-            "env.example"
+            "docs/env.example"
         ]
         
         self.include_dirs = [
             "backend",
             "api",
-            "certs"
+            "certs",
+            "docs"
         ]
     
     def log(self, message, level="INFO"):
@@ -90,7 +91,7 @@ class NyxoPackager:
                 self.log(f"Missing: {item}", "WARNING")
         
         # Check critical files
-        critical_files = ["requirements.txt", "api/main.py", "backend/"]
+        critical_files = ["requirements.txt", "api/main.py", "backend/", "docs/env.example"]
         for critical in critical_files:
             if not os.path.exists(critical):
                 self.log(f"Critical file missing: {critical}", "ERROR")
@@ -114,7 +115,11 @@ class NyxoPackager:
         # Copy files
         for file_path in self.include_files:
             if os.path.exists(file_path):
-                shutil.copy2(file_path, self.package_dir)
+                if file_path == "docs/env.example":
+                    # Copy env.example to root of package
+                    shutil.copy2(file_path, self.package_dir / "env.example")
+                else:
+                    shutil.copy2(file_path, self.package_dir)
         
         # Copy directories
         for dir_path in self.include_dirs:
@@ -164,9 +169,8 @@ fi
 # Create data directory
 mkdir -p data
 
-# Run the Flask application
-echo "Starting Flask server..."
-export FLASK_APP=api/main.py
+# Run the FastAPI application
+echo "Starting FastAPI server..."
 python api/main.py
 ''')
         run_script.chmod(0o755)
@@ -277,9 +281,8 @@ def main():
     data_dir = script_dir / "data"
     data_dir.mkdir(exist_ok=True)
     
-    # Run Flask application
+    # Run FastAPI application
     print("Starting Nyxo Backend...")
-    os.environ["FLASK_APP"] = "api/main.py"
     subprocess.run([str(python_path), "api/main.py"], check=True)
 
 if __name__ == "__main__":
@@ -390,7 +393,7 @@ Build and run using the included Dockerfile:
 
 ```bash
 docker build -t nyxo-backend:{self.version} .
-docker run -d -p 8000:8000 --name nyxo-backend \\
+docker run -d -p 5001:5001 --name nyxo-backend \\
   --env-file .env \\
   nyxo-backend:{self.version}
 ```
@@ -401,10 +404,16 @@ docker run -d -p 8000:8000 --name nyxo-backend \\
 - Chat History: `GET /chat/history`
 - Chat Stream: `POST /chat/stream`
 
+## Port Configuration
+
+The application runs on port 5001 by default. You can access it at:
+- HTTP: http://localhost:5001
+- HTTPS: https://localhost:5001 (if SSL certificates are configured)
+
 ## Monitoring and Logs
 
 - Application logs: Check systemd journal `journalctl -u nyxo-backend -f`
-- Health check: `curl http://localhost:8000/health`
+- Health check: `curl http://localhost:5001/health`
 - Process monitoring: Use systemd, supervisord, or pm2
 
 ## Troubleshooting
@@ -480,7 +489,7 @@ setup(
     ],
     entry_points={{
         'console_scripts': [
-            'nyxo-backend=api.main:main',
+            'nyxo-backend=api.main:app',
         ],
     }},
     include_package_data=True,

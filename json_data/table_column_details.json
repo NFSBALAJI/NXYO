@@ -403,7 +403,7 @@
                 },
                 {
                     "name": "ENTRY_TYPE",
-                    "description": "It shows activity type as time entry and expense entry. For some of the clients there could be two types under expense entry such as soft and hard cost."
+                    "description": "It shows entry type as Fixed values (TimeEntry or ExpenseEntry). For some of the clients there could be two types under expense entry such as soft and hard cost."
                 },
                 {
                     "name": "PRACTICE_AREA",

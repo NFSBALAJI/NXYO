@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 import os
 import smtplib
 from email.mime.text import MIMEText
-from backend.logging_config import get_component_logger
+from backend.logging.logging_config import get_component_logger
 logger = get_component_logger("utils")
 
 def convert_nodes_to_user_message(node_names):

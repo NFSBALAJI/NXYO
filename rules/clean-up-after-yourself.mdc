@@ -1,0 +1,4 @@
+---
+description: cleanup the files that are created just for testing. Cleanup unused code. keep all directories clean of unnecessary files.
+alwaysApply: false
+---

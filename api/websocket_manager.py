@@ -4,7 +4,7 @@ websocket_manager.py - WebSocket connection manager and helpers for Nyxo Backend
 import json
 from typing import Dict
 from fastapi import WebSocket
-from backend.logging_config import get_component_logger
+from backend.logging.logging_config import get_component_logger
 
 logger = get_component_logger("websocket_manager")
 
