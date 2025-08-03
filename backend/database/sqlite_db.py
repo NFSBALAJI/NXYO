@@ -40,8 +40,9 @@ class SQLiteDB:
         try:
             with self.connection:
                 self.connection.execute(create_table_sql)
-                # Also create the users table
+                # Also create the users table and lawfirm table
                 self.create_user_table()
+                self.create_lawfirm_table()
         except sqlite3.Error as e:
             raise Exception(f"Error creating tables: {str(e)}")
             
@@ -130,26 +131,64 @@ class SQLiteDB:
             schema TEXT,
             role TEXT DEFAULT 'user',
             must_change_password INTEGER DEFAULT 1,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            lawfirm_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (lawfirm_id) REFERENCES lawfirm(id)
         );
         """
         try:
             with self.connection:
                 self.connection.execute(create_user_table_sql)
+                # Create index on lawfirm_id for better performance
+                self.connection.execute("CREATE INDEX IF NOT EXISTS idx_users_lawfirm_id ON users(lawfirm_id)")
         except sqlite3.Error as e:
             raise Exception(f"Error creating users table: {str(e)}")
 
-    def add_user(self, email: str, username: str, password_hash: str, schema: str = None, role: str = 'user', must_change_password: int = 1):
-        """Add a new user to the database"""
+    def create_lawfirm_table(self):
+        """Create the lawfirm table if it doesn't exist"""
         if not self.connection:
             self.connect()
-        insert_sql = """
-        INSERT INTO users (email, username, password_hash, schema, role, must_change_password)
-        VALUES (?, ?, ?, ?, ?, ?)
+        create_lawfirm_table_sql = """
+        CREATE TABLE IF NOT EXISTS lawfirm (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            logo_path TEXT,
+            custom_rules BLOB,
+            memories TEXT,
+            pdf_design TEXT,
+            schema TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
         """
         try:
             with self.connection:
-                self.connection.execute(insert_sql, (email, username, password_hash, schema, role, must_change_password))
+                self.connection.execute(create_lawfirm_table_sql)
+        except sqlite3.Error as e:
+            raise Exception(f"Error creating lawfirm table: {str(e)}")
+
+    def add_user(self, email: str, username: str, password_hash: str, schema: str = None, role: str = 'user', must_change_password: int = 1, lawfirm_id: int = None):
+        """Add a new user to the database"""
+        if not self.connection:
+            self.connect()
+        
+        # If no lawfirm_id provided, get the first available lawfirm
+        if lawfirm_id is None:
+            cursor = self.connection.cursor()
+            cursor.execute("SELECT id FROM lawfirm ORDER BY id LIMIT 1")
+            result = cursor.fetchone()
+            if result:
+                lawfirm_id = result[0]
+            else:
+                raise Exception("No lawfirm exists. Please create a lawfirm first.")
+        
+        insert_sql = """
+        INSERT INTO users (email, username, password_hash, schema, role, must_change_password, lawfirm_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """
+        try:
+            with self.connection:
+                self.connection.execute(insert_sql, (email, username, password_hash, schema, role, must_change_password, lawfirm_id))
         except sqlite3.IntegrityError as e:
             raise Exception("Email or username already exists.")
         except sqlite3.Error as e:
@@ -199,9 +238,174 @@ class SQLiteDB:
                 self.connection.execute(delete_sql, (user_id,))
         except sqlite3.Error as e:
             raise Exception(f"Error deleting user: {str(e)}")
+    
+    def get_users_by_lawfirm(self, lawfirm_id: int):
+        """Get all users belonging to a specific lawfirm"""
+        if not self.connection:
+            self.connect()
+        select_sql = """
+        SELECT u.*, l.name as lawfirm_name 
+        FROM users u 
+        JOIN lawfirm l ON u.lawfirm_id = l.id 
+        WHERE u.lawfirm_id = ?
+        ORDER BY u.created_at DESC
+        """
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (lawfirm_id,))
+                columns = [description[0] for description in cursor.description]
+                return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving users by lawfirm: {str(e)}")
+    
+    def update_user_lawfirm(self, user_id: int, lawfirm_id: int):
+        """Update a user's lawfirm association"""
+        if not self.connection:
+            self.connect()
+        
+        # Verify lawfirm exists
+        lawfirm = self.get_lawfirm_by_id(lawfirm_id)
+        if not lawfirm:
+            raise Exception(f"Lawfirm with ID {lawfirm_id} does not exist")
+        
+        update_sql = "UPDATE users SET lawfirm_id = ? WHERE id = ?"
+        try:
+            with self.connection:
+                self.connection.execute(update_sql, (lawfirm_id, user_id))
+        except sqlite3.Error as e:
+            raise Exception(f"Error updating user lawfirm: {str(e)}")
+    
+    def get_user_with_lawfirm(self, user_id: int):
+        """Get a user with their lawfirm information"""
+        if not self.connection:
+            self.connect()
+        select_sql = """
+        SELECT u.*, l.name as lawfirm_name, l.schema as lawfirm_schema
+        FROM users u 
+        JOIN lawfirm l ON u.lawfirm_id = l.id 
+        WHERE u.id = ?
+        """
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (user_id,))
+                row = cursor.fetchone()
+                if row:
+                    columns = [description[0] for description in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving user with lawfirm: {str(e)}")
             
     def close(self):
         """Close the database connection"""
         if self.connection:
             self.connection.close()
             self.connection = None
+
+    # Lawfirm CRUD operations
+    def add_lawfirm(self, name: str, logo_path: str = None, custom_rules: str = None, 
+                   memories: str = None, pdf_design: str = None, schema: str = None):
+        """Add a new lawfirm to the database"""
+        if not self.connection:
+            self.connect()
+        insert_sql = """
+        INSERT INTO lawfirm (name, logo_path, custom_rules, memories, pdf_design, schema)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """
+        try:
+            with self.connection:
+                cursor = self.connection.execute(insert_sql, (name, logo_path, custom_rules, memories, pdf_design, schema))
+                return cursor.lastrowid
+        except sqlite3.Error as e:
+            raise Exception(f"Error adding lawfirm: {str(e)}")
+
+    def get_lawfirm_by_id(self, lawfirm_id: int):
+        """Retrieve a lawfirm by ID"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM lawfirm WHERE id = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (lawfirm_id,))
+                row = cursor.fetchone()
+                if row:
+                    # Convert to dictionary with column names
+                    columns = [description[0] for description in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving lawfirm: {str(e)}")
+
+    def get_all_lawfirms(self):
+        """Retrieve all lawfirms"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM lawfirm ORDER BY created_at DESC"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql)
+                columns = [description[0] for description in cursor.description]
+                return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving lawfirms: {str(e)}")
+
+    def update_lawfirm(self, lawfirm_id: int, name: str = None, logo_path: str = None, 
+                      custom_rules: str = None, memories: str = None, 
+                      pdf_design: str = None, schema: str = None):
+        """Update a lawfirm by ID"""
+        if not self.connection:
+            self.connect()
+        
+        # Build dynamic update query
+        update_parts = []
+        params = []
+        
+        if name is not None:
+            update_parts.append("name = ?")
+            params.append(name)
+        if logo_path is not None:
+            update_parts.append("logo_path = ?")
+            params.append(logo_path)
+        if custom_rules is not None:
+            update_parts.append("custom_rules = ?")
+            params.append(custom_rules)
+        if memories is not None:
+            update_parts.append("memories = ?")
+            params.append(memories)
+        if pdf_design is not None:
+            update_parts.append("pdf_design = ?")
+            params.append(pdf_design)
+        if schema is not None:
+            update_parts.append("schema = ?")
+            params.append(schema)
+        
+        if not update_parts:
+            raise Exception("No fields to update")
+        
+        update_parts.append("updated_at = CURRENT_TIMESTAMP")
+        params.append(lawfirm_id)
+        
+        update_sql = f"UPDATE lawfirm SET {', '.join(update_parts)} WHERE id = ?"
+        
+        try:
+            with self.connection:
+                cursor = self.connection.execute(update_sql, params)
+                if cursor.rowcount == 0:
+                    raise Exception("Lawfirm not found")
+                return True
+        except sqlite3.Error as e:
+            raise Exception(f"Error updating lawfirm: {str(e)}")
+
+    def delete_lawfirm(self, lawfirm_id: int):
+        """Delete a lawfirm by ID"""
+        if not self.connection:
+            self.connect()
+        delete_sql = "DELETE FROM lawfirm WHERE id = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(delete_sql, (lawfirm_id,))
+                if cursor.rowcount == 0:
+                    raise Exception("Lawfirm not found")
+                return True
+        except sqlite3.Error as e:
+            raise Exception(f"Error deleting lawfirm: {str(e)}")

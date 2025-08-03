@@ -19,6 +19,7 @@ import getpass
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend.database.oracle_db import OracleDB
+from backend.core.password_encryption import PasswordEncryption
 
 
 class OracleQueryRunner:
@@ -27,12 +28,25 @@ class OracleQueryRunner:
         self.available_schemas = self._load_available_schemas()
     
     def _load_available_schemas(self) -> List[str]:
-        """Load available schemas from schema_passwords.json"""
+        """Load available schemas from schema_passwords.json or encrypted version"""
         try:
+            # Try to load from encrypted file first
+            encrypted_file = os.path.join(os.path.dirname(__file__), '../json_data/schema_passwords_encrypted.json')
+            if os.path.exists(encrypted_file):
+                encryption = PasswordEncryption()
+                decrypted_passwords = encryption.decrypt_schema_passwords(encrypted_file)
+                return list(decrypted_passwords.keys())
+            
+            # Fallback to unencrypted file
             schema_file = os.path.join(os.path.dirname(__file__), '../json_data/schema_passwords.json')
-            with open(schema_file, 'r') as f:
-                data = json.load(f)
-                return [item['db_schema'] for item in data['details']]
+            if os.path.exists(schema_file):
+                with open(schema_file, 'r') as f:
+                    data = json.load(f)
+                    return [item['db_schema'] for item in data['details']]
+            
+            print("Warning: No schema passwords file found")
+            return []
+            
         except Exception as e:
             print(f"Error loading schemas: {e}")
             return []

@@ -184,7 +184,7 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
         logger.debug(f"Resuming workflow with clarification for thread {thread_id}")
         # Use invoke with Command(resume=...) instead of async
         resume_result = workflow.invoke(
-            Command(resume={"type": "accept", "clarification": user_message}),
+            Command(resume=user_message),
             config=thread_config
         )
         
@@ -518,6 +518,11 @@ async def _run_in_thread(gen):
                 loop.call_soon_threadsafe(queue.put_nowait, item)
         except Exception as e:
             logger.error(f"Error in workflow producer thread: {e}")
+            logger.error(f"Error type: {type(e)}")
+            logger.error(f"Error details: {str(e)}")
+            # Log the full traceback for debugging
+            import traceback
+            logger.error(f"Full traceback: {traceback.format_exc()}")
             loop.call_soon_threadsafe(queue.put_nowait, e)
         finally:
             loop.call_soon_threadsafe(queue.put_nowait, None)

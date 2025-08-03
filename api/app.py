@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.database.unified_sqlite_checkpointer import create_unified_checkpointer
 from backend.logging.logging_config import NyxoLogger, get_component_logger
 from backend.core.config import LOGGING_CONFIG
-from api.routers import auth_router, users_router, chat_router, health_router
+from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router
 
 # --- Logging Setup ---
 NyxoLogger.configure(**LOGGING_CONFIG)
@@ -43,8 +43,11 @@ except Exception as e:
 # --- Include Routers ---
 app.include_router(auth_router, prefix="/api")
 app.include_router(users_router, prefix="/api/admin")
+app.include_router(lawfirm_router, prefix="/api/admin")
 app.include_router(chat_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
+app.include_router(pdf_export_router, prefix="/api")
+app.include_router(excel_export_router, prefix="/api")
 
 # --- WebSocket Endpoint ---
 @app.websocket("/ws/chat/{client_id}")

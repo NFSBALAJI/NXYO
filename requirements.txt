@@ -24,3 +24,10 @@ passlib[bcrypt]
 PyJWT
 langgraph-checkpoint-sqlite
 pandas
+cryptography
+weasyprint
+jinja2
+matplotlib
+numpy
+python-multipart
+openpyxl

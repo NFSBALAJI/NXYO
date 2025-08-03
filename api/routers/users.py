@@ -13,7 +13,7 @@ from passlib.hash import bcrypt
 from backend.database.sqlite_db import SQLiteDB
 from backend.core.auth import get_admin_user
 from backend.logging.logging_config import get_component_logger
-from api.models import UserCreateRequest, UserCreateResponse
+from api.models import UserCreateRequest, UserCreateResponse, UserUpdateRequest, UserResponse
 from api.utils import send_email
 
 logger = get_component_logger("users_router")
@@ -52,8 +52,8 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
         except Exception:
             pass  # Ignore if already exists
         
-        # Add user to database with must_change_password flag
-        db.add_user(user_data.email, user_data.username, password_hash, user_data.schema, user_data.role)
+        # Add user to database with must_change_password flag and lawfirm_id
+        db.add_user(user_data.email, user_data.username, password_hash, user_data.schema, user_data.role, lawfirm_id=user_data.lawfirm_id)
         db.connection.commit()
         
         user_row = db.get_user_by_username(user_data.username)
@@ -122,7 +122,7 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
         db.close()
 
 
-@router.get('')
+@router.get('', response_model=List[UserResponse])
 async def get_users(current_user: dict = Depends(get_admin_user)):
     """Get all users (admin only)"""
     logger.info("Admin users list request")
@@ -130,9 +130,14 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
     db = SQLiteDB()
     db.connect()
     try:
-        # Get all users from database
+        # Get all users from database with lawfirm information
         cursor = db.connection.cursor()
-        cursor.execute("SELECT id, email, username, created_at, schema, role FROM users ORDER BY created_at DESC")
+        cursor.execute("""
+            SELECT u.id, u.email, u.username, u.created_at, u.schema, u.role, u.lawfirm_id, l.name as lawfirm_name
+            FROM users u 
+            LEFT JOIN lawfirm l ON u.lawfirm_id = l.id 
+            ORDER BY u.created_at DESC
+        """)
         users = cursor.fetchall()
         
         # Convert to list of user objects
@@ -146,7 +151,9 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
                 "username": user_dict['username'],
                 "created_at": user_dict.get('created_at'),
                 "schema": user_dict.get('schema'),
-                "role": user_dict.get('role', 'user')
+                "role": user_dict.get('role', 'user'),
+                "lawfirm_id": user_dict.get('lawfirm_id'),
+                "lawfirm_name": user_dict.get('lawfirm_name')
             })
         
         logger.info(f"Retrieved {len(user_list)} users for admin")
@@ -200,5 +207,86 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)
     except Exception as e:
         logger.error(f"Failed to delete user {user_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to delete user: {str(e)}")
+    finally:
+        db.close()
+
+
+@router.put('/{user_id}/lawfirm')
+async def update_user_lawfirm(
+    user_id: str, 
+    lawfirm_id: int, 
+    current_user: dict = Depends(get_admin_user)
+):
+    """Update a user's lawfirm association (admin only)"""
+    logger.info(f"Admin request to update user {user_id} lawfirm to {lawfirm_id}")
+    
+    db = SQLiteDB()
+    db.connect()
+    try:
+        # Check if user exists
+        cursor = db.connection.cursor()
+        cursor.execute("SELECT id, username FROM users WHERE id = ?", (user_id,))
+        user_row = cursor.fetchone()
+        
+        if not user_row:
+            logger.warning(f"User lawfirm update attempt for non-existent user_id: {user_id}")
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Convert to dictionary with column names
+        columns = [description[0] for description in cursor.description]
+        user_dict = dict(zip(columns, user_row))
+        
+        # Update user's lawfirm association
+        db.update_user_lawfirm(int(user_id), lawfirm_id)
+        db.connection.commit()
+        
+        logger.info(f"User '{user_dict['username']}' lawfirm updated to {lawfirm_id}")
+        
+        return {
+            "message": f"User '{user_dict['username']}' lawfirm updated successfully",
+            "user_id": user_id,
+            "lawfirm_id": lawfirm_id
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to update user {user_id} lawfirm: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to update user lawfirm: {str(e)}")
+    finally:
+        db.close()
+
+
+@router.get('/lawfirm/{lawfirm_id}', response_model=List[UserResponse])
+async def get_users_by_lawfirm(
+    lawfirm_id: int, 
+    current_user: dict = Depends(get_admin_user)
+):
+    """Get all users belonging to a specific lawfirm (admin only)"""
+    logger.info(f"Admin request to get users for lawfirm {lawfirm_id}")
+    
+    db = SQLiteDB()
+    db.connect()
+    try:
+        users = db.get_users_by_lawfirm(lawfirm_id)
+        
+        # Convert to response format
+        user_list = []
+        for user in users:
+            user_list.append({
+                "id": str(user['id']),
+                "email": user.get('email'),
+                "username": user['username'],
+                "created_at": user.get('created_at'),
+                "schema": user.get('schema'),
+                "role": user.get('role', 'user'),
+                "lawfirm_id": user.get('lawfirm_id'),
+                "lawfirm_name": user.get('lawfirm_name')
+            })
+        
+        logger.info(f"Retrieved {len(user_list)} users for lawfirm {lawfirm_id}")
+        return user_list
+    except Exception as e:
+        logger.error(f"Failed to retrieve users for lawfirm {lawfirm_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve users: {str(e)}")
     finally:
         db.close() 

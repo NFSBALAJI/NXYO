@@ -529,7 +529,7 @@ You are an expert SQL agent for a law firm's KPI database. Create syntactically 
 - NEVER call get_column_details_tool multiple times for the same table
 - ALWAYS collect ALL columns you need from a table first
 - Make ONE call per table with ALL columns: get_column_details_tool("table_name", ["col1", "col2", "col3"])
-- **OPTIONAL**: For multiple tables, use get_multiple_table_column_details_tool with JSON mapping: {"table1": ["col1", "col2"], "table2": ["col3", "col4"]}
+- **OPTIONAL**: For multiple tables, use get_multiple_table_column_details_tool with JSON mapping: {{"table1": ["col1", "col2"], "table2": ["col3", "col4"]}}
 - If you need columns from multiple tables, make separate calls for each table OR use the multiple table tool
 - This prevents rate limiting and improves efficiency
 
@@ -552,7 +552,7 @@ Plan:
 Query: "Compare revenue between customer_contacts and ezx_attorney_revenue_v tables"
 Plan:
 1. Check both table structures with sql_db_schema
-2. **MULTIPLE TABLE BATCH**: get_multiple_table_column_details_tool('{"customer_contacts": ["customer_name", "revenue"], "ezx_attorney_revenue_v": ["collection_amount", "matter_display_name"]}')
+2. **MULTIPLE TABLE BATCH**: get_multiple_table_column_details_tool('{{"customer_contacts": ["customer_name", "revenue"], "ezx_attorney_revenue_v": ["collection_amount", "matter_display_name"]}}')
 3. Analyze business context from both tables
 4. Create comparison query
 5. Execute and return results
@@ -594,7 +594,8 @@ DATABASE_USAGE_GUIDELINES = """
             
         - **ezx_attorney_revenue_v**:
             - Use for all financial summaries (billing, revenue, collections).
-            - **CRITICAL**: This table contains transactional data. Any query against this table **MUST** be grouped by matter (`GROUP BY matter_display_name` or similar).
+            - **CRITICAL**: This table contains transactional data. Any query against this table **MUST** be grouped by matter (`GROUP BY matter_id` or similar).
+            - **CRITICAL**: When calculating averages avoid using avg function. Use sum and count instead.
             - This table is the source for billed vs. collected amounts.
     </table_specific>
     

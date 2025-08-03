@@ -44,15 +44,23 @@ async def login(user_data: UserLogin):
             logger.warning(f"Login attempt with invalid password for username: {user_data.username}")
             raise HTTPException(status_code=401, detail='Invalid username or password.')
         
-        # Get user info from database for user pools initialization
+        # Get user info with lawfirm data from database for user pools initialization
         try:
+            # Get user with lawfirm information
+            user_with_lawfirm = db.get_user_with_lawfirm(user_row["id"])
+            if not user_with_lawfirm:
+                logger.error(f"Failed to get user with lawfirm data for user ID: {user_row['id']}")
+                raise HTTPException(status_code=500, detail="Internal server error")
+            
             # Use column names for reliability
-            user_schema = user_row["schema"] if "schema" in user_row.keys() else None
-            user_role = user_row["role"] if "role" in user_row.keys() else "user"
-            must_change_password = bool(user_row["must_change_password"]) if "must_change_password" in user_row.keys() else False
-            user_id = str(user_row["id"])
-            username = user_row["username"]
-            email = user_row["email"] if "email" in user_row.keys() else None
+            user_schema = user_with_lawfirm["schema"] if "schema" in user_with_lawfirm.keys() else None
+            user_role = user_with_lawfirm["role"] if "role" in user_with_lawfirm.keys() else "user"
+            must_change_password = bool(user_with_lawfirm["must_change_password"]) if "must_change_password" in user_with_lawfirm.keys() else False
+            user_id = str(user_with_lawfirm["id"])
+            username = user_with_lawfirm["username"]
+            email = user_with_lawfirm["email"] if "email" in user_with_lawfirm.keys() else None
+            lawfirm_id = user_with_lawfirm["lawfirm_id"] if "lawfirm_id" in user_with_lawfirm.keys() else None
+            lawfirm_name = user_with_lawfirm["lawfirm_name"] if "lawfirm_name" in user_with_lawfirm.keys() else None
         except Exception as e:
             logger.error(f"Error mapping user row to fields: {e}")
             raise HTTPException(status_code=500, detail="Internal server error")
@@ -89,7 +97,7 @@ async def login(user_data: UserLogin):
         
         logger.debug(f"JWT token created for user: {username}")
         
-        # Return response with schema for frontend display but NOT in JWT token
+        # Return response with schema and lawfirm info for frontend display but NOT in JWT token
         return TokenResponse(
             access_token=token,
             user_id=user_id,
@@ -97,7 +105,9 @@ async def login(user_data: UserLogin):
             schema=user_schema,  # Return schema for frontend display/logging
             role=user_role,
             expires_in=JWT_EXP_DELTA_SECONDS,
-            must_change_password=must_change_password
+            must_change_password=must_change_password,
+            lawfirm_id=lawfirm_id,
+            lawfirm_name=lawfirm_name
         )
     except HTTPException:
         raise

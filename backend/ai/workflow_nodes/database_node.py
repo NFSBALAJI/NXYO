@@ -141,11 +141,15 @@ def database_node(state) -> dict:
         
         send_db_progress("🔍 Nyxo is planning the optimal SQL query strategy...")
         
-        res = retry_on_rate_limit(
-            sql_agent.invoke, 
-            {'messages': [message]}, 
-            config
-        )
+        try:
+            res = retry_on_rate_limit(
+                sql_agent.invoke, 
+                {'messages': [message]}, 
+                config
+            )
+        except Exception as agent_error:
+            logger.error(f"SQL agent invocation failed for thread {thread_id}: {str(agent_error)}", exc_info=True)
+            return {"complete_context": f"Error during database analysis: {str(agent_error)}. Please try rephrasing your question or contact support if the issue persists."}
         agent_end_time = time.time()
         agent_elapsed = agent_end_time - agent_start_time
         agent_elapsed_ms = int(agent_elapsed * 1000)

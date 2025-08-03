@@ -51,19 +51,9 @@ def human_clarification_tool(question: str):
         "message": f"Need clarification: {question}"
     })
     
-    # When resumed, response will contain the user's clarification
-    # The response should be a dict with clarification from Command(resume=...)
-    if isinstance(response, dict):
-        if "clarification" in response:
-            return response["clarification"]
-        elif "type" in response and response["type"] == "accept" and "clarification" in response:
-            return response["clarification"]
-    elif isinstance(response, str):
-        # Handle case where clarification is provided directly as string
-        return response
-    else:
-        # Fallback - return the response as-is
-        return str(response)
+    # When resumed, response will contain the user's clarification directly
+    # The response is the string value from Command(resume=...)
+    return str(response)
 
 @tool
 def todays_date_tool():
@@ -131,7 +121,15 @@ def get_column_details_tool(table_name: str, column_names: List[str]):
     logger.info(f"get_column_details_tool called with table_name='{table_name}', column_names={column_names} (batch size: {len(column_names)})")
     
     # Validate input
-    if not column_names or len(column_names) == 0:
+    if not table_name or not isinstance(table_name, str):
+        logger.error(f"Invalid table_name: {table_name} (type: {type(table_name)})")
+        return "Error: table_name must be a non-empty string"
+    
+    if not column_names or not isinstance(column_names, list):
+        logger.error(f"Invalid column_names: {column_names} (type: {type(column_names)})")
+        return "Error: column_names must be a non-empty list"
+    
+    if len(column_names) == 0:
         logger.warning("get_column_details_tool called with empty column_names list")
         return "Error: column_names list cannot be empty. Please provide a list of column names to get descriptions for."
     
@@ -228,18 +226,39 @@ def get_multiple_table_column_details_tool(table_column_mapping: str):
     logger = get_component_logger("get_multiple_table_column_details_tool")
     
     try:
+        # Input validation and cleaning
+        if not table_column_mapping or not isinstance(table_column_mapping, str):
+            logger.error(f"Invalid input type for table_column_mapping: {type(table_column_mapping)}")
+            return "Error: table_column_mapping must be a non-empty string"
+        
+        # Clean the input string - remove any extra quotes or whitespace
+        cleaned_mapping = table_column_mapping.strip()
+        if cleaned_mapping.startswith('"') and cleaned_mapping.endswith('"'):
+            # Remove outer quotes if they exist
+            cleaned_mapping = cleaned_mapping[1:-1]
+        
+        logger.info(f"get_multiple_table_column_details_tool called with input: '{table_column_mapping}' (cleaned: '{cleaned_mapping}')")
+        
         # Parse the mapping
-        mapping = json.loads(table_column_mapping)
+        try:
+            mapping = json.loads(cleaned_mapping)
+        except json.JSONDecodeError as parse_error:
+            logger.error(f"JSON decode error in get_multiple_table_column_details_tool: {str(parse_error)}")
+            logger.error(f"Failed to parse: '{cleaned_mapping}'")
+            return f"Error: Invalid JSON format in table_column_mapping. Please ensure it's a valid JSON object like {{\"table1\": [\"col1\", \"col2\"]}}. Error: {str(parse_error)}"
+        
         if not isinstance(mapping, dict):
+            logger.error(f"Parsed mapping is not a dict: {type(mapping)}")
             return "Error: table_column_mapping must be a JSON object mapping table names to column lists"
         
-        logger.info(f"get_multiple_table_column_details_tool called with {len(mapping)} tables")
+        logger.info(f"get_multiple_table_column_details_tool parsed {len(mapping)} tables")
         
         # Load the column details data once
         paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
         data = _load_json_once('_column_cache', paths)
         
         if not data:
+            logger.error("Column details data not found")
             return "Error: Column details data not found"
         
         results = {}
@@ -279,11 +298,8 @@ def get_multiple_table_column_details_tool(table_column_mapping: str):
         logger.info(f"get_multiple_table_column_details_tool completed successfully - processed {len(mapping)} tables")
         return result_json
         
-    except json.JSONDecodeError as e:
-        logger.error(f"JSON decode error in get_multiple_table_column_details_tool: {str(e)}")
-        return f"Error: Invalid JSON format in table_column_mapping: {str(e)}"
     except Exception as e:
-        logger.error(f"Error in get_multiple_table_column_details_tool: {str(e)}", exc_info=True)
+        logger.error(f"Unexpected error in get_multiple_table_column_details_tool: {str(e)}", exc_info=True)
         return f"Error retrieving multiple table column details: {str(e)}"
 
 @tool

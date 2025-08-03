@@ -3,6 +3,7 @@ from typing import Optional
 import oracledb
 from dotenv import load_dotenv
 import json
+from ..core.password_encryption import PasswordEncryption
 
 
 class OracleDB:
@@ -27,10 +28,23 @@ class OracleDB:
 
     def _load_schema_passwords(self):
         try:
-            with open(os.path.join(os.path.dirname(__file__), '../../json_data/schema_passwords.json'), 'r') as f:
-                data = json.load(f)
-                # Return a dict mapping schema to password
-                return {item['db_schema']: item['db_schema_password'] for item in data['details']}
+            # Try to load encrypted passwords first
+            encrypted_file = os.path.join(os.path.dirname(__file__), '../../json_data/schema_passwords_encrypted.json')
+            if os.path.exists(encrypted_file):
+                encryption = PasswordEncryption()
+                return encryption.decrypt_schema_passwords(encrypted_file)
+            
+            # Fallback to unencrypted file
+            unencrypted_file = os.path.join(os.path.dirname(__file__), '../../json_data/schema_passwords.json')
+            if os.path.exists(unencrypted_file):
+                with open(unencrypted_file, 'r') as f:
+                    data = json.load(f)
+                    # Return a dict mapping schema to password
+                    return {item['db_schema']: item['db_schema_password'] for item in data['details']}
+            
+            print("Warning: No schema passwords file found")
+            return {}
+            
         except Exception as e:
             print(f"Error loading schema passwords: {e}")
             return {}

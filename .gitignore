@@ -54,3 +54,6 @@ data/chat_history.db
 build/
 logs/
 .cursor/
+
+# Encrypted password files
+json_data/schema_passwords_encrypted.json
