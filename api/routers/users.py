@@ -12,6 +12,7 @@ from passlib.hash import bcrypt
 
 from backend.database.sqlite_db import SQLiteDB
 from backend.core.auth import get_admin_user
+from backend.core.password_validation import password_validator
 from backend.logging.logging_config import get_component_logger
 from api.models import UserCreateRequest, UserCreateResponse, UserUpdateRequest, UserResponse
 from api.utils import send_email
@@ -42,8 +43,8 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
     db = SQLiteDB()
     db.connect()
     try:
-        # Generate a secure temporary password
-        temp_password = secrets.token_urlsafe(10)
+        # Generate a secure temporary password that meets strong password requirements
+        temp_password = password_validator.generate_strong_temp_password()
         password_hash = bcrypt.hash(temp_password)
         
         # Add must_change_password column if not present

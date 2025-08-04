@@ -563,7 +563,8 @@ Plan:
 - Double-check query correctness before execution
 - If query fails, analyze error and retry
 - Add brief contextual notes to final answer
-- Exclude table/column/database info from final answer
+- Exclude table/column/database info from final answer?
+- If there is table in final answer it must be sorted with approriate column. For e.g. What is average case value by practice area (sorted by collection time amount)
 """
 
 DATABASE_USAGE_GUIDELINES = """

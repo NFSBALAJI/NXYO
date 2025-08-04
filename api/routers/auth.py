@@ -15,6 +15,7 @@ from passlib.hash import bcrypt
 from backend.database.sqlite_db import SQLiteDB
 from backend.core.auth import create_access_token, get_current_user, get_admin_user
 from backend.core.config import JWT_EXP_DELTA_SECONDS
+from backend.core.password_validation import password_validator
 from backend.logging.logging_config import get_component_logger
 from api.models import UserLogin, TokenResponse, ChangePasswordRequest
 from api.utils import send_email
@@ -135,6 +136,12 @@ async def change_password(data: ChangePasswordRequest):
             logger.warning(f"Password change attempt with incorrect current password for user: {data.username}")
             raise HTTPException(status_code=401, detail='Current password is incorrect.')
         
+        # Validate new password strength
+        is_valid, errors = password_validator.validate_password(data.new_password, is_temporary=False)
+        if not is_valid:
+            logger.warning(f"Password change attempt with weak password for user: {data.username}")
+            raise HTTPException(status_code=400, detail=f'Password does not meet security requirements: {"; ".join(errors)}')
+        
         new_hash = bcrypt.hash(data.new_password)
         cursor = db.connection.cursor()
         cursor.execute(
@@ -151,4 +158,13 @@ async def change_password(data: ChangePasswordRequest):
         logger.error(f"Password change error for user {data.username}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        db.close() 
+        db.close()
+
+
+@router.get('/password-requirements')
+async def get_password_requirements():
+    """Get password requirements for frontend display"""
+    return {
+        "regular": password_validator.get_password_requirements(is_temporary=False),
+        "temporary": password_validator.get_password_requirements(is_temporary=True)
+    } 

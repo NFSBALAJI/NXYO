@@ -16,7 +16,7 @@ from backend.ai.llm_model import GroqLLM
 from backend.ai.Prompts import (
     DATA_BASE_NODE_PROMPT, DATABASE_USAGE_GUIDELINES, 
     PLAN_AND_ANSWER_PROMPT, CREATE_REPORT_SECTIONS_PROMPT, 
-    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, 
+    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6, 
     THINGS_TOCONSIDER_FOR_DB_OPTIMIZED
 )
 from backend.core.utils import get_description_from_role_json
@@ -78,7 +78,7 @@ class UserAgentPool:
                 # Get role-specific description
                 role_description = get_description_from_role_json(custom_role_key)
                 
-                prompt_template = PLAN_AND_ANSWER_PROMPT_V4
+                prompt_template = PLAN_AND_ANSWER_PROMPT_V6
                 
                 self._planned_answer_agents[user_id_key] = create_react_agent(
                     llm,
