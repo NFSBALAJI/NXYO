@@ -174,18 +174,11 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)
     db = SQLiteDB()
     db.connect()
     try:
-        # Check if user exists
-        cursor = db.connection.cursor()
-        cursor.execute("SELECT id, username FROM users WHERE id = ?", (user_id,))
-        user_row = cursor.fetchone()
-        
-        if not user_row:
+        # Check if user exists first
+        user = db.get_user_by_id(int(user_id))
+        if not user:
             logger.warning(f"User deletion attempt for non-existent user_id: {user_id}")
             raise HTTPException(status_code=404, detail="User not found")
-        
-        # Convert to dictionary with column names
-        columns = [description[0] for description in cursor.description]
-        user_dict = dict(zip(columns, user_row))
         
         # Don't allow deleting yourself
         current_user_id = str(current_user[0])  # current_user is a sqlite3.Row, id is first column
@@ -193,15 +186,16 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)
             logger.warning(f"Admin attempted to delete their own account: {user_id}")
             raise HTTPException(status_code=400, detail="Cannot delete your own account")
         
-        # Delete the user
-        cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
-        db.connection.commit()
+        # Delete the user using the improved method
+        result = db.delete_user(int(user_id))
         
-        logger.info(f"User '{user_dict['username']}' (ID: {user_id}) deleted successfully by admin")
+        logger.info(f"User '{result['username']}' (ID: {user_id}) deleted successfully by admin. "
+                   f"Deleted {result['chat_messages_deleted']} chat messages.")
         
         return {
-            "message": f"User '{user_dict['username']}' deleted successfully",
-            "deleted_user_id": user_id
+            "message": f"User '{result['username']}' deleted successfully",
+            "deleted_user_id": user_id,
+            "chat_messages_deleted": result['chat_messages_deleted']
         }
     except HTTPException:
         raise

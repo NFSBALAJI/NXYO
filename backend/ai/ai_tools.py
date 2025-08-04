@@ -15,6 +15,25 @@ _scratchpad = ""
 _column_details_last_call = 0
 _column_details_min_interval = 0.1  # Minimum 100ms between calls
 
+def _get_json_paths(filename):
+    """Get absolute paths for JSON files, trying multiple possible locations."""
+    # Get the directory where this script is located
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    
+    # Possible paths relative to different starting points
+    possible_paths = [
+        # Relative to current script location
+        os.path.join(current_dir, '..', '..', 'json_data', filename),
+        # Relative to project root (if running from project root)
+        os.path.join('json_data', filename),
+        # Relative to backend directory
+        os.path.join('backend', 'json_data', filename),
+        # Absolute path from project root (if we can determine it)
+        os.path.join(os.getcwd(), 'json_data', filename),
+    ]
+    
+    return possible_paths
+
 def _load_json_once(cache_key, file_paths):
     """Load JSON file once and cache it"""
     logger = get_component_logger("_load_json_once")
@@ -71,7 +90,7 @@ def get_table_details_tool(table_name: str):
     logger.info(f"get_table_details_tool called with table_name='{table_name}'")
     
     try:
-        paths = ['json_data/tables_overview.json', 'backend/json_data/tables_overview.json']
+        paths = _get_json_paths('tables_overview.json')
         logger.debug(f"Loading table details from paths: {paths}")
         
         data = _load_json_once('_table_cache', paths)
@@ -149,7 +168,7 @@ def get_column_details_tool(table_name: str, column_names: List[str]):
     _column_details_last_call = time.time()
     
     try:
-        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        paths = _get_json_paths('table_column_details.json')
         logger.debug(f"Loading column details from paths: {paths}")
         
         data = _load_json_once('_column_cache', paths)
@@ -254,7 +273,7 @@ def get_multiple_table_column_details_tool(table_column_mapping: str):
         logger.info(f"get_multiple_table_column_details_tool parsed {len(mapping)} tables")
         
         # Load the column details data once
-        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        paths = _get_json_paths('table_column_details.json')
         data = _load_json_once('_column_cache', paths)
         
         if not data:
@@ -312,7 +331,7 @@ def get_available_columns_tool(table_name: str):
     logger.info(f"get_available_columns_tool called with table_name='{table_name}'")
     
     try:
-        paths = ['json_data/table_column_details.json', 'backend/json_data/table_column_details.json']
+        paths = _get_json_paths('table_column_details.json')
         logger.debug(f"Loading column details from paths: {paths}")
         
         data = _load_json_once('_column_cache', paths)

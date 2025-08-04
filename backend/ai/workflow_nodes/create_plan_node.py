@@ -157,6 +157,11 @@ def create_plan(state:State) -> State:
         return state
         
     except Exception as e:
+        # Check if this is a GraphInterrupt - if so, re-raise it immediately
+        if "GraphInterrupt" in str(type(e)) or "interrupt" in str(type(e)).lower():
+            logger.info(f"GraphInterrupt detected in create_plan_node for thread {thread_id}, re-raising")
+            raise e
+        
         logger.error(f"Error in create_plan_node: {str(e)}", extra={
             "workflow_step": "create_plan_node_exception",
             "thread_id": thread_id,

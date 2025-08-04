@@ -148,6 +148,11 @@ def database_node(state) -> dict:
                 config
             )
         except Exception as agent_error:
+            # Check if this is a GraphInterrupt - if so, re-raise it immediately
+            if "GraphInterrupt" in str(type(agent_error)) or "interrupt" in str(type(agent_error)).lower():
+                logger.info(f"GraphInterrupt detected in database_node SQL agent for thread {thread_id}, re-raising")
+                raise agent_error
+            
             logger.error(f"SQL agent invocation failed for thread {thread_id}: {str(agent_error)}", exc_info=True)
             return {"complete_context": f"Error during database analysis: {str(agent_error)}. Please try rephrasing your question or contact support if the issue persists."}
         agent_end_time = time.time()

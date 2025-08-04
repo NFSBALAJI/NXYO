@@ -133,7 +133,7 @@ class SQLiteDB:
             must_change_password INTEGER DEFAULT 1,
             lawfirm_id INTEGER,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (lawfirm_id) REFERENCES lawfirm(id)
+            FOREIGN KEY (lawfirm_id) REFERENCES lawfirm(id) ON DELETE SET NULL
         );
         """
         try:
@@ -233,10 +233,31 @@ class SQLiteDB:
         """Delete a user by ID"""
         if not self.connection:
             self.connect()
-        delete_sql = "DELETE FROM users WHERE id = ?"
+        
+        # First check if user exists
+        user = self.get_user_by_id(user_id)
+        if not user:
+            raise Exception(f"User with ID {user_id} does not exist")
+        
+        # Delete chat history for this user first
         try:
             with self.connection:
-                self.connection.execute(delete_sql, (user_id,))
+                cursor = self.connection.cursor()
+                cursor.execute("DELETE FROM chat_history WHERE user_id = ?", (str(user_id),))
+                chat_deleted = cursor.rowcount
+                
+                # Now delete the user
+                cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+                user_deleted = cursor.rowcount
+                
+                if user_deleted == 0:
+                    raise Exception(f"No user was deleted. User ID {user_id} may not exist.")
+                
+                return {
+                    "user_deleted": user_deleted,
+                    "chat_messages_deleted": chat_deleted,
+                    "username": user.get('username', 'Unknown')
+                }
         except sqlite3.Error as e:
             raise Exception(f"Error deleting user: {str(e)}")
     
