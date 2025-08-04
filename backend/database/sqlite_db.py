@@ -131,7 +131,7 @@ class SQLiteDB:
             schema TEXT,
             role TEXT DEFAULT 'user',
             must_change_password INTEGER DEFAULT 1,
-            lawfirm_id INTEGER NOT NULL,
+            lawfirm_id INTEGER,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (lawfirm_id) REFERENCES lawfirm(id)
         );
@@ -180,7 +180,8 @@ class SQLiteDB:
             if result:
                 lawfirm_id = result[0]
             else:
-                raise Exception("No lawfirm exists. Please create a lawfirm first.")
+                # Allow users to be created without a lawfirm initially
+                lawfirm_id = None
         
         insert_sql = """
         INSERT INTO users (email, username, password_hash, schema, role, must_change_password, lawfirm_id)
@@ -282,7 +283,7 @@ class SQLiteDB:
         select_sql = """
         SELECT u.*, l.name as lawfirm_name, l.schema as lawfirm_schema
         FROM users u 
-        JOIN lawfirm l ON u.lawfirm_id = l.id 
+        LEFT JOIN lawfirm l ON u.lawfirm_id = l.id 
         WHERE u.id = ?
         """
         try:
