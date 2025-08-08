@@ -9,6 +9,7 @@ from .graph_node import create_grpah_node
 from .search_node import answer_query_with_search_context
 from .step_assignment import assign_steps_node
 from .terminology_enhancement import enhance_query_with_terminology, get_vector_terminology_enhancer, VectorTerminologyEnhancer
+from .abbreviation_enhancement_node import abbreviation_enhancement_node, enhance_query_abbreviations
 from .create_plan_node import create_plan
 
 __all__ = [
@@ -26,5 +27,7 @@ __all__ = [
     'enhance_query_with_terminology',
     'get_vector_terminology_enhancer',
     'VectorTerminologyEnhancer',
+    'abbreviation_enhancement_node',
+    'enhance_query_abbreviations',
     'create_plan'
 ] 

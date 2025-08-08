@@ -78,7 +78,7 @@ def database_node(state) -> dict:
         })
         return {"complete_context": f"Error: Unable to initialize database agent for user {user_id}"}
 
-    question = state['enhanced_query']
+    question = state['enhanced_query'] if 'enhanced_query' in state and len(state['enhanced_query']) > 0 else state['query']
     logger.info(f"Question: {question}", extra={
         "workflow_step": "database_node_question",
         "thread_id": thread_id,

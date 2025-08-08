@@ -79,4 +79,6 @@ class State(TypedDict):
     query_confidence_score: float
     enhancement_summary: dict
     simple_plan: str
+    abbreviations_expanded: bool
+    abbreviations_expanded_query: str
     

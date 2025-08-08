@@ -6,6 +6,7 @@ from backend.ai.exploration import answer_query_with_search_context, assign_step
 from backend.ai.plan import create_plan_to_answer_query, get_user_input_and_improve_plan
 from backend.streaming.state import State
 from backend.core.utils import check_if_data_or_analysis, check_if_general_or_law, check_if_is_valid
+from backend.ai.workflow_nodes.abbreviation_enhancement_node import abbreviation_enhancement_node
 
 def get_workflow(checkpointer=None):
     """
@@ -42,14 +43,15 @@ def get_workflow(checkpointer=None):
     workflow.add_node("create_sections_node", create_sections_node)
     workflow.add_node("validate_output_of_query", validate_output_of_query)
     workflow.add_node("retrun_fall_back", retrun_fall_back)
+    workflow.add_node("abbreviation_enhancement", abbreviation_enhancement_node)
     
     
     workflow.add_edge(START, "choose_category")
     workflow.add_conditional_edges("choose_category", check_if_general_or_law,{"GENERAL": "general_query_answer", "LAW_KPI": "choose_role_to_answer_query"})
     
     workflow.add_edge("general_query_answer", END)
-    workflow.add_edge("choose_role_to_answer_query", "choose_query_type")
-    
+    workflow.add_edge("choose_role_to_answer_query", "abbreviation_enhancement")
+    workflow.add_edge("abbreviation_enhancement", "choose_query_type")
     workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "enhance_query_with_terminology", "ANALYSIS": "create_planned_answer_node", "REPORT": "create_sections_node"})
     
     

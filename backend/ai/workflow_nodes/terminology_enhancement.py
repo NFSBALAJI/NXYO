@@ -67,15 +67,45 @@ class VectorTerminologyEnhancer:
             self.llm = None
     
     def _load_terminology_data(self):
-        """Load business terminology data from JSON file."""
+        """Load business terminology data from JSON file with new contexts structure."""
         try:
             script_dir = Path(__file__).parent.parent
             json_file_path = script_dir.parent.parent / "json_data" / "business_terms_mapping.json"
             
             with open(json_file_path, 'r', encoding='utf-8') as f:
-                self.terminology_data = json.load(f)
+                data = json.load(f)
             
-            logger.info(f"Loaded {len(self.terminology_data)} business terms for kNN semantic search")
+            # Handle new JSON structure with contexts
+            if 'contexts' in data:
+                # Extract all terms from all contexts
+                all_terms = []
+                for context in data['contexts']:
+                    context_name = context.get('name', 'unknown')
+                    terms = context.get('terms', [])
+                    for term in terms:
+                        # Add context information to each term
+                        term_with_context = {
+                            **term,
+                            'context': context_name
+                        }
+                        all_terms.append(term_with_context)
+                
+                self.terminology_data = all_terms
+                logger.info(f"Loaded {len(self.terminology_data)} business terms from {len(data['contexts'])} contexts for kNN semantic search")
+                
+                # Log context information for debugging
+                context_counts = {}
+                for term in self.terminology_data:
+                    context = term.get('context', 'unknown')
+                    context_counts[context] = context_counts.get(context, 0) + 1
+                
+                for context, count in context_counts.items():
+                    logger.info(f"  Context '{context}': {count} terms")
+                    
+            else:
+                # Fallback to old structure (flat array)
+                self.terminology_data = data if isinstance(data, list) else []
+                logger.info(f"Loaded {len(self.terminology_data)} business terms (legacy format) for kNN semantic search")
             
         except Exception as e:
             logger.error(f"Failed to load terminology data: {str(e)}")
@@ -102,7 +132,8 @@ class VectorTerminologyEnhancer:
                     'id': i,
                     'term': term.get('term', ''),
                     'meaning': term.get('meaning', ''),
-                    'technical_details': term.get('technical_details', '')
+                    'technical_details': term.get('technical_details', ''),
+                    'context': term.get('context', 'unknown')  # Include context information
                 })
             
             # Validate that we have texts to embed
@@ -137,7 +168,7 @@ class VectorTerminologyEnhancer:
             self.embeddings = None
             self.knn_searcher = None
     
-    def semantic_search(self, query: str, top_k: int = 1, threshold: float = 0.3) -> List[Dict]:
+    def semantic_search(self, query: str, top_k: int = 1, threshold: float = 0.6) -> List[Dict]:
         """
         Perform semantic search on business terms using k-Nearest Neighbors (kNN) algorithm.
         
@@ -182,6 +213,7 @@ class VectorTerminologyEnhancer:
                     'term': metadata['term'],
                     'meaning': metadata['meaning'],
                     'technical_details': metadata['technical_details'],
+                    'context': metadata.get('context', 'unknown'),  # Include context information
                     'similarity_score': result['score']  # Cosine similarity score
                 }
                 matches.append(term_data)
@@ -455,7 +487,18 @@ def enhance_query_with_terminology(state: State) -> Dict:
     Returns:
         Updated state with enhanced query and terminology information
     """
-    query = state.get('query', '')
+    # Prefer enhanced query from abbreviation node if available
+    abbreviations_expanded = state.get('abbreviations_expanded', False)
+    abbreviations_expanded_query = state.get('abbreviations_expanded_query', '')
+    # Backward/forward compatibility: some nodes return 'enhanced_query' instead
+    abbreviations_enhanced_fallback = state.get('enhanced_query', '')
+    original_query = state.get('query', '')
+
+    if abbreviations_expanded:
+        # Choose the first available enhanced form
+        query = abbreviations_expanded_query or abbreviations_enhanced_fallback or original_query
+    else:
+        query = original_query
     thread_id = state.get('thread_id', 'unknown')
     user_id = state.get('user_id', 'unknown')
     

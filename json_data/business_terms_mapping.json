@@ -1,772 +1,89 @@
-[
-  {
-    "term": "Invoice amount",
-    "meaning": "It shows the amount which is invoiced including time and expense amount.",
-    "technical_details": "Invoice Amount = Billed Tiem Amount + Billed Expense Amount\nNote: -Consider the Invoice date for invoice details."
-  },
-  {
-    "term": "Utilization Rate or Attorney Performance",
-    "meaning": "Utilization Rate measures the percentage of a user’s available working hours(BillableTarget Hours) that are spent on billable tasks. This metric helps law firms track productivity and set performance goals.",
-    "technical_details": "Utilization Rate = (Billable Hours ÷ Total Working Hours(Billable Target Hours)) X 100."
-  },
-  {
-    "term": "Flat or Contingency hours",
-    "meaning": "The hours worked agsinst the flat and contingency Matters.",
-    "technical_details": "Flat Fee hours = Non-Billable Hours for Matters whose billing method is flat\nContingency Hours = Billable Hours for matters whose billing method is contingency.\nNote: - Consider only TimeEntry activities."
-  },
-  {
-    "term": "Collection (Time + Expense)",
-    "meaning": "The amount which is collected.",
-    "technical_details": "Collection = Collection Time Amount + Collection Expense Amount\nNote: - Consider the payment/transaction date for collection."
-  },
-  {
-    "term": "Realization Rate",
-    "meaning": "The Realization Rate shows how much of the invoiced amount was actually collected from clients. This helps measure the effectiveness of billing and collections, indicating how much revenue the firm truly receives from billed work.",
-    "technical_details": "Realization Rate = (Collected Amount  / Invoiced Amount) X 100. Consider closed matters with some financial activity only."
-  },
-  {
-    "term": "Non-billable hours/admin hours",
-    "meaning": "Non-billable hours refer to time entries that are not charged to clients, such as administrative work, internal meetings, or training. While they don’t generate revenue, tracking them helps firms understand how staff time is spent and identify opportunities to improve efficiency.",
-    "technical_details": "The activities with entry type as \"Non-Billable\". It could include the flat fee hours as well."
-  },
-  {
-    "term": "Written off or credits issued",
-    "meaning": "a credit is a write-off that a firm applies to a bill when the firm believes they will not receive payment for the bill. Credit notes can be tracked and reported on and are applied to the whole bill rather than individual line items.",
-    "technical_details": "Credits Issued= Credit Notes or Written off"
-  },
-  {
-    "term": "This is based on Client what info they want. But it could be trust applied",
-    "meaning": "\"Drawn\" refers to the amount of money that has been taken or withdrawn from a trust account or applied from client funds toward invoices or fees.",
-    "technical_details": "Currently showing as 0"
-  },
-  {
-    "term": "Invoice Hours",
-    "meaning": "The hours who are added on invoice.",
-    "technical_details": "Invoice Hours = Billed Time Hrs"
-  },
-  {
-    "term": "Origination Credit",
-    "meaning": "This could vary per client so we have put it as 0.",
-    "technical_details": "Currently showing as 0"
-  },
-  {
-    "term": "Matters Opened and Closed based on the dates",
-    "meaning": "Shows the number of matters based on the opened, closed and pending date.",
-    "technical_details": "Opended Matters = Who has the matter open date\nClosed Matters = Closed date and status ='Closed'\nPending Matters = Who has the pending date"
-  },
-  {
-    "term": "Average rate per practice area",
-    "meaning": "This metric shows the average hourly rate charged per practice area, calculated by dividing the billed amount by the billed hours, excluding any expenses. It helps evaluate pricing consistency and profitability across different legal services.",
-    "technical_details": "Average rate = CASE\nWHEN SUM(\"AVG_RATE_BY_PRACTICE_AREA_PARTNER_V\".\"BILLED_TIME_HRS\") != 0 THEN SUM(\"AVG_RATE_BY_PRACTICE_AREA_PARTNER_V\".\"BILLED_TIME_AMOUNT\") / SUM(\"AVG_RATE_BY_PRACTICE_AREA_PARTNER_V\".\"BILLED_TIME_HRS\")\nELSE 0\nEND"
-  },
-  {
-    "term": "Revenue by Top Clients",
-    "meaning": "Revenue by Top Clients highlights the clients with the highest billed time amounts, showing who contributes the most to the firm's revenue. This helps identify key clients and prioritize relationship management and service quality.",
-    "technical_details": ""
-  },
-  {
-    "term": "AR Aging",
-    "meaning": "The amount which is not paid yet shown in different buckets based on the dues date.",
-    "technical_details": "CASE\nWHEN DUE_DAYS <= 0 THEN 'Current'\nWHEN DUE_dAYS BETWEEN 1 AND 30 THEN '1-30 Days'\nWHEN DUE_dAYS BETWEEN 31 AND 60 THEN '31-60 Days'\nWHEN DUE_dAYS BETWEEN 61 AND 90 THEN '61-90 Days'\nWHEN DUE_dAYS > 90 THEN '91+ Days'\nEND\nbucket"
-  },
-  {
-    "term": "Hours on Partner Originated Matters",
-    "meaning": "This will show the hours on matters originated by the partner.",
-    "technical_details": "Billed Hours = Time entry whose entry type is BILLED\nContingency Hours = Billable Hours for matters whose billing method is contingency.\nNon-billable = activities with entry type as NON-BILLABLE\nWIP hours = UNBILLED + DRAFT activies\nNote: - This is based on the activity date."
-  },
-  {
-    "term": "Total Matters in the Firm",
-    "meaning": "It shows the Number of Matters in the firm",
-    "technical_details": "All are based on custom fields at Matter level which shows matter count,billed,collection as well as account receivables overview"
-  },
-  {
-    "term": "Total Referred Matters in the Firm",
-    "meaning": "It shows the matters that are referred based on the custom field \"Referral Source\"",
-    "technical_details": ""
-  },
-  {
-    "term": "Total Revenue by Referral Source",
-    "meaning": "It shows the total Billed Amount by \"Referral Source\"",
-    "technical_details": ""
-  },
-  {
-    "term": "Total Collection by Referral Source",
-    "meaning": "It shows the total Collection Amount by Referral",
-    "technical_details": ""
-  },
-  {
-    "term": "Top Referral Source",
-    "meaning": "It shows the Matter count by each referralsources",
-    "technical_details": "It is the calculated field, and it is based on Count of Each Referral Source/Total Count."
-  },
-  {
-    "term": "Matter count by each referring attorney",
-    "meaning": "It shows the Matter count by each referring attorney",
-    "technical_details": "Shows total matter count based on custom field \"Referring Attorney\""
-  },
-  {
-    "term": "collected revenue broken down by referral source",
-    "meaning": "It shows the collected revenue (referred to as Collection Time Amount) for each client matter, broken down by referral source and grouped by month.",
-    "technical_details": "sum of collection amounts for time activities for the custom fields \"Referral Source\""
-  },
-  {
-    "term": "Leads by Practice Area",
-    "meaning": "This shows the number of potential clients (leads) categorized by the practice Area",
-    "technical_details": "The Number of Leads indicates how many leads are connected to a particular Matter Type"
-  },
-  {
-    "term": "Revenue, Collection, and Work in Progress (WIP) breakdown by Practice Area",
-    "meaning": "These are financial metrics that show how much has been billed (revenue), received (collection), and still pending billing (WIP), all categorized by practice area.",
-    "technical_details": "1. WIP Amount = WIP amount includes only unbilled and Draft activities\n2. Revenue = Billed time amount + billed expense amount\n3. Collection Amount = Collection time amount + Collection expense amount"
-  },
-  {
-    "term": "Monthly Revenue Breakdown by Practice Area",
-    "meaning": "Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time.",
-    "technical_details": "Revenue = Billed time amount + billed expense amount"
-  },
-  {
-    "term": "Open Matter",
-    "meaning": "This tile shows the number of matters with matter status ‘Open’.",
-    "technical_details": "Open Matters = Consider all time Open Matters"
-  },
-  {
-    "term": "Closed Matter",
-    "meaning": "This tile shows the number of matters with matter status ‘Closed’.",
-    "technical_details": "Closed Matters = Consider all time Closed Matters"
-  },
-  {
-    "term": "Total Billed Amount",
-    "meaning": "This tile shows the total billed amount (Billed Time Amount + Billed Expense Amount).",
-    "technical_details": "Billed Amount = Billed time amount + billed expense amount"
-  },
-  {
-    "term": "Total WIP Amount",
-    "meaning": "This tile shows the total work in progress amount. WIP includes Unbilled and Draft activities.",
-    "technical_details": "WIP Amount = WIP amount includes only actvities with TYPE (unbilled or Draft)."
-  },
-  {
-    "term": "Total Collection Amount",
-    "meaning": "This tile shows the total collected amount (Collection Time Amount + Collection Expense Amount).",
-    "technical_details": "Collection Amount = Collection time amount + Collection expense amount"
-  },
-  {
-    "term": "Credit Issued",
-    "meaning": "a credit is a write-off that a firm applies to a bill when the firm believes they will not receive payment for the bill. Credit notes can be tracked and reported on and are applied to the whole bill rather than individual line items.",
-    "technical_details": "Credits Issued= Credit Notes or Written off"
-  },
-  {
-    "term": "Account Receivables Amount",
-    "meaning": "The report shows the receivables for each client account as of date, divided into various aging buckets based on the due date.",
-    "technical_details": "Account Receivables = This will be total outstanding amount as of date."
-  },
-  {
-    "term": "Billed and collection by matter",
-    "meaning": "Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.",
-    "technical_details": ""
-  },
-  {
-    "term": "Account Receivables Amount",
-    "meaning": "The report shows the receivables for each client account as of date, divided into various aging buckets based on the due date.",
-    "technical_details": "Client Name: Customer name linked to the matter.\nMatter #: Matter name.\nCurrent: Current AR amount.\n1-30 Days: AR overdue 1–30 days.\n31-60 Days: AR overdue 31–60 days.\n61-90 Days: AR overdue 61–90 days.\n91+ Days: AR overdue over 90 days.\nTotal Outstanding: Total AR amount from all aging categories."
-  },
-  {
-    "term": "Billable Hours and Non Billable Hours",
-    "meaning": "This report shows the hours worked by each employee.",
-    "technical_details": "1.Billable Activity Hours =  Billed + Unbilled + Draft hours based on activities dates."
-  },
-  {
-    "term": "",
-    "meaning": "",
-    "technical_details": "2.Non-Billable Activity Hours = Non billable hours based on activity date."
-  },
-  {
-    "term": "Billable Hours for Year to date and Month to date",
-    "meaning": "This tile shows the total Billable (includes Billed, Uniblled, Draft ) hours from the beginning of the year to today (YTD) and from the beginning of the current month to today (MTD).",
-    "technical_details": "Includes Billed, Unbilled, and Draft activity hours with Time Entry type. YTD: Start of year to sysdate. MTD: Start of month to sysdate"
-  },
-  {
-    "term": "Flat or Contingency Hours for Year to date and Month to date",
-    "meaning": "This tile shows total hours which includes Non-Billable hours for Flat Fee matters and Billable hours for Contingency matters.",
-    "technical_details": "If the billing method =Flat, consider activity hours with activity type 'Non-Billable'. If the billing method= Contingency, consider activity hours with activity types 'Billed', 'Unbilled', and 'Draft'."
-  },
-  {
-    "term": "Non Billable Hours for Year to date and Month to date",
-    "meaning": "This tile shows the Non-Billable hour from the beginning of the year to today (YTD) and from the beginning of the current month to today (MTD).",
-    "technical_details": "Non-Billable Activity Hours = Hours for activities with type as 'Non-Billable', based on activity date"
-  },
-  {
-    "term": "Utilization for YTD and MTD",
-    "meaning": "This tile shows the Utilization (Actual Billable Hours vs Target Billable Hour) for Year to Date and Month to Date.",
-    "technical_details": "Utilization = (Actual Billable Hours / Target Billable Hours)*100"
-  },
-  {
-    "term": "Realization for YTD and MTD",
-    "meaning": "This tile shows the Realization (Collection Amount vs Billed Amount) for Year to Date and Month to Date.",
-    "technical_details": "Realization = (Collection Amount/Billed Amount)*100."
-  },
-  {
-    "term": "WIP ( Work in Progress) Amount",
-    "meaning": "This tile shows the WIP (Unbilled, Draft) Amount for Year to Date.",
-    "technical_details": "WIP Amount = total amount for the activity type Unbilled, Draft."
-  },
-  {
-    "term": "Billable Hours Contribution by each attorney.",
-    "meaning": "This column shows the billable hours contribution of the attorney to the firm.",
-    "technical_details": "Billable Hours Contribution = (Billable Hours of an individual Attorney / Total Billable Hours of All Attorneys in the Firm)"
-  },
-  {
-    "term": "Collection Amount Contribution by each attorney",
-    "meaning": "This columns shows the collection amount contribution of the attorney to the firm.",
-    "technical_details": "Collection Amount Contribution= (Collection amount of an individual Attorney / Total Collection amount of All Attorneys in the Firm)"
-  },
-  {
-    "term": "Matters Opened for YTD and MTD",
-    "meaning": "This tile shows the number of matters opened from the beginning of the year to today (YTD) and from the beginning of the current month to today (MTD).",
-    "technical_details": "Opened Matter = Includes all matters opened, regardless of their status"
-  },
-  {
-    "term": "Maters Closed for MTD and YTD",
-    "meaning": "This tile displays the number of matters with the status 'Closed' from the beginning of the year to today (YTD) and from the beginning of the current month to today (MTD).",
-    "technical_details": "Closed Matters = Includes matters whose matter status='Closed'."
-  },
-  {
-    "term": "Production Target (Billable Hours Target) MTD and Billed Hours for MTD",
-    "meaning": "This tile shows the Billable Hours target for each user and Billed Hours by each user for year to date",
-    "technical_details": "Billable Hours Target (provided by client) and Billed Hours= Invoiced Hours by each user with invoice date starting from this month to sysdate"
-  },
-  {
-    "term": "Production Target (Billable Hours Target) YTD and Billed Hours for YTD",
-    "meaning": "This tile shows the Billable Hours target for each user and Billed Hours by each user for month to date",
-    "technical_details": "Billable Hours Target (provided by client) and Billed Hours= Invoiced Hours by each user with invoice date starting from this year to sysdate"
-  },
-  {
-    "term": "Billed Amount or Invoice Amount",
-    "meaning": "This tile shows the Invoice Amount (Billed Amount) for Year to Date and Month and for Month to Date",
-    "technical_details": "Billed Amount = Invoiced Amount and depends upon invoice date."
-  },
-  {
-    "term": "Billable Amount.",
-    "meaning": "This tile shows the total Billable Amount (Billed, Unbilled and Draft) for Year to Date and Month to Date",
-    "technical_details": "Billable Amount = Billed, Unbilled, Draft Amount and depends on activity date."
-  },
-  {
-    "term": "Average Rate by each Practice Area",
-    "meaning": "This report shows the average activity rate billed by each practice area.",
-    "technical_details": "Average Rate by Practice Area =(Total Billed Time Amount in given practice area / Total Billed Time Hours in a given practice area)."
-  },
-  {
-    "term": "Top 5 clients based on the billed time amount",
-    "meaning": "This report shows the top 5 clients in the firm based on their billed time amount",
-    "technical_details": "Fetch the top 5 clients based on billed time amount, ordered in descending order"
-  },
-  {
-    "term": "Monthly Revenue Performance",
-    "meaning": "This report shows the Billed Time Amount , Collection Time Amount and Ralization Rate for each month in a given year.",
-    "technical_details": "Realization Rate= (Collection Time Amount/Billed Time Amount)*100."
-  },
-  {
-    "term": "Employee Task Tracker or Employee task details",
-    "meaning": "This report shows the pending, overdue, completed tasks for each user",
-    "technical_details": "Pending Tasks = Tasks with status 'Pending'; Completed Tasks = Tasks with status 'Completed'; Overdue Tasks = Tasks past their due date but not yet completed"
-  },
-  {
-    "term": "Trust Clients",
-    "meaning": "It provides a complete overview of the Trust Clients, Trust Amount, and Operational Balance.",
-    "technical_details": "All clients utilizing the trust account need to be considered."
-  },
-  {
-    "term": "Amount in Trust",
-    "meaning": "",
-    "technical_details": "Displays the total balance held in trust."
-  },
-  {
-    "term": "Amount in Operating",
-    "meaning": "",
-    "technical_details": "Displays the total balance of the firm-owned Operating Account."
-  },
-  {
-    "term": "Unallocated Funds",
-    "meaning": "We don't have logic for Unallocated Funds and Trust WIP.",
-    "technical_details": "-"
-  },
-  {
-    "term": "Trust WIP",
-    "meaning": "",
-    "technical_details": "-"
-  },
-  {
-    "term": "Trust Shortfall",
-    "meaning": "The Trust Shortfall Report displays the Invoice Amount, WIP Amount, Trust Amount, and Shortfall Amount for each matter, along with the associated Originating Attorney.",
-    "technical_details": "Matter Number: Displays the associated matter number.\nOriginating Attorney: Displays the name of the originating attorney.\nInvoice Amount: Shows the billed invoice amount related specifically to the time entry.\nWIP Amount: Reflects the WIP (unbilled or draft) amount from Clio’s Activities tab.\nTrust Amount: Displays the trust balance available for the corresponding matter.\nShortfall: Indicates the shortfall amount, calculated as:\nShortfall = Trust Amount – Invoice Amount\nA negative value indicates a shortfall.\nNote: This is a matter-level report."
-  },
-  {
-    "term": "Trust Aging",
-    "meaning": "This report shows trust account balances and unpaid trust invoices organized by client and matter, categorized by how long they have been unpaid. It helps keep track of late payments, manage cash flow, and ensure there are enough trust funds to cover client expenses.",
-    "technical_details": "Client Name: Customer name linked to the matter.\nMatter #: Matter name.\nAmount in Trust: Client funds held in trust.\nCurrent: Current AR amount.\n1-30 Days: AR overdue 1–30 days.\n31-60 Days: AR overdue 31–60 days.\n61-90 Days: AR overdue 61–90 days.\n91+ Days: AR overdue over 90 days.\nTotal Outstanding: Total AR amount from all aging categories."
-  },
-  {
-    "term": "This is the amount of client funds held in trust.",
-    "meaning": "This shows the balance of all trust account funds.",
-    "technical_details": ""
-  },
-  {
-    "term": "This is the balance of the firm’s operating account as of date.",
-    "meaning": "This reflects the amount in the firm's business account (used for firm expenses and revenues)",
-    "technical_details": "Payment /Collection Received for invoices."
-  },
-  {
-    "term": "This is the total amount of unpaid client invoices as of date.",
-    "meaning": "This shows the sum of all unpaid invoices amount for the firm as of a date.",
-    "technical_details": "If Matter A has outstanding amount which is yet to receive is consider as Amount receivable."
-  },
-  {
-    "term": "Billable Hours",
-    "meaning": "The billable hours contains the billed, unbilled and draft time entry activities.",
-    "technical_details": "Billable hours = use activities with type as (billed + unbilled + draft), entry type is time entries .Exclude Flat rate activities."
-  },
-  {
-    "term": "Attorney Cost",
-    "meaning": "This provides number for the  the cost attributed to an employee based on the actual hours billed.",
-    "technical_details": "Total Employee Cost =Total Billable Hours *(User Rate) ."
-  },
-  {
-    "term": "Gross Profit Margin",
-    "meaning": "Gross Profit Margin shows how much profit you make from billable work",
-    "technical_details": "gross profit = Total Billable Time Amount - (Total Billable Hours * (User Rate)). Gross Profit Margin = (sum (gross profit) / sum (Total Billable Amount)) * 100."
-  },
-  {
-    "term": "",
-    "meaning": "The Price of a Menu Item shows the average profit made per matter in a specific practice area.",
-    "technical_details": "A. Price of Menu Items = Sum (gross profit) / No. of Matters."
-  },
-  {
-    "term": "Billed Time Amount",
-    "meaning": "It Provide the total billed time amount as of date.",
-    "technical_details": "It represents the dollar amount of time entries that were added to invoices and sent to clients between the start of the year and the current date."
-  },
-  {
-    "term": "Collection Time Amount",
-    "meaning": "It Provide the total collection time amount as of date.",
-    "technical_details": "It represents the dollar amount of time entries that were collected from clients between the start of the year and the current date."
-  },
-  {
-    "term": "The report shows the various entities such as Leads , Total Collection , Total Billed , Realization Rate ,Utilization Rate, Total Activity Hours , WIP amount for week to date",
-    "meaning": "1.Leads: - This shows the lead count.\n2.Leads by referrals: - This shows the lead count by referrals.\n3.Open Matters: - This is the open matters count .\n4.Closed Matters: - This is the closed matters count.\n5.Work in Progress: - This is the WIP amount .\n6.Billable Activity Hours: - This is the billable hours.\n7.Non-Billable Activity Hours: - This is the non-billable hours .\n8.Total Activity Hours: - This is the total activity hours.\n9.Total Billed amount: - This is the billed amount.\n10.Total Collection amount: - This is the amount collected.\n11.Realization rate: - This is the realization rate.\n12.Billable utilization rate: - This is the utilization rate.",
-    "technical_details": "1.Leads = Total count and status = Leads\n2.Leads by Referral = Total count of leads which are referred\n3.Open Matters = Consider all open matter for week.\n4.Close Matter = Consider all close matter for week.\n5.Work in Progress (WIP) = WIP amount includes only unbilled + Draft activities for week.\n6.Billable Activity Hours =  Billed + Unbilled + Draft hours based on activities dates.\n7.Non-Billable Activity Hours = Non billable hours based on activity date.\n8.Total Activity Hours = Billed + Unbilled + Draft + Non billable hours based on activity date.\n9.Total Billed amount = Billed Time Amount based on invoice date.\n10.Total collection amount = Collection Time Amount bases on payment/Transaction date.\n11.Realization Rate = Billed amount / billable Amount.\n12.Utilization Rate =  SUM (billable_hours)/ (COUNT (DISTINCT attorney_name) * (8 * 5))* 100"
-  },
-  {
-    "term": "The report shows the various entities such as Leads , Total Collection , Total Billed , Realization Rate ,Utilization Rate, Total Activity Hours , WIP amount for month to date",
-    "meaning": "",
-    "technical_details": ""
-  },
-  {
-    "term": "Billable and Non-Billable Hours by user",
-    "meaning": "Provides the billable and non-bllable hours  total hours for each users worked on matters.",
-    "technical_details": "Billable hours = Billed + Unbilled + Draft\nNon Billable hours = NON-BILLABLE\nTotal Hours = Billed + Unbilled + Draft + Non billable hours"
-  },
-  {
-    "term": "Activities Based on Billed , Unbilled and Non Billable amount",
-    "meaning": "Firm Performance - Based on Activity Type like Billed Unbilled and Non Billable amount",
-    "technical_details": "Billable hours = Billed + Unbilled + Draft\nNon Billable hours = NON-BILLABLE\nTotal Hours = Billed + Unbilled + Draft + Non billable hours\nBillable Amount = Billed + Unbilled + Draft\nNon Billable Amount = NON-BILLABLE\nTotal Amount = Billed + Unbilled + Draft + Non billable"
-  },
-  {
-    "term": "Matters billable hours Billed hours and Average hours",
-    "meaning": "It gives the avaerge hours spend on each matters",
-    "technical_details": "Average hours = billable Hours / Billed Hours * 100"
-  },
-  {
-    "term": "Trust Account Balance (as of date)",
-    "meaning": "This is the amount of client funds held in trust as of date.",
-    "technical_details": "This shows the balance of all trust account funds."
-  },
-  {
-    "term": "Operating Account Balance (as of date)",
-    "meaning": "This is the balance of the firm’s operating account as of date.",
-    "technical_details": "This reflects the amount in the firm's business account (used for firm expenses and revenues)"
-  },
-  {
-    "term": "Accounts Receivable Outstanding (as of date)",
-    "meaning": "This is the total amount of unpaid client invoices as of date.",
-    "technical_details": "This shows the sum of all unpaid invoices amount for the firm as of a date."
-  },
-  {
-    "term": "Year-to-Date Billed Time Amount",
-    "meaning": "This is the total value of time entries that have been billed so far this year.",
-    "technical_details": "It represents the dollar amount of time entries that were added to invoices and sent to clients between the start of the year and the current date."
-  },
-  {
-    "term": "Year-to-Date Collected Time Amount",
-    "meaning": "This is total amount that has been collected so far this year for time entries.",
-    "technical_details": "It represents the dollar amount of time entries that were collected from clients between the start of the year and the current date."
-  },
-  {
-    "term": "Accounts Payable (AP) Aging Summary",
-    "meaning": "A report that shows how much your business owes to vendors and how long those bills have been outstanding.",
-    "technical_details": "The AP Aging Summary calculates the number of days between each bill's due date and the \"as of date\", then groups the total outstanding amounts into aging buckets like: Current, 1–30 Days, 31–60 Days, 61–90 Days, Over 90 Days."
-  },
-  {
-    "term": "Accounts Receivable (AR) Aging Summary",
-    "meaning": "A report that shows unpaid client invoices grouped by how long they've been overdue.",
-    "technical_details": "The AR Aging Summary calculates the number of days between each invoice due date and the \"as of date\", then groups the unpaid balances into time-based aging buckets like: Current, 1–30 Days, 31–60 Days, 61–90 Days, Over 90 Days."
-  },
-  {
-    "term": "Bank Balance Amount",
-    "meaning": "A summary showing the current balance of each connected bank account in QuickBooks.",
-    "technical_details": "The Bank Balance Summary displays the current balance for each linked bank account"
-  },
-  {
-    "term": "Month to Date",
-    "meaning": "This report shows month to date values for entities such as Revenue, Expense Amount, Net Income, Hourly Billed Amount, Non-billable Amount, Billable Activity Hours, Work in Progress, Total Collection Amount, Open Matters, Closed Matters.",
-    "technical_details": "1. Revenue: Billed time amount + billed expense amount\n2. Expense Amount: billed expense amount\n3. Net Income: Revenue - Expense Amount\n4. Hourly Billed Amount: This includes billed time amount\n5. Non-billable Amount: This includes non-billable activities amount\n6. Billable Activity Hours: This includes billed, unbilled and draft activities hours\n7. Work in Progress: WIP amount includes only unbilled and Draft activities amount\n8. Total Collection Amount: Collection time amount + Collection expense amount\n9. Open Matters: This is the open matters count .\n10.Closed Matters: This is the closed matters count."
-  },
-  {
-    "term": "Year to Date",
-    "meaning": "This report shows yearto date values for entities such as Revenue, Expense Amount, Net Income, Hourly Billed Amount, Non-billable Amount, Billable Activity Hours, Work in Progress, Total Collection Amount, Open Matters, Closed Matters.",
-    "technical_details": ""
-  },
-  {
-    "term": "Collected Revenue Breakdown",
-    "meaning": "A report that shows the total money received from customers over a specific period, categorized by account.",
-    "technical_details": "Revenue Collected amount is calculated by summing all customer payments (including partial payments) that are applied to income accounts."
-  },
-  {
-    "term": "Expense Amount Breakdown",
-    "meaning": "A summary report that shows the total amount your business has spent, organized by account.",
-    "technical_details": "Expense Amount is calculated as the total of all spending transactions (e.g., bills, checks, credit card charges) linked to a particular expense account"
-  },
-  {
-    "term": "Flat Fee matters",
-    "meaning": "It Shows the total number of Matters whose billing method is ‘flat’",
-    "technical_details": "It is an overview which shows the total flat matters and open flat matters along with their billed amount and hours recorded.For this we consider billing method as \"Flat\""
-  },
-  {
-    "term": "Open Flat Fee Matters",
-    "meaning": "It Shows the number of open Matters whose billing method is ‘flat’.",
-    "technical_details": ""
-  },
-  {
-    "term": "Total Non Billable Hours",
-    "meaning": "It Shows the total non- billable hours of the Matters whose billing method is ‘flat’",
-    "technical_details": ""
-  },
-  {
-    "term": "Flat Fee Billed",
-    "meaning": "It shows the total flat fee amount billed(Invoice Amount) for the Matters whose billing method is ‘flat’",
-    "technical_details": ""
-  },
-  {
-    "term": "Avg. Hr/Matter",
-    "meaning": "It shows the average hours taken for each matter",
-    "technical_details": "It is a calculated field and the formula is,\n(total non-billable hours/total flat fee Matters)."
-  },
-  {
-    "term": "Avg. Flat Fee/Matter",
-    "meaning": "It shows the average Flat Fee Billed per matter",
-    "technical_details": "It is a calculated field and the formula is,\n(total flat fee billed/total flat fee Matters"
-  },
-  {
-    "term": "Flat Fee Profitability",
-    "meaning": "It shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney",
-    "technical_details": "It is a calculated field and the formula is,\n(Flat Fee Billed- Total Charge). Where total charge is multiplying the internal rate of each attorney with the non-billable hours"
-  },
-  {
-    "term": "Flat Fee Allocation",
-    "meaning": "This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them",
-    "technical_details": "It is calculated field, and the formula is,\n(Flat fee *non-billable hours)/ (total hours)."
-  },
-  {
-    "term": "Flat Fee Profitability",
-    "meaning": "this Tabular report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney",
-    "technical_details": "It is a calculated field and the formula is,\n(Flat Fee Billed- Total Charge). Where total charge is multiplying the internal rate of each attorney with the non-billable hours"
-  },
-  {
-    "term": "Billed Flat Fee Allocation for Each Matter Stage for Flat Matters",
-    "meaning": "This report will show you the allocation across in each Matter stage",
-    "technical_details": "It is calculated field, and the formula is, (Flat Fee for given Matter stage)/ (total flat fee)."
-  },
-  {
-    "term": "Flat Fee Profitability across each practice area",
-    "meaning": "It shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney",
-    "technical_details": "It is a calculated field and the formula is,\n(Flat Fee Billed- Total Charge). Where total charge is multiplying the internal rate of each attorney with the non-billable hours"
-  },
-  {
-    "term": "Closed Flat matters for each month",
-    "meaning": "This report shows the count of closed flat fee Matters for each month",
-    "technical_details": "It Shows the number of Close Matters whose billing method is ‘flat’."
-  },
-  {
-    "term": "Practice Area Analaysis for Flat Cases",
-    "meaning": "This Report is the one which gives the analysis to each Matter type by considering the closed flat fee Matters.",
-    "technical_details": "Some of the Calculated Fields are                                                                                                                                                                                                Avg Fees/ Closed Matters: It is calculated field, and the formula is, Flat Fees/number of Closed Matters\nAvg Hours/ Closed Matters: It is calculated field, and the formula is, Non-Billable Hours /number of Closed Matters\nAvg Rate/ Closed Matters: It is calculated field, and the formula is, Flat Fees/non-Billable Hrs."
-  },
-  {
-    "term": "Flat matter under risk based on their budget and actual work done",
-    "meaning": "This report highlights client matters that may pose a financial risk based on the comparison between the agreed flat fee(Custom Field at Matter Level-Fee Threshold) and the actual worked fees.",
-    "technical_details": "When (Custom field Values-actual work done) is positive then it shows matters at low risk where if it is negative it will show as \"High Risk\" Matter"
-  },
-  {
-    "term": "Firm Overview",
-    "meaning": "It gives a high-level summary of KPIs including Open Matters, WIP, Billing, Collections, Credits, and Accounts Receivable.",
-    "technical_details": "1. Open Matters = Consider all time Open Matters\n2. WIP Amount = WIP amount includes only unbilled and Draft activities\n3. Billed Amount = Billed time amount + billed expense amount\n4. Account Receivables = This will be total outstanding amount as of date."
-  },
-  {
-    "term": "Year over Year Billed and Collection Comparision",
-    "meaning": "Enables year-over-year comparison of billing and collections to uncover trends and evaluate financial growth.",
-    "technical_details": ""
-  },
-  {
-    "term": "Attorney Utilization/ Attorney Productivity",
-    "meaning": "Attorney Utilization refers to the percentage of an attorney’s available working hours that are spent on billable client work. It helps track attorney productivity by comparing billable hours logged against target hours. A higher utilization rate typically indicates better productivity and profitability.",
-    "technical_details": "1. Billable Utilization Rate = Billable hours/Billable Target Hours\n2. Non-Billable Utilization Rate = Non-Billable hours/Non-Billable Target hours\nBillable Hours includes billed, unbilled, draft type activities\nNon-Billable Hours includes non-billable type activities."
-  },
-  {
-    "term": "Billed and Collection By Timekeeper/Attorney",
-    "meaning": "Billed vs. Collection by User provides an overview of the total amount billed and the amount collected for each timekeeper or attorney. It helps assess individual performance in terms of revenue generation and collection efficiency. This metric is key to identifying gaps between billing and actual cash inflow.",
-    "technical_details": ""
-  },
-  {
-    "term": "Average Case Value by Practice Area",
-    "meaning": "Average Case Value by Practice Area shows the average amount collected per closed matter within each practice area. It helps assess the financial performance of different practice areas and identify which types of cases generate higher revenue. This metric is useful for strategic planning and resource allocation.",
-    "technical_details": "1. Number of Closed Matters = Consider all the closed matters that are present in the ezx_attorney_revenue_v\n2. Revenue Collected by Closed matters = Collection time amount for closed matters\n3. Average Case Value = Collection time amount / Closed matters\n4. Average month case open = difference between closed date and open date /30\nCase Value = Collection Time Amount\nThis report is based on the matter level."
-  },
-  {
-    "term": "Billed and collection by matter",
-    "meaning": "Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.",
-    "technical_details": ""
-  },
-  {
-    "term": "Monthly Revenue Breakdown by Practice",
-    "meaning": "Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time.",
-    "technical_details": ""
-  },
-  {
-    "term": "WIP",
-    "meaning": "WIP Matters report provides detailed insights into Work-in-Progress (WIP) amounts for each matter. It highlights matters where billable work has been recorded but not yet invoiced. This helps identify areas with high unbilled time or expenses, enabling teams to prioritize billing actions. Monitoring WIP is crucial for improving cash flow and converting effort into revenue promptly.",
-    "technical_details": "WIP amount and hours includes inly unbilled and draft activities."
-  },
-  {
-    "term": "Rolling monthly average expenses",
-    "meaning": "Rolling Average by Total Monthly Expenses displays each month's total expenses alongside a rolling average to smooth out fluctuations and reveal spending trends over time. This helps in monitoring expenses and making informed financial decisions based on consistent patterns.",
-    "technical_details": "Rolling Average Expense = Current Month Expense + Previous all Months Expense / Total Months till current month"
-  },
-  {
-    "term": "Staff Head Count",
-    "meaning": "Employee Head Count shows the number of employees active each month, categorized by role such as attorneys, paralegals, and operational staff. This report helps track workforce composition and monitor staffing trends over time for resource planning and management.",
-    "technical_details": "1. Attorney Count = Count of attorneys whose job title is 'Attorney'\n2. Paralegal Count = Count of attorneys whose job title is 'Paralegal'\n3. Operation Count = Count of attorneys whose job title is different from 'Attorney' and 'Paralegal'"
-  },
-  {
-    "term": "Firm Outstanding",
-    "meaning": "Provides a  view of the total outstanding receivables categorized by aging periods. The aging is calculated based on the number of days since the due date.",
-    "technical_details": "Outstanding amount as per the due date ."
-  },
-  {
-    "term": "Account Receivable Aging by client",
-    "meaning": "Provides the view of the total outstanding receivables categorized by aging periods for each clients. The aging is calculated based on the number of days since the due date.",
-    "technical_details": "Outstanding amount for each clients based on due date."
-  },
-  {
-    "term": "Blled, Paid and Outstanding Amount",
-    "meaning": "Procides the view for total billed amount paid by client and remaiing outstanding amount",
-    "technical_details": "Outstanding amount for each clients based on due date"
-  },
-  {
-    "term": "Due amount by practice area",
-    "meaning": "Provides the detail about total due amount for each practice area based on due date",
-    "technical_details": "Outstanding amount for each paractice area bases on due date."
-  },
-  {
-    "term": "Total outstanding receivables segmented by aging day buckets",
-    "meaning": "Each bucket represents the number of days an invoice or receivable has remained unpaid past its due date. 1-30 Days: AR overdue 1–30 days.\n31-60 Days: AR overdue 31–60 days.\n61-90 Days: AR overdue 61–90 days.\n91+ Days: AR overdue over 90 days.\nTotal Outstanding: Total AR amount from all aging categories.",
-    "technical_details": "Detailed view of outstanding invoices segmented by client, matter, attorney assignments, and aging buckets."
-  },
-  {
-    "term": "Lead Analysis",
-    "meaning": "This shows the leads and their conversion rate along with revenue and lost Value",
-    "technical_details": "This report shows where the new leads are coming from, and how many new leads are being converted to new clients. It also helps to understand potential revenue of new leads, actual converted revenue, lost revenue"
-  },
-  {
-    "term": "Appointment Made Count",
-    "meaning": "It shows the Count of Appointment Scheduled",
-    "technical_details": "This is based on custom field and the field value should be Appt Made=’True’"
-  },
-  {
-    "term": "Count of Appointment Kept",
-    "meaning": "It Shows the Count of Appointment Kept",
-    "technical_details": "This is based on custom field and the field value should be Appt Kept=’True’"
-  },
-  {
-    "term": "Appointment No show up",
-    "meaning": "It shows the Count of Appointment No show up",
-    "technical_details": "This will satisy the two conditions :Appt Kept =’True’ and Appt Made=’False’"
-  },
-  {
-    "term": "Conversion rate for Appointment Made and Appointment Kept",
-    "meaning": "It Shows the conversion rate for every sources along with total lead,Hired count,conversion rate,Appoinment Made and Appointment Kept Rate",
-    "technical_details": "Custom Field Condition:-\nAppt Made=’True’ and Appt Kept=’True’.\nSome of the Calculated Fields as follows\nAppt Made Conversion Rate: - This is a calculated field and will be derived as (hired count/appt made count) * 100\nAppt Kept Conversion Rate: - This is a calculated field and will be derived as (hired count/appt Kept count) * 100"
-  },
-  {
-    "term": "Conversion rate for each practice area",
-    "meaning": "It provide analysis about which practice area has the highest conversion rate from overall leads vs converted leads to client along with lost ,estimated and actual Value",
-    "technical_details": "Some are Calculated Field\nConversion Rate: - This is a calculated field and will be derived as (hired count/Total Leads Count) * 100"
-  },
-  {
-    "term": "Conversion rate for Hired and Appointment Scheduled",
-    "meaning": "It shows the month wise leads,hired ,Appointment scheduled and appointment show up along with conversion rate",
-    "technical_details": "Appointment Scheduled: - If the “App. Made” custom field is selected then it will be considered as appointment scheduled\nAppointment Show Up: - If the “Appt. Kept” custom field is selected then it will be considered as an appointment show up.\nConversion Rate: - This is a calculated field and will be derived as (hired count/Appointment Scheduled) * 100"
-  },
-  {
-    "term": "Shows the Conversion rate for each appoinment type",
-    "meaning": "It helps to find the number of leads along with appointment details based on custom field \"Type of Appointment\"",
-    "technical_details": "Type of Appointment: - This Shows the appointment type as In-Person, Video, Phone made\nAppointment Scheduled: - If the “App. Made” custom field is selected then it will be considered as appointment scheduled\nHired: - It shows the hired count.\nConversion Rate: - This is a calculated field and will be derived as (hired count/Appointment Scheduled) * 100"
-  },
-  {
-    "term": "Appointment No show up",
-    "meaning": "It shows the Count of Appointment No Show",
-    "technical_details": "Its is based on custom field \"Scheduled By:' and logic behind no showup is\nAppointment No Show Up: - It will show the count where the appt kept custom field is false."
-  },
-  {
-    "term": "Count of new leads",
-    "meaning": "Shows no of new leads",
-    "technical_details": "Status='New Leads\""
-  },
-  {
-    "term": "Appointment Made Count",
-    "meaning": "It shows the Count of Appointment Scheduled",
-    "technical_details": "This is based on custom field and the field value should be Appt Made=’True’"
-  },
-  {
-    "term": "Count of Appointment Kept",
-    "meaning": "It Shows the Count of Appointment Kept",
-    "technical_details": "This is based on custom field and the field value should be Appt Kept=’True’"
-  },
-  {
-    "term": "Appointment No show up",
-    "meaning": "It shows the Count of Appointment No show up",
-    "technical_details": "This will satisy the two conditions :Appt Kept =’True’ and Appt Made=’False’"
-  },
-  {
-    "term": "Number of Hired",
-    "meaning": "It shows count of converted leads (Clients Hired)",
-    "technical_details": "Status='Hired'"
-  },
-  {
-    "term": "Conversion Rate",
-    "meaning": "It shows how much leads are converted into Clients",
-    "technical_details": "Some are Calculated Field\nConversion Rate: - This is a calculated field and will be derived as (hired count/Total Leads Count) * 100"
-  },
-  {
-    "term": "Avg Client Acquistion Cost",
-    "meaning": "It shows how much amount spend to hire a client(Marketing Spend)",
-    "technical_details": "Total Marketing Spend / Number of Hired Leads"
-  },
-  {
-    "term": "Conversion rate for Hired and Appointment Scheduled",
-    "meaning": "It shows the month wise leads,hired ,Appointment scheduled and appointment show up along with conversion rate",
-    "technical_details": "Appointment Scheduled: - If the “App. Made” custom field is selected then it will be considered as appointment scheduled\nAppointment Show Up: - If the “Appt. Kept” custom field is selected then it will be considered as an appointment show up.\nConversion Rate: - This is a calculated field and will be derived as (hired count/Appointment Scheduled) * 100"
-  },
-  {
-    "term": "Conversion Rate For each matter type(Practice Area)",
-    "meaning": "It gave analysis of leads that come from various types of matters and how many of them are converted",
-    "technical_details": "Conversion Rate (%): -It is the calculated field, and the Formula is (Hired Count/Total Matters) *100%"
-  },
-  {
-    "term": "Analysis of Leads Based on their revenue(From Clio) and spend from quickbooks",
-    "meaning": "shows the Conversion rate for Appointment Made and Appointment Kept along with their revenue and spend",
-    "technical_details": "Appointment Made Count: - It will show the Appointment Made count.\nAppt Made Conversion Rate: - This is a calculated field and will be derived as (hired count/appt made count) * 100\nAppointment Kept Count: - It will show the Appointment Kept count.\nAppt Kept Conversion Rate: - This is a calculated field and will be derived as (hired count/appt Kept count) * 100\nRevenue: -This shows the Collection Time + Collection Expense Amount form the Clio Manage.\nSpend: -This shows the Spend Amount form the QuickBooks."
-  },
-  {
-    "term": "Top Lead  Source",
-    "meaning": "It shows the Matter count by each Sources",
-    "technical_details": "Column and their Logic\n1. Referral Source: - It will show the Referral Source name.\n2. Lead Type: - Categorizes leads as:\n•\tClient: - It will show the Client Count.\n•\tNew Leads: - This shows the number of leads.\n•\tQualified Leads: - If the “Qualified Leads” custom field is selected then it will be considered as Lead is Qualified.\n3. Count: - Shows the number of each lead type from each referral source"
-  },
-  {
-    "term": "Overview of New Leads,Qualified Leads ,Clients Hired and their Appointment Data",
-    "meaning": "tracks the lead conversion journey, including New Leads, Qualified Leads, Appointments Made, Appointments Shown, and Clients",
-    "technical_details": "The Columns are:\n1. Referral Source: - It will show the Referral Source name.\n2. Lead Type: - Categorizes leads as:\n•\tClient: - It will show the Client Count.\n•\tNew Leads: - This shows the number of leads.\n•\tAppointment Made: - Displays the number of Appointment Made for each referral source.\n•\tAppointment Show: - If the “Appt kept” custom field is selected then it will be considered as Appointment Show.\n•\tQualified Leads: - If the “Qualified Leads” custom field is selected then it will be considered as Lead is Qualified.\n3. Count: - Shows the number of each lead type from each referral source."
-  },
-  {
-    "term": "Summary of Practice Area",
-    "meaning": "shows lead and client data grouped by practice area (case type), helping track performance by case category.",
-    "technical_details": "The Columns are:\n1. Case Type: - It will show the\n2. Qualified Leads: - If the “Qualified Leads” custom field is selected then it will be considered as Lead is Qualified.\n3. Appointment Set: - If the “Appt made” custom field is selected then it will be considered as Appointment Set Lead.\n4. Client: - It will show the Client Count."
-  },
-  {
-    "term": "Count of new leads",
-    "meaning": "Shows no of new leads",
-    "technical_details": "Status='New Leads\""
-  },
-  {
-    "term": "Appointment Made Count",
-    "meaning": "It shows the Count of Appointment Scheduled",
-    "technical_details": "This is based on custom field and the field value should be Appt Made=’Yes’"
-  },
-  {
-    "term": "Count of Appointment Kept",
-    "meaning": "It Shows the Count of Appointment Kept",
-    "technical_details": "This is based on custom field and the field value should be Appt Kept=’Yes’"
-  },
-  {
-    "term": "Appointment No show up",
-    "meaning": "It shows the Count of Appointment No show up",
-    "technical_details": "This will satisy the two conditions :Appt Kept =’True’ and Appt Made=’False’"
-  },
-  {
-    "term": "Number of Hired",
-    "meaning": "It shows count of converted leads (Clients Hired)",
-    "technical_details": "Status='Hired'"
-  },
-  {
-    "term": "Conversion Rate",
-    "meaning": "It shows how much leads are converted into Clients",
-    "technical_details": "Some are Calculated Field\nConversion Rate: - This is a calculated field and will be derived as (hired count/Total Leads Count) * 100"
-  },
-  {
-    "term": "Avg Client Acquistion Cost",
-    "meaning": "It shows how much amount spend to hire a client(Marketing Spend)",
-    "technical_details": "Total Marketing Spend / Number of Hired Leads"
-  },
-  {
-    "term": "Total Billable and Non Billable Hours from Clio Manage",
-    "meaning": "Total hours logged by staff, including both billable and non-billable time, indicating overall workload and time investment",
-    "technical_details": ""
-  },
-  {
-    "term": "New Leads",
-    "meaning": "Total No of New Leads",
-    "technical_details": ""
-  },
-  {
-    "term": "New leads signed last 6 days",
-    "meaning": "Matters which are opened in Last Six Days",
-    "technical_details": ""
-  },
-  {
-    "term": "New leads which created from last six days and current date",
-    "meaning": "New leads which created from last six days and current date",
-    "technical_details": ""
-  },
-  {
-    "term": "Conversion rate for Hired and Appointment Scheduled",
-    "meaning": "It shows the month wise leads,hired ,Appointment scheduled and appointment show up along with conversion rate",
-    "technical_details": "Appointment Scheduled: - If the “App. Made” custom field is selected then it will be considered as appointment scheduled\nAppointment Show Up: - If the “Appt. Kept” custom field is selected then it will be considered as an appointment show up.\nConversion Rate: - This is a calculated field and will be derived as (hired count/Appointment Scheduled) * 100"
-  },
-  {
-    "term": "Conversion Rate For each matter type(Practice Area)",
-    "meaning": "It gave analysis of leads that come from various types of matters and how many of them are converted",
-    "technical_details": "Conversion Rate (%): -It is the calculated field, and the Formula is (Hired Count/Total Matters) *100%"
-  },
-  {
-    "term": "Analysis of Leads Based on their revenue(From Clio) and spend from quickbooks",
-    "meaning": "shows the Conversion rate for Appointment Made and Appointment Kept along with their revenue and spend",
-    "technical_details": "Appointment Made Count: - It will show the Appointment Made count.\nAppt Made Conversion Rate: - This is a calculated field and will be derived as (hired count/appt made count) * 100\nAppointment Kept Count: - It will show the Appointment Kept count.\nAppt Kept Conversion Rate: - This is a calculated field and will be derived as (hired count/appt Kept count) * 100\nRevenue: -This shows the Collection Time + Collection Expense Amount form the Clio Manage.\nSpend: -This shows the Spend Amount form the QuickBooks."
-  },
-  {
-    "term": "Source and their converted values",
-    "meaning": "displays the referral sources and their converted value to analyse performance",
-    "technical_details": "Converted Value: - Shows the estimated value from the cases"
-  },
-  {
-    "term": "number of qualified and unqualified leads",
-    "meaning": "tracks monthly breakdown of the number of qualified and unqualified leads. It provides insight into lead quality over time, allowing the business to assess the effectiveness of its lead generation and qualification process.",
-    "technical_details": "The Columns are:\n1. Month – Shows the Month\n2. Qualified Leads: - If the “Qualified Leads” custom field is selected then it will be considered as Lead is Qualified.\n3. Unqualified Leads: - If the “Qualified Leads” custom field is not selected then it will be considered as Lead is Unqualified."
-  }
-]
+{
+  "contexts": [
+    {
+      "name": "common",
+      "terms": [
+        {
+          "term": "Billable Hours",
+          "meaning": "The billable hours contains the billed, unbilled and draft time entry activities",
+          "technical_details": "Billable Hours=billed+unbilled+draft time entries .Exclude Flat rate activities."
+        },
+        {
+          "term": "Billable Amount",
+          "meaning": "It shows the amount which contains the billed, unbilled and draft time entry activities",
+          "technical_details": "Billable Amount=billed+unbilled+draft time entries .\nNote:-for Amount it will consider \"Total_without_Discount\" from Matters_activities_v"
+        },
+        {
+          "term": "Non-billable hours",
+          "meaning": "Non-billable hours refer to time entries that are not charged to clients, such as administrative work, internal meetings, or training. While they don't generate revenue, tracking them helps firms understand how staff time is spent and identify opportunities to improve efficiency.",
+          "technical_details": "The activities with entry type as \"Non-Billable\". It could include the flat fee hours as well."
+        },
+        {
+          "term": "Non-billable Amount",
+          "meaning": "Non-billable Amount  refer to time entries that are not charged to clients, such as administrative work, internal meetings, or training. While they don't generate revenue, tracking them helps firms understand how staff time is spent and identify opportunities to improve efficiency.",
+          "technical_details": "The activities with entry type as \"Non-Billable\". It could include the flat fee hours as well.\nNote:-for Amount it will consider \"Total\" from Matters_activities_v"
+        },
+        {
+          "term": "Flat or Contingency hours",
+          "meaning": "The hours worked against the flat and contingency Matters.",
+          "technical_details": "Flat Fee hours means the matters whose billing method is flat and activities whose type='Non-Billable'\nContingency Hours = Billable Hours for matters whose billing method is contingency.\nNote: - Consider only TimeEntry activities."
+        },
+        {
+          "term": "Invoice Hours or Billed Hours or Billed Time",
+          "meaning": "The hours which are added on invoice.",
+          "technical_details": "Invoice Hours = Billed Time Hrs based on invoice date"
+        },
+        {
+          "term": "Billed Amount or Invoice Amount or Revenue",
+          "meaning": "It shows the amount which is invoiced including time and expense amount.",
+          "technical_details": "Invoice Amount = Billed Time Amount + Billed Expense Amount"
+        },
+        {
+          "term": "Billable Utilization Rate",
+          "meaning": "Utilization Rate measures the percentage of a user's available working hours(BillableTarget Hours) that are spent on billable tasks. This metric helps law firms track productivity and set performance goals.",
+          "technical_details": "Billable Utilization Rate = (Billable Hours ÷ Total Working Hours(Billable Target Hours)) × 100."
+        },
+        {
+          "term": "Non-Billable Utilization Rate",
+          "meaning": "Utilization Rate measures the percentage of a user's available working hours(Non-BillableTarget Hours) that are spent on Non-billable tasks. This metric helps law firms track productivity and set performance goals.",
+          "technical_details": "Non Billable Utilization Rate = (Non-Billable Hours ÷ Total Working Hours(Non-Billable Target Hours)) × 100."
+        },
+        {
+          "term": "Collection(Time,Expense) or Collected revenue",
+          "meaning": "The amount which is collected.",
+          "technical_details": "Collection = Collection Time Amount + Collection Expense Amount\nNote: - Consider the payment/transaction date for collection."
+        },
+        {
+          "term": "Realization Rate",
+          "meaning": "The Realization Rate shows how much of the invoiced amount was actually collected from clients. This helps measure the effectiveness of billing and collections, indicating how much revenue the firm truly receives from billed work.",
+          "technical_details": "Realization Rate = (Collected Amount ÷ Invoiced Amount) × 100."
+        },
+        {
+          "term": "Written off or credits issued or credit note",
+          "meaning": "a credit is a write-off that a firm applies to a bill when the firm believes they will not receive payment for the bill. Credit notes can be tracked and reported on and are applied to the whole bill rather than individual line items.",
+          "technical_details": "Credits Issued= Credit Notes or Written off"
+        },
+        {
+          "term": "Matters Opened ,Pending and Closed based on the dates",
+          "meaning": "Shows the number of matters based on the opened, closed and pending date.",
+          "technical_details": "Opened Matters = Who has the matter open date\nClosed Matters = Closed date and status ='Closed'\nPending Matters = Who has the pending date"
+        },
+        {
+          "term": "AR Aging or Outstanding Amount",
+          "meaning": "The amount which is not paid yet shown in different buckets based on the due date.",
+          "technical_details": "It will show the amount which is not yet paid."
+        },
+        {
+          "term": "WIP  Amount",
+          "meaning": "The activities which are unbilled and draft.",
+          "technical_details": "WIP Amount = UNBILLED + DRAFT\nNote: - This is based on the activity date"
+        },
+        {
+          "term": "WIP Hours",
+          "meaning": "TheTime entry activities which are unbilled and draft.",
+          "technical_details": "WIP hours = UNBILLED + DRAFT activies\nNote: - This is based on the activity date"
+        }
+      ]
+    }
+  ]
+}

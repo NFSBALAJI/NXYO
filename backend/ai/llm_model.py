@@ -1,6 +1,7 @@
 from typing import Any, Dict, Type, List
 from langchain.output_parsers import StructuredOutputParser,ResponseSchema
 from langchain_core.exceptions import OutputParserException
+from langchain_core.messages import AIMessage
 from langchain_core.prompts import PromptTemplate
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
@@ -37,15 +38,16 @@ class GroqLLM:
             max_tokens=4096,
             openai_api_key=OPENAI_API_KEY,
         )
-        self.open_4_1_mini_ai_model = ChatOpenAI(
-            model_name="gpt-4.1-mini-2025-04-14",
-            temperature=0.1,
-            max_tokens=4096,
-            openai_api_key=OPENAI_API_KEY,
-        )
         reasoning = {
                 "effort": "medium",  # 'low', 'medium', or 'high'
         }
+        self.open_ai_gpt5_model = ChatOpenAI(
+            model_name="gpt-5-2025-08-07",
+            max_tokens=4096,
+            openai_api_key=OPENAI_API_KEY,
+            reasoning=reasoning
+        )
+        
         self.open_o4mini_ai_model = ChatOpenAI(
             model_name="o4-mini-2025-04-16",
             max_tokens=4096,
@@ -196,3 +198,28 @@ class GroqLLM:
             
         except Exception as e:
             raise Exception(f"Failed to calculate similarity: {str(e)}")
+
+    @staticmethod
+    def fetch_llm_response_gpt4(res: dict) -> str:
+        messages = res['messages']
+        
+        if isinstance(messages[-1], AIMessage):
+            final_answer = messages[-1].content
+        else:
+            final_answer = "No Response"
+        return final_answer
+
+    @staticmethod
+    def fetch_llm_response_gpt5(res: dict) -> str:
+        messages = res['messages']
+            
+        if isinstance(messages[-1], AIMessage):
+            final_answer = messages[-1].content
+        else:
+            final_answer = "No Response"
+
+        if final_answer and isinstance(final_answer, list) and 'text' in final_answer[0]:
+            text_content = final_answer[0]['text']
+        else:
+            text_content = final_answer
+        return text_content

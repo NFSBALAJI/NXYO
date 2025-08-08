@@ -23,6 +23,7 @@ def make_category_decision(state: State, model:str=None):
         llm = GroqLLM(model).get_model().with_structured_output(Category)
     chain = prompt | llm
     output = chain.invoke({"query": state['query']})
+    print(f"Category output {output}")
     category = output.step
     return {"category": category, "graph":''}
 

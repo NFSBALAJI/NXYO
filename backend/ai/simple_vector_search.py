@@ -89,7 +89,7 @@ class KNNSimilaritySearch:
         norms[norms == 0] = 1  # Avoid division by zero
         return vectors / norms
     
-    def knn_search(self, query_vector: np.ndarray, k: int = 5, threshold: float = 0.0) -> List[Dict]:
+    def knn_search(self, query_vector: np.ndarray, k: int = 5, threshold: float = 0.5) -> List[Dict]:
         """
         Perform k-Nearest Neighbors (kNN) search using cosine similarity.
         
@@ -186,7 +186,7 @@ class KNNSimilaritySearch:
             return []
     
     def semantic_search(self, query_vector: np.ndarray, top_k: int = 5, 
-                       similarity_threshold: float = 0.7) -> List[Dict]:
+                       similarity_threshold: float = 0.6) -> List[Dict]:
         """
         Semantic search using kNN algorithm optimized for business terminology matching.
         
@@ -204,7 +204,7 @@ class KNNSimilaritySearch:
         return self.knn_search(query_vector, k=top_k, threshold=similarity_threshold)
     
     def batch_knn_search(self, query_vectors: np.ndarray, k: int = 5, 
-                        threshold: float = 0.0) -> List[List[Dict]]:
+                        threshold: float = 0.5) -> List[List[Dict]]:
         """
         Perform kNN search for multiple query vectors simultaneously.
         
@@ -310,7 +310,7 @@ class SimpleVectorSearch(KNNSimilaritySearch):
     Now uses kNN algorithm with cosine similarity under the hood.
     """
     
-    def search_similar(self, query_vector: np.ndarray, k: int = 5, threshold: float = 0.0) -> List[Dict]:
+    def search_similar(self, query_vector: np.ndarray, k: int = 5, threshold: float = 0.5) -> List[Dict]:
         """
         Backward compatibility method - now uses kNN search.
         

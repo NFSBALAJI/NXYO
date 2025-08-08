@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 One-time script to convert NyxO Business Terms Mapping Excel file to JSON.
-Uses column D as 'term' key, column E as 'meaning' key, and column F as 'technical_details' key in the JSON output.
+Uses the 'Common Terms' sheet with column A as 'term' key, column B as 'meaning' key, and column C as 'technical_details' key in the JSON output.
 Handles multi-line content in all columns.
+Generates JSON with the structure: {"contexts": [{"name": "common", "terms": [...]}]}
 """
 
 import pandas as pd
@@ -27,35 +28,40 @@ def clean_text(text):
 
 def convert_excel_to_json(excel_file_path, output_file_path):
     """
-    Convert Excel file to JSON using columns D, E, and F.
+    Convert Excel file to JSON using the 'Common Terms' sheet with columns A, B, and C.
     
     Args:
         excel_file_path (str): Path to the Excel file
         output_file_path (str): Path for the output JSON file
     """
     try:
-        # Read the Excel file
+        # Read the Excel file, specifically the 'Common Terms' sheet
         print(f"Reading Excel file: {excel_file_path}")
-        df = pd.read_excel(excel_file_path)
+        print("Using sheet: 'Common Terms'")
+        df = pd.read_excel(excel_file_path, sheet_name='Common Terms')
         
-        # Check if columns D, E, and F exist (index 3, 4, and 5 in pandas)
-        if len(df.columns) < 6:
-            print("Error: Excel file doesn't have enough columns. Need at least 6 columns (A-F).")
+        # Check if the required columns exist
+        expected_columns = ['Terminology', 'Meaning', 'Technical Explanations']
+        missing_columns = [col for col in expected_columns if col not in df.columns]
+        
+        if missing_columns:
+            print(f"Error: Missing required columns: {missing_columns}")
+            print(f"Available columns: {df.columns.tolist()}")
             return False
         
         # Get column names for reference
         column_names = df.columns.tolist()
         print(f"Excel columns: {column_names}")
         
-        # Extract columns D, E, and F (index 3, 4, and 5)
-        column_d = df.iloc[:, 3]  # Column D
-        column_e = df.iloc[:, 4]  # Column E
-        column_f = df.iloc[:, 5]  # Column F
+        # Extract the required columns
+        terminology_col = df['Terminology']
+        meaning_col = df['Meaning']
+        technical_explanations_col = df['Technical Explanations']
         
-        # Create JSON data
-        json_data = []
+        # Create terms array
+        terms_data = []
         
-        for index, (term, meaning, technical_details) in enumerate(zip(column_d, column_e, column_f)):
+        for index, (term, meaning, technical_details) in enumerate(zip(terminology_col, meaning_col, technical_explanations_col)):
             # Clean the text
             term_clean = clean_text(term)
             meaning_clean = clean_text(meaning)
@@ -72,18 +78,28 @@ def convert_excel_to_json(excel_file_path, output_file_path):
                 "technical_details": technical_details_clean
             }
             
-            json_data.append(entry)
+            terms_data.append(entry)
+        
+        # Create the final JSON structure with contexts
+        json_data = {
+            "contexts": [
+                {
+                    "name": "common",
+                    "terms": terms_data
+                }
+            ]
+        }
         
         # Write to JSON file
         with open(output_file_path, 'w', encoding='utf-8') as f:
             json.dump(json_data, f, indent=2, ensure_ascii=False)
         
-        print(f"Successfully converted {len(json_data)} entries to JSON")
+        print(f"Successfully converted {len(terms_data)} entries to JSON")
         print(f"Output saved to: {output_file_path}")
         
         # Print first few entries as preview
         print("\nPreview of first 3 entries:")
-        for i, entry in enumerate(json_data[:3]):
+        for i, entry in enumerate(terms_data[:3]):
             print(f"\nEntry {i+1}:")
             print(f"  Term: {entry['term']}")
             print(f"  Meaning: {entry['meaning']}")
@@ -104,14 +120,16 @@ def main():
     script_dir = Path(__file__).parent
     docs_dir = script_dir.parent / "docs"
     
-    # Define file paths
-    excel_file = docs_dir / "NyxO - Business Terms Mapping.xlsx"
+    # Define file paths - use the newer Excel file with Common and Uncommon terms
+    excel_file = docs_dir / "NyxO - Business Terms Mapping(Common and Uncommon) (1).xlsx"
     output_file = docs_dir / "business_terms_mapping.json"
     
     print("NyxO Business Terms Excel to JSON Converter")
     print("=" * 50)
     print(f"Input Excel file: {excel_file}")
+    print(f"Sheet: Common Terms")
     print(f"Output JSON file: {output_file}")
+    print(f"JSON Structure: {{\"contexts\": [{{\"name\": \"common\", \"terms\": [...]}}]}}")
     print()
     
     # Check if Excel file exists
