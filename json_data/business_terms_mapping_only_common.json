@@ -1,0 +1,89 @@
+{
+  "contexts": [
+    {
+      "name": "common",
+      "terms": [
+        {
+          "term": "Billable Hours",
+          "meaning": "The billable hours contains the billed, unbilled and draft time entry activities",
+          "technical_details": "Billable Hours=billed+unbilled+draft time entries .Exclude Flat rate activities."
+        },
+        {
+          "term": "Billable Amount",
+          "meaning": "It shows the amount which contains the billed, unbilled and draft time entry activities",
+          "technical_details": "Billable Amount=billed+unbilled+draft time entries .\nNote:-for Amount it will consider \"Total_without_Discount\" from Matters_activities_v"
+        },
+        {
+          "term": "Non-billable hours",
+          "meaning": "Non-billable hours refer to time entries that are not charged to clients, such as administrative work, internal meetings, or training. While they don't generate revenue, tracking them helps firms understand how staff time is spent and identify opportunities to improve efficiency.",
+          "technical_details": "The activities with entry type as \"Non-Billable\". It could include the flat fee hours as well."
+        },
+        {
+          "term": "Non-billable Amount",
+          "meaning": "Non-billable Amount  refer to time entries that are not charged to clients, such as administrative work, internal meetings, or training. While they don't generate revenue, tracking them helps firms understand how staff time is spent and identify opportunities to improve efficiency.",
+          "technical_details": "The activities with entry type as \"Non-Billable\". It could include the flat fee hours as well.\nNote:-for Amount it will consider \"Total\" from Matters_activities_v"
+        },
+        {
+          "term": "Flat or Contingency hours",
+          "meaning": "The hours worked against the flat and contingency Matters.",
+          "technical_details": "Flat Fee hours means the matters whose billing method is flat and activities whose type='Non-Billable'\nContingency Hours = Billable Hours for matters whose billing method is contingency.\nNote: - Consider only TimeEntry activities."
+        },
+        {
+          "term": "Invoice Hours or Billed Hours or Billed Time",
+          "meaning": "The hours which are added on invoice.",
+          "technical_details": "Invoice Hours = Billed Time Hrs based on invoice date"
+        },
+        {
+          "term": "Billed Amount or Invoice Amount or Revenue",
+          "meaning": "It shows the amount which is invoiced including time and expense amount.",
+          "technical_details": "Invoice Amount = Billed Time Amount + Billed Expense Amount"
+        },
+        {
+          "term": "Billable Utilization Rate",
+          "meaning": "Utilization Rate measures the percentage of a user's available working hours(BillableTarget Hours) that are spent on billable tasks. This metric helps law firms track productivity and set performance goals.",
+          "technical_details": "Billable Utilization Rate = (Billable Hours ÷ Total Working Hours(Billable Target Hours)) x 100."
+        },
+        {
+          "term": "Non-Billable Utilization Rate",
+          "meaning": "Utilization Rate measures the percentage of a user's available working hours(Non-BillableTarget Hours) that are spent on Non-billable tasks. This metric helps law firms track productivity and set performance goals.",
+          "technical_details": "Non Billable Utilization Rate = (Non-Billable Hours ÷ Total Working Hours(Non-Billable Target Hours)) x 100."
+        },
+        {
+          "term": "Collection(Time,Expense) or Collected revenue",
+          "meaning": "The amount which is collected.",
+          "technical_details": "Collection = Collection Time Amount + Collection Expense Amount\nNote: - Consider the payment/transaction date for collection."
+        },
+        {
+          "term": "Realization Rate",
+          "meaning": "The Realization Rate shows how much of the invoiced amount was actually collected from clients. This helps measure the effectiveness of billing and collections, indicating how much revenue the firm truly receives from billed work.",
+          "technical_details": "Realization Rate = (Collected Amount ÷ Invoiced Amount) x 100."
+        },
+        {
+          "term": "Written off or credits issued or credit note",
+          "meaning": "a credit is a write-off that a firm applies to a bill when the firm believes they will not receive payment for the bill. Credit notes can be tracked and reported on and are applied to the whole bill rather than individual line items.",
+          "technical_details": "Credits Issued= Credit Notes or Written off"
+        },
+        {
+          "term": "Matters Opened ,Pending and Closed based on the dates",
+          "meaning": "Shows the number of matters based on the opened, closed and pending date.",
+          "technical_details": "Opened Matters = Who has the matter open date\nClosed Matters = Closed date and status ='Closed'\nPending Matters = Who has the pending date"
+        },
+        {
+          "term": "AR Aging or Outstanding Amount",
+          "meaning": "The amount which is not paid yet shown in different buckets based on the due date.",
+          "technical_details": "It will show the amount which is not yet paid."
+        },
+        {
+          "term": "WIP  Amount",
+          "meaning": "The activities which are unbilled and draft.",
+          "technical_details": "WIP Amount = UNBILLED + DRAFT\nNote: - This is based on the activity date"
+        },
+        {
+          "term": "WIP Hours",
+          "meaning": "TheTime entry activities which are unbilled and draft.",
+          "technical_details": "WIP hours = UNBILLED + DRAFT activies\nNote: - This is based on the activity date"
+        }
+      ]
+    }
+  ]
+}

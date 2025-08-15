@@ -16,8 +16,7 @@ from backend.ai.llm_model import GroqLLM
 from backend.ai.Prompts import (
     DATA_BASE_NODE_PROMPT, DATABASE_USAGE_GUIDELINES, 
     PLAN_AND_ANSWER_PROMPT, CREATE_REPORT_SECTIONS_PROMPT, 
-    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6, 
-    THINGS_TOCONSIDER_FOR_DB_OPTIMIZED
+    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6
 )
 from backend.core.utils import get_description_from_role_json
 from backend.user_management.user_pool_utils import UserPoolUtils
@@ -86,7 +85,7 @@ class UserAgentPool:
                     prompt=prompt_template.format(
                         role = custom_role_key,
                         description=role_description,
-                        database_considerations=THINGS_TOCONSIDER_FOR_DB_OPTIMIZED
+                        database_considerations=DATABASE_USAGE_GUIDELINES
                     )
                 )
                 

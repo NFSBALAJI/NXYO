@@ -7,7 +7,8 @@ from backend.streaming.state import State
 from backend.logging.logging_config import get_component_logger
 from backend.logging.logger_utils import log_error_with_context
 from backend.core.utils import retry_on_rate_limit
-from backend.ai.callbacks import TimingCallbackHandler, DebugCallbackHandler, WebSocketProgressCallbackHandler
+from backend.ai.callbacks import TimingCallbackHandler, DebugCallbackHandler, WebSocketProgressCallbackHandler, TokenTrackingCallbackHandler
+from backend.ai.utils.token_utils import create_state_token_updater
 from langchain_core.messages import HumanMessage, AIMessage
 
 
@@ -114,6 +115,43 @@ def database_node(state) -> dict:
         debug_callback = DebugCallbackHandler(thread_id=thread_id)
         websocket_progress_callback = WebSocketProgressCallbackHandler(thread_id=thread_id)
         
+        # Create state updater for token tracking
+        state_updater = create_state_token_updater(state)
+        token_tracking_callback = TokenTrackingCallbackHandler(
+            thread_id=thread_id, 
+            user_id=user_id, 
+            state_update_callback=state_updater
+        )
+        
+        # Create SQL query logging callback to capture LLM-generated queries
+        from langchain_core.callbacks import BaseCallbackHandler
+        
+        class SQLQueryLoggingCallback(BaseCallbackHandler):
+            def __init__(self, logger, thread_id, user_id):
+                super().__init__()
+                self.logger = logger
+                self.thread_id = thread_id
+                self.user_id = user_id
+            
+            def on_tool_start(self, serialized, input_str, **kwargs):
+                tool_name = serialized.get('name', 'unknown')
+                print(f"[SQL_LOGGING_CALLBACK] Tool started: {tool_name} - Input: {input_str[:100]}...")
+                
+                # Log SQL queries when SQL-related tools are called
+                if any(sql_keyword in tool_name.lower() for sql_keyword in ['sql', 'query', 'database', 'sql_db_query']):
+                    print(f"[SQL_LOGGING_CALLBACK] SQL tool detected: {tool_name}")
+                    self.logger.info(f"LLM-generated SQL query: {input_str}", extra={
+                        "workflow_step": "database_node_sql_query",
+                        "thread_id": self.thread_id,
+                        "user_id": self.user_id,
+                        "tool_name": tool_name,
+                        "sql_query": input_str
+                    })
+                else:
+                    print(f"[SQL_LOGGING_CALLBACK] Non-SQL tool: {tool_name}")
+        
+        sql_logging_callback = SQLQueryLoggingCallback(logger, thread_id, user_id)
+        
         logger.debug("WebSocket callback initialized", extra={
             "workflow_step": "database_node_callbacks",
             "thread_id": thread_id,
@@ -123,7 +161,7 @@ def database_node(state) -> dict:
         
         config = {
             'recursion_limit': 40,
-            'callbacks': [timing_callback, debug_callback, websocket_progress_callback]
+            'callbacks': [timing_callback, debug_callback, websocket_progress_callback, token_tracking_callback, sql_logging_callback]
         }
 
         # Send progress updates during database operations
@@ -224,4 +262,12 @@ def database_node(state) -> dict:
             "user_id": user_id
         })
         
-        return {"complete_context": f"Error processing database query: {str(e)}"} 
+        return {"complete_context": f"Error processing database query: {str(e)}"}
+    
+    finally:
+        # Log token usage summary at the end of the request
+        if 'token_tracking_callback' in locals():
+            try:
+                token_tracking_callback.log_request_summary()
+            except Exception as summary_error:
+                logger.warning(f"Failed to log token summary: {summary_error}") 

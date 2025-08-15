@@ -6,6 +6,7 @@ from langchain_core.prompts import PromptTemplate
 from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 import os
+from langchain_openai.embeddings.base import OpenAIEmbeddings
 import openai
 import numpy as np
 
@@ -37,6 +38,7 @@ class GroqLLM:
             temperature=0.1,
             max_tokens=4096,
             openai_api_key=OPENAI_API_KEY,
+            stream_usage=True,  # Enable token usage tracking in streaming
         )
         reasoning = {
                 "effort": "medium",  # 'low', 'medium', or 'high'
@@ -45,14 +47,16 @@ class GroqLLM:
             model_name="gpt-5-2025-08-07",
             max_tokens=4096,
             openai_api_key=OPENAI_API_KEY,
-            reasoning=reasoning
+            reasoning=reasoning,
+            stream_usage=True,  # Enable token usage tracking in streaming
         )
         
         self.open_o4mini_ai_model = ChatOpenAI(
             model_name="o4-mini-2025-04-16",
-            max_tokens=4096,
+            max_tokens=10000,
             openai_api_key=OPENAI_API_KEY,
-            reasoning=reasoning
+            reasoning=reasoning,
+            stream_usage=True,  # Enable token usage tracking in streaming
         )
         
         # Initialize OpenAI client for embeddings
@@ -126,78 +130,8 @@ class GroqLLM:
                 max_tokens=max_tokens,
             )
     
-    def create_embeddings(self, texts: List[str], model: str = "text-embedding-3-small") -> List[List[float]]:
-        """
-        Create embeddings using OpenAI's embedding API.
-        
-        Args:
-            texts (List[str]): List of texts to embed
-            model (str): The embedding model to use. Defaults to "text-embedding-3-small"
-            
-        Returns:
-            List[List[float]]: List of embedding vectors
-        """
-        if not self.openai_client:
-            raise ValueError("OpenAI client not initialized. Please check OPENAI_API_KEY environment variable.")
-        
-        # Validate input
-        if not texts:
-            raise ValueError("No texts provided for embedding")
-        
-        # Filter out empty strings
-        valid_texts = [text.strip() for text in texts if text and text.strip()]
-        if not valid_texts:
-            raise ValueError("No valid texts found after filtering")
-        
-        try:
-            response = self.openai_client.embeddings.create(
-                model=model,
-                input=valid_texts
-            )
-            
-            # Extract embeddings from response
-            embeddings = [embedding.embedding for embedding in response.data]
-            return embeddings
-            
-        except Exception as e:
-            raise Exception(f"Failed to create embeddings: {str(e)}")
-    
-    def create_single_embedding(self, text: str, model: str = "text-embedding-3-small") -> List[float]:
-        """
-        Create embedding for a single text using OpenAI's embedding API.
-        
-        Args:
-            text (str): Text to embed
-            model (str): The embedding model to use. Defaults to "text-embedding-3-small"
-            
-        Returns:
-            List[float]: Embedding vector
-        """
-        embeddings = self.create_embeddings([text], model)
-        return embeddings[0] if embeddings else []
-    
-    def calculate_similarity(self, embedding1: List[float], embedding2: List[float]) -> float:
-        """
-        Calculate cosine similarity between two embeddings.
-        
-        Args:
-            embedding1 (List[float]): First embedding vector
-            embedding2 (List[float]): Second embedding vector
-            
-        Returns:
-            float: Cosine similarity score between 0 and 1
-        """
-        try:
-            # Convert to numpy arrays
-            vec1 = np.array(embedding1)
-            vec2 = np.array(embedding2)
-            
-            # Calculate cosine similarity
-            similarity = np.dot(vec1, vec2) / (np.linalg.norm(vec1) * np.linalg.norm(vec2))
-            return float(similarity)
-            
-        except Exception as e:
-            raise Exception(f"Failed to calculate similarity: {str(e)}")
+    def get_embeddings_model(self):
+        return OpenAIEmbeddings(model="text-embedding-3-small")
 
     @staticmethod
     def fetch_llm_response_gpt4(res: dict) -> str:

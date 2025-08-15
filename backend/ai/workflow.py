@@ -52,12 +52,12 @@ def get_workflow(checkpointer=None):
     workflow.add_edge("general_query_answer", END)
     workflow.add_edge("choose_role_to_answer_query", "abbreviation_enhancement")
     workflow.add_edge("abbreviation_enhancement", "choose_query_type")
-    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "enhance_query_with_terminology", "ANALYSIS": "create_planned_answer_node", "REPORT": "create_sections_node"})
+    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "database_node", "ANALYSIS": "create_planned_answer_node", "REPORT": "create_sections_node"})
     
     
     workflow.add_edge("explorer_node","synthesizer_node")
     # workflow.add_edge("synthesizer_node", "final_answer_node")
-    workflow.add_edge("enhance_query_with_terminology", "database_node")
+    # workflow.add_edge("enhance_query_with_terminology", "database_node")
     workflow.add_edge("database_node","create_grpah_node")
     workflow.add_edge("create_grpah_node", "final_answer_node_data_base")
     workflow.add_edge("final_answer_node_data_base", "validate_output_of_query")

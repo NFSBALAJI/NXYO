@@ -54,7 +54,10 @@ class UserConnectionPool:
                     'MATTERS_MASTER', 
                     'MATTERS_ACTIVITIES_V',
                     'EZX_ATTORNEY_REVENUE_V',
-                    'EZX_LAW_AR_AGING'
+                    'EZX_LAW_AR_AGING',
+                    'ATTORNEY_UTILIZATION_TARGET',
+                    'ATTORNEY_MASTER'
+
                 ]
                 
                 self._database = create_oracle_synonym_database(

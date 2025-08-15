@@ -5,57 +5,102 @@ This module provides functionality to enhance user queries with relevant busines
 context from the business terms mapping. It includes term detection, confidence scoring,
 and query enhancement capabilities with LLM-powered vague term identification.
 
-The module now uses k-Nearest Neighbors (kNN) algorithm with cosine similarity for
-semantic search, which is the industry standard for matching user queries with business
-terminology embeddings.
+The module uses LangChain's InMemoryVectorStore for semantic search, providing
+efficient similarity matching for user queries with business terminology.
 """
 
 import json
 import re
 import logging
-import numpy as np
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 
 from backend.streaming.state import State
 from backend.ai.llm_model import GroqLLM
-from backend.ai.simple_vector_search import KNNSimilaritySearch, knn_cosine_search
-
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import FAISS
 
 # Configure logging
 logger = logging.getLogger(__name__)
 
 class VectorTerminologyEnhancer:
     """
-    Enhanced terminology enhancer using k-Nearest Neighbors (kNN) algorithm with cosine similarity
+    Enhanced terminology enhancer using LangChain's InMemoryVectorStore
     for semantic search of business terminology.
     """
     
-    def __init__(self, confidence_threshold: float = 0.3, use_approximate_nn: bool = False):
+    def __init__(self, confidence_threshold: float = 0.3):
         """
-        Initialize the vector terminology enhancer with kNN algorithm.
+        Initialize the vector terminology enhancer with InMemoryVectorStore.
         
         Args:
-            confidence_threshold: Minimum confidence score for term inclusion (0.0 to 1.0) - lowered to 0.3
-            use_approximate_nn: Whether to use approximate nearest neighbor search for scalability
+            confidence_threshold: Minimum confidence score for term inclusion (0.0 to 1.0)
         """
         self.confidence_threshold = confidence_threshold
-        self.use_approximate_nn = use_approximate_nn
         self.terminology_data = []
-        self.embeddings = None
-        self.knn_searcher = None
+        self.non_common_terms = []
+        self.common_terms = []
         self.llm_manager = None
+        self.vector_store = None  # Main vector store (all terms)
+        self.non_common_vector_store = None  # Non-common terms only
+        self.common_vector_store = None  # Common terms only
+        
         self._initialize_llm_manager()
-        self._load_terminology_data()
-        self._create_embeddings()
         self._initialize_llm()
+        self._load_terminology_data()
+    
+
+    
+    def _create_vector_store_for_terms(self, terms: List[Dict], store_name: str):
+        """Helper method to create a vector store from a list of terms."""
+        if not terms:
+            logger.warning(f"No terms provided for {store_name} vector store")
+            return None
+            
+        # Extract text strings and metadata
+        text_strings = []
+        metadatas = []
+        for i, term in enumerate(terms):
+            if isinstance(term, dict):
+                text_content = term.get('term', '')
+                if text_content.strip():
+                    text_strings.append(text_content)
+                    metadatas.append({
+                        'term': term.get('term', ''),
+                        'meaning': term.get('meaning', ''),
+                        'technical_details': term.get('technical_details', ''),
+                        'context': term.get('context', 'unknown'),
+                        'original_index': i
+                    })
+        
+        if not text_strings:
+            logger.warning(f"No valid text strings found for {store_name} vector store")
+            return None
+            
+        try:
+            embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+            vector_store = FAISS.from_texts(
+                texts=text_strings,
+                embedding=embeddings,
+                metadatas=metadatas
+            )
+            logger.info(f"Created {store_name} vector store with {len(text_strings)} terms")
+            return vector_store
+        except Exception as e:
+            logger.error(f"Failed to create {store_name} vector store: {str(e)}")
+            return None
+
     
     def _initialize_llm_manager(self):
         """Initialize LLM manager for embeddings and LLM operations."""
+        logger.info("Initializing LLM manager...")
         try:
             self.llm_manager = GroqLLM()
+            logger.info("LLM manager initialized successfully")
         except Exception as e:
-            logger.warning(f"Failed to initialize LLM manager: {str(e)}")
+            logger.error(f"Failed to initialize LLM manager: {str(e)}")
+            logger.error(f"LLM manager error type: {type(e).__name__}")
             self.llm_manager = None
     
     def _initialize_llm(self):
@@ -65,9 +110,15 @@ class VectorTerminologyEnhancer:
         except Exception as e:
             logger.warning(f"Failed to initialize LLM for vague term identification: {str(e)}")
             self.llm = None
+
     
     def _load_terminology_data(self):
         """Load business terminology data from JSON file with new contexts structure."""
+        logger.info("Starting _load_terminology_data method")
+        
+        # We can proceed without LLM manager since we're using OpenAI embeddings directly
+        logger.info("Using OpenAI embeddings directly for vector store")
+            
         try:
             script_dir = Path(__file__).parent.parent
             json_file_path = script_dir.parent.parent / "json_data" / "business_terms_mapping.json"
@@ -77,21 +128,32 @@ class VectorTerminologyEnhancer:
             
             # Handle new JSON structure with contexts
             if 'contexts' in data:
-                # Extract all terms from all contexts
-                all_terms = []
+                # Separate common and non-common contexts for prioritized search
+                common_terms = []
+                non_common_terms = []
+                
                 for context in data['contexts']:
                     context_name = context.get('name', 'unknown')
                     terms = context.get('terms', [])
+                    
                     for term in terms:
                         # Add context information to each term
                         term_with_context = {
                             **term,
                             'context': context_name
                         }
-                        all_terms.append(term_with_context)
+                        
+                        if context_name.lower() == 'common':
+                            common_terms.append(term_with_context)
+                        else:
+                            non_common_terms.append(term_with_context)
                 
-                self.terminology_data = all_terms
-                logger.info(f"Loaded {len(self.terminology_data)} business terms from {len(data['contexts'])} contexts for kNN semantic search")
+                # Store both sets
+                self.terminology_data = non_common_terms + common_terms  # All terms
+                self.non_common_terms = non_common_terms
+                self.common_terms = common_terms
+                
+                logger.info(f"Loaded {len(non_common_terms)} non-common terms and {len(common_terms)} common terms from {len(data['contexts'])} contexts")
                 
                 # Log context information for debugging
                 context_counts = {}
@@ -105,268 +167,169 @@ class VectorTerminologyEnhancer:
             else:
                 # Fallback to old structure (flat array)
                 self.terminology_data = data if isinstance(data, list) else []
-                logger.info(f"Loaded {len(self.terminology_data)} business terms (legacy format) for kNN semantic search")
+                logger.info(f"Loaded {len(self.terminology_data)} business terms (legacy format) for semantic search")
             
+            # Extract text strings from terminology data for vector store
+            text_strings = []
+            metadatas = []
+            for i, term in enumerate(self.terminology_data):
+                if isinstance(term, dict):
+                    # Use the 'term' field as the text to embed
+                    text_content = term.get('term', '')
+                    if text_content.strip():
+                        text_strings.append(text_content)
+                        metadatas.append({
+                            'term': term.get('term', ''),
+                            'meaning': term.get('meaning', ''),
+                            'technical_details': term.get('technical_details', ''),
+                            'context': term.get('context', 'unknown'),
+                            'original_index': i
+                        })
+                else:
+                    # Fallback for simple string format
+                    text_content = str(term)
+                    if text_content.strip():
+                        text_strings.append(text_content)
+                        metadatas.append({
+                            'term': text_content,
+                            'meaning': '',
+                            'technical_details': '',
+                            'context': 'unknown',
+                            'original_index': i
+                        })
+            
+            # Create separate vector stores for prioritized search
+            logger.info("Creating specialized vector stores...")
+            
+            # Create non-common vector store (priority search)
+            self.non_common_vector_store = self._create_vector_store_for_terms(
+                self.non_common_terms, "non-common"
+            )
+            
+            # Create common vector store (fallback search)
+            self.common_vector_store = self._create_vector_store_for_terms(
+                self.common_terms, "common"
+            )
+            
+            # Create main vector store with all terms (backup)
+            if text_strings:
+                try:
+                    embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+                    self.vector_store = FAISS.from_texts(
+                        texts=text_strings,
+                        embedding=embeddings,
+                        metadatas=metadatas
+                    )
+                    logger.info(f"Created main vector store with {len(text_strings)} terms")
+                except Exception as vs_error:
+                    logger.error(f"Failed to create main vector store: {str(vs_error)}")
+                    self.vector_store = None
+            else:
+                logger.warning("No valid text strings found for main vector store creation")
+
         except Exception as e:
             logger.error(f"Failed to load terminology data: {str(e)}")
             self.terminology_data = []
     
-    def _create_embeddings(self):
-        """Create embeddings for all business terms using OpenAI."""
-        if not self.llm_manager or not self.terminology_data:
-            logger.warning("Cannot create embeddings: LLM manager or terminology data not available")
-            return
-        
-        try:
-            # Prepare texts for embedding (use only the term from JSON)
-            texts_to_embed = []
-            metadata = []
-            for i, term in enumerate(self.terminology_data):
-                # Use only the term for embedding
-                term_text = term.get('term', '').strip()
-                # Skip empty terms
-                if not term_text:
-                    continue
-                texts_to_embed.append(term_text)
-                metadata.append({
-                    'id': i,
-                    'term': term.get('term', ''),
-                    'meaning': term.get('meaning', ''),
-                    'technical_details': term.get('technical_details', ''),
-                    'context': term.get('context', 'unknown')  # Include context information
-                })
-            
-            # Validate that we have texts to embed
-            if not texts_to_embed:
-                logger.warning("No valid terms found for embedding")
-                return
-            
-            logger.info(f"Creating embeddings for {len(texts_to_embed)} terms using kNN algorithm")
-            logger.info(f"Sample terms: {texts_to_embed[:3]}")  # Log first 3 terms for debugging
-            
-            # Create embeddings using LLM manager
-            embeddings_list = self.llm_manager.create_embeddings(texts_to_embed)
-            self.embeddings = np.array(embeddings_list)
-            
-            logger.info(f"Created embeddings with shape: {self.embeddings.shape}")
-            
-            # Create kNN searcher with cosine similarity
-            self.knn_searcher = KNNSimilaritySearch(
-                self.embeddings, 
-                metadata, 
-                use_approximate_nn=self.use_approximate_nn
-            )
-            
-            # Get kNN stats for debugging
-            knn_stats = self.knn_searcher.get_knn_stats()
-            logger.info(f"kNN searcher stats: {knn_stats}")
-            
-            logger.info(f"Created kNN searcher with {len(self.terminology_data)} business terms")
-            
-        except Exception as e:
-            logger.error(f"Failed to create embeddings: {str(e)}")
-            self.embeddings = None
-            self.knn_searcher = None
-    
-    def semantic_search(self, query: str, top_k: int = 1, threshold: float = 0.6) -> List[Dict]:
-        """
-        Perform semantic search on business terms using k-Nearest Neighbors (kNN) algorithm.
-        
-        This method uses the kNN algorithm with cosine similarity to find the most
-        semantically similar business terms to the user query.
-        
-        Args:
-            query: The search query
-            top_k: Maximum number of results to return (default 1)
-            threshold: Minimum cosine similarity threshold (0.0 to 1.0) - lowered to 0.3
-            
-        Returns:
-            List of matching terms with similarity scores (max 1 result)
-        """
-        if not self.llm_manager or self.knn_searcher is None:
-            logger.warning("Semantic search not available: LLM manager or kNN searcher not initialized")
-            return []
-        
-        try:
-            # Create embedding for the query
-            query_embedding = np.array(self.llm_manager.create_single_embedding(query))
-            
-            # Search using kNN algorithm with cosine similarity
-            search_results = self.knn_searcher.semantic_search(
-                query_embedding, 
-                top_k=3,  # Get top 3 results for debugging
-                similarity_threshold=threshold
-            )
-            
-            logger.info(f"kNN search for query '{query}' returned {len(search_results)} results")
-            
-            # Log all results for debugging
-            for i, result in enumerate(search_results):
-                metadata = result['metadata']
-                logger.info(f"  Result {i+1}: {metadata['term']} (Score: {result['score']:.3f})")
-            
-            # Convert results to expected format and return only the best one
-            matches = []
-            for result in search_results[:1]:  # Only take the best match
-                metadata = result['metadata']
-                term_data = {
-                    'term': metadata['term'],
-                    'meaning': metadata['meaning'],
-                    'technical_details': metadata['technical_details'],
-                    'context': metadata.get('context', 'unknown'),  # Include context information
-                    'similarity_score': result['score']  # Cosine similarity score
-                }
-                matches.append(term_data)
-            
-            return matches
-            
-        except Exception as e:
-            logger.error(f"Error in kNN semantic search: {str(e)}")
-            return []
-    
     def hybrid_search(self, query: str, top_k: int = 1) -> List[Dict]:
         """
-        Perform hybrid search combining exact matching and kNN semantic search.
-        
-        This method combines traditional exact matching with the kNN algorithm
-        for optimal term detection in business terminology.
+        Perform prioritized semantic search: non-common contexts first, then common as fallback.
         
         Args:
             query: The search query
             top_k: Maximum number of results to return (default 1)
             
         Returns:
-            List of matching terms with combined scores (max 1 result)
+            List of matching terms with relevance scores
         """
-        results = []
+        logger.debug(f"hybrid_search called with query: '{query}', top_k: {top_k}")
+        logger.debug(f"Non-common store: {self.non_common_vector_store is not None}, "
+                    f"Common store: {self.common_vector_store is not None}")
         
-        # 1. Try exact matching first (DISABLED FOR NOW)
-        exact_matches = []
-        
-        # 2. Try kNN semantic search with lower threshold (restrict to 1 result)
-        semantic_matches = self.semantic_search(query, top_k=1, threshold=0.3)  # Lowered threshold from 0.7 to 0.3
-        for match in semantic_matches:
-            results.append({
-                **match,
-                'confidence': match['similarity_score'],
-                'match_type': 'knn_semantic'
-            })
-        
-        # 3. Sort by confidence and return top result only
-        results.sort(key=lambda x: x['confidence'], reverse=True)
-        return results[:1]
-    
-    def _find_exact_matches(self, query: str) -> List[Dict]:
-        """Find exact matches for terms in the query."""
-        query_lower = query.lower()
-        matches = []
-        
-        for term in self.terminology_data:
-            term_lower = term['term'].lower()
-            meaning_lower = term.get('meaning', '').lower()
-            technical_details_lower = term.get('technical_details', '').lower()
+        if not (self.non_common_vector_store or self.common_vector_store or self.vector_store):
+            logger.warning("No vector stores initialized")
+            return []
             
-            # Check if term appears in query (exact phrase match)
-            if term_lower in query_lower:
-                matches.append(term.copy())
-            # Check if query words appear in term (word-level match)
-            elif any(word in term_lower for word in query_lower.split() if len(word) > 3):
-                matches.append(term.copy())
-            # NEW: Check if key sub-terms from technical_details appear in query
-            elif self._check_sub_terms_in_query(query_lower, technical_details_lower, meaning_lower):
-                matches.append(term.copy())
-        
-        # Sort matches by relevance (more specific matches first)
-        def match_score(term):
-            term_lower = term['term'].lower()
-            meaning_lower = term.get('meaning', '').lower()
-            technical_details_lower = term.get('technical_details', '').lower()
-            score = 0
-            
-            # Penalize empty terms heavily
-            if not term['term'].strip():
-                score -= 1000
-            
-            # Exact phrase match gets highest score
-            if term_lower in query_lower:
-                score += 1000
-            
-            # Count how many query words match in term
-            query_words = [word for word in query_lower.split() if len(word) > 3]
-            matching_words = sum(1 for word in query_words if word in term_lower)
-            score += matching_words * 100
-            
-            # NEW: Bonus for sub-term matches in technical_details
-            if self._check_sub_terms_in_query(query_lower, technical_details_lower, meaning_lower):
-                score += 500  # High score for sub-term matches
+        try:
+            # Step 1: Search non-common contexts first (priority search)
+            non_common_results = []
+            if self.non_common_vector_store:
+                logger.info(f"Searching non-common contexts for query: '{query}'")
+                non_common_results = self.non_common_vector_store.similarity_search_with_relevance_scores(
+                    query, k=top_k * 2
+                )
                 
-                # Extra bonus for exact sub-term matches in technical details
-                if 'total outstanding' in query_lower and 'total outstanding' in technical_details_lower:
-                    score += 300  # Additional bonus for exact sub-term match
+                if non_common_results:
+                    logger.info(f"Found {len(non_common_results)} results in non-common contexts:")
+                    for i, (doc, score) in enumerate(non_common_results[:3]):
+                        context = doc.metadata.get('context', 'unknown')
+                        logger.info(f"  #{i+1}: score={score:.4f}, context='{context}', text='{doc.page_content[:50]}...'")
+            
+            # Use dynamic threshold
+            dynamic_threshold = max(0.05, self.confidence_threshold * 0.3)
+            
+            # Filter non-common results by threshold
+            good_non_common = [
+                (doc, score) for doc, score in non_common_results 
+                if score >= dynamic_threshold
+            ]
+            
+            # Step 2: If we have good non-common results, return them
+            if good_non_common:
+                logger.info(f"Using {len(good_non_common)} results from non-common contexts (threshold: {dynamic_threshold:.4f})")
+                formatted_results = good_non_common
+            else:
+                # Step 3: Fallback to common contexts
+                logger.info("No good results in non-common contexts, searching common contexts...")
+                common_results = []
+                
+                if self.common_vector_store:
+                    common_results = self.common_vector_store.similarity_search_with_relevance_scores(
+                        query, k=top_k * 2
+                    )
                     
-                    # Higher bonus for more detailed technical definitions
-                    # Count how many key terms from the query appear in technical details
-                    query_key_terms = [word for word in query_lower.split() if len(word) > 3]
-                    matching_tech_terms = sum(1 for term in query_key_terms if term in technical_details_lower)
-                    score += matching_tech_terms * 50  # Bonus for each matching term in technical details
+                    if common_results:
+                        logger.info(f"Found {len(common_results)} results in common context:")
+                        for i, (doc, score) in enumerate(common_results[:3]):
+                            logger.info(f"  #{i+1}: score={score:.4f}, text='{doc.page_content[:50]}...'")
+                
+                # Filter common results by threshold
+                good_common = [
+                    (doc, score) for doc, score in common_results 
+                    if score >= dynamic_threshold
+                ]
+                
+                if good_common:
+                    logger.info(f"Using {len(good_common)} results from common context")
+                    formatted_results = good_common
+                else:
+                    # Step 4: Last resort - take best results regardless of threshold
+                    all_results = non_common_results + common_results
+                    if all_results:
+                        all_results.sort(key=lambda x: x[1], reverse=True)
+                        formatted_results = all_results[:top_k]
+                        logger.warning(f"No results met threshold {dynamic_threshold:.4f}. Taking top {len(formatted_results)} results.")
+                    else:
+                        logger.warning("No results found in any context")
+                        return []
             
-            # Prefer terms that are not too long (avoid overly broad matches)
-            if len(term['term']) <= 50:
-                score += 50 - len(term['term'])
+            # Sort by relevance score (higher is better) and return top results
+            # Note: Scores can remain as numpy types since they're used internally only
+            formatted_results.sort(key=lambda x: x[1], reverse=True)
+            return formatted_results[:top_k]
             
-            return score
-        
-        matches.sort(key=match_score, reverse=True)
-        
-        return matches
+        except Exception as e:
+            logger.error(f"Error in hybrid_search: {str(e)}")
+            logger.error(f"Error type: {type(e).__name__}")
+            logger.error(f"Query was: '{query}', top_k: {top_k}")
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
+            return []
     
-    def _check_sub_terms_in_query(self, query_lower: str, technical_details_lower: str, meaning_lower: str) -> bool:
-        """
-        Check if key sub-terms from technical_details or meaning appear in the query.
-        
-        Args:
-            query_lower: Lowercase query
-            technical_details_lower: Lowercase technical details
-            meaning_lower: Lowercase meaning
-            
-        Returns:
-            True if any key sub-terms match
-        """
-        # Extract meaningful phrases from technical_details and meaning
-        # Look for patterns like "Term: Definition" or "Term = Definition"
-        import re
-        
-        # Find all potential sub-terms in technical_details and meaning
-        all_text = f"{technical_details_lower} {meaning_lower}"
-        
-        # Extract terms that follow patterns like "Term: Definition" or "Term = Definition"
-        term_patterns = [
-            r'([a-z\s]+):\s*([^.\n]+)',  # Pattern: "Term: Definition"
-            r'([a-z\s]+)\s*=\s*([^.\n]+)',  # Pattern: "Term = Definition"
-        ]
-        
-        extracted_terms = []
-        for pattern in term_patterns:
-            matches = re.findall(pattern, all_text)
-            for match in matches:
-                term = match[0].strip()
-                if len(term) > 3 and len(term) < 50:  # Reasonable term length
-                    extracted_terms.append(term)
-        
-        # Also extract meaningful phrases from the query
-        query_phrases = [phrase.strip() for phrase in query_lower.split() if len(phrase.strip()) > 3]
-        
-        # Check if any query phrases match extracted terms
-        for query_phrase in query_phrases:
-            for extracted_term in extracted_terms:
-                if query_phrase in extracted_term or extracted_term in query_phrase:
-                    return True
-        
-        return False
     
     def enhance_query(self, query: str) -> Tuple[str, List[Dict], float]:
         """
-        Enhance the query with relevant business terminology context using kNN algorithm.
+        Enhance the query with relevant business terminology context using vector similarity search.
         
         Args:
             query: Original user query
@@ -374,24 +337,39 @@ class VectorTerminologyEnhancer:
         Returns:
             Tuple of (enhanced_query, relevant_terms, overall_confidence)
         """
-        # Perform hybrid search (restrict to 1 result)
-        matches = self.hybrid_search(query, top_k=1)
+        # Perform hybrid search (get multiple results for LLM to decide)
+        search_results = self.hybrid_search(query, top_k=3)
         
-        # Filter by confidence threshold
-        high_confidence_matches = [
-            match for match in matches 
-            if match['confidence'] >= self.confidence_threshold
-        ]
+        # Convert search results to expected format
+        processed_matches = []
+        for doc, score in search_results:
+            # Use score directly for internal logic (no need to convert for serialization)
+            
+            # Extract data from document metadata and content
+            match_data = {
+                'term': str(doc.metadata.get('term', doc.page_content)),
+                'meaning': str(doc.metadata.get('meaning', '')),
+                'technical_details': str(doc.metadata.get('technical_details', '')),
+                'context': str(doc.metadata.get('context', 'unknown')),
+                'confidence': score,  # Keep as numpy for internal use
+                'score': score
+            }
+            processed_matches.append(match_data)
         
-        # Use LLM to enhance query if we have good matches
-        enhanced_query = self._enhance_query_with_llm(query, high_confidence_matches)
+        logger.info(f"Processed {len(processed_matches)} matches for LLM enhancement")
+        if processed_matches:
+            best_match = processed_matches[0]
+            logger.info(f"Best match: {best_match['term']} (score: {best_match['score']:.4f}, context: {best_match['context']})")
         
-        # Calculate overall confidence
+        # Use LLM to enhance query if we have matches
+        enhanced_query = self._enhance_query_with_llm(query, processed_matches)
+        
+        # Calculate overall confidence for internal use
         overall_confidence = 0.0
-        if high_confidence_matches:
-            overall_confidence = high_confidence_matches[0]['confidence']
+        if processed_matches:
+            overall_confidence = processed_matches[0]['confidence']
         
-        return enhanced_query, high_confidence_matches, overall_confidence
+        return enhanced_query, processed_matches, overall_confidence
     
     def _enhance_query_with_llm(self, query: str, matches: List[Dict]) -> str:
         """
@@ -405,22 +383,37 @@ class VectorTerminologyEnhancer:
             Enhanced query with business terminology context
         """
         if not self.llm or not matches:
+            logger.info(f"No LLM ({self.llm is not None}) or no matches ({len(matches)}) - returning original query")
             return query
         
         try:
-            # Prepare context from the single best match
-            match = matches[0]  # Only use the best match
-            term_name = match.get('term', '')
-            meaning = match.get('meaning', '')
-            technical_details = match.get('technical_details', '')
+            # Prepare context from multiple matches with relevance scores
+            logger.info(f"Enhancing query with {len(matches)} potential terms")
             
-            # Use technical details as-is if available, otherwise fall back to meaning
-            context_to_use = technical_details if technical_details else meaning
+            terms_context = "Available Business Terms (with relevance scores):\n\n"
             
-            terms_context = f"Available Business Term:\nTerm: {term_name}\n"
-            if context_to_use:
-                terms_context += f"Context: {context_to_use}\n"
-            terms_context += "-" * 50 + "\n"
+            for i, match in enumerate(matches, 1):
+                term_name = match.get('term', '')
+                meaning = match.get('meaning', '')
+                technical_details = match.get('technical_details', '')
+                context = match.get('context', '')
+                score = match.get('score', 0.0)
+                
+                logger.info(f"Term {i}: '{term_name}' (score: {score:.4f}, context: {context})")
+                
+                # Use technical details as-is if available, otherwise fall back to meaning
+                context_to_use = technical_details if technical_details else meaning
+                
+                if context_to_use:  # Only include terms that have meaningful context
+                    terms_context += f"Term {i}: {term_name}\n"
+                    terms_context += f"Relevance Score: {score:.3f}\n"
+                    terms_context += f"Business Context: {context}\n"
+                    terms_context += f"Definition: {context_to_use}\n"
+                    terms_context += "-" * 50 + "\n"
+            
+            if terms_context == "Available Business Terms (with relevance scores):\n\n":
+                logger.warning("No terms with meaningful context available for enhancement")
+                return query
             
             prompt = f"""
 You are an expert in law firm business terminology. Your task is to enhance the user query by adding relevant business terminology context to clarify vague or ambiguous terms.
@@ -430,38 +423,62 @@ User Query: "{query}"
 {terms_context}
 
 Instructions:
-1. Identify any vague, ambiguous, or unclear terms in the query
-2. For each vague term, find the most relevant business term from the available term above
-3. Add clarification notes to the query using the format: "Note: '[vague_term]' refers to [context]" just after the query.
-4. Focus on terms that could have multiple interpretations in a law firm context
-5. Only add clarifications that would significantly help understand the query
-6. Keep the original query intact and add clarifications after it
-7. Use the technical details exactly as provided for precise clarifications
-8. Limit to 1 clarification maximum to avoid information overload
+1. Analyze the user query for vague or ambiguous terms that could benefit from clarification
+2. Review ALL provided business terms, their relevance scores, and definitions
+3. Consider relevance scores (higher = more relevant) but prioritize contextual relevance to the query
+4. Select the MOST RELEVANT terms (maximum 2) that would genuinely help add meaning to the query. For e.g 
+   If the query is "What is the average case value by practice area?" choose only terms which add meaning to case value as this is vague term.
+   If the query is "What is the revenue per employee?" only select terms which are relevant to revenue for employee. do not select terms for practice area/ billable hours. reason: pracice area or billable hours are not relevant for employee revenue..
+5. For each selected term:
+   - Only include if it directly relates to concepts in the query
+   - Use the technical details exactly as provided for precise clarifications
+6. If NO terms are directly relevant to the query's intent, return the original query unchanged
+7. Keep the original query structure and add clarifications parenthetically or as extensions
+8. Prioritize clarity and actionability for a law firm analytics system
+9. **Important**: Only include terms that add meaningful context - avoid generic or loosely related terms
 
 Return the enhanced query with clarifications added. The enhanced query should be clear and actionable for a law firm analytics system.
 
 Enhanced Query:
 """
             
+            logger.info(f"Sending prompt to LLM for enhancement...")
             response = self.llm.invoke(prompt)
             enhanced_query = response.content.strip()
             
+            logger.info(f"LLM response: '{enhanced_query}'")
+            
             # Fallback to original query if enhancement fails
             if not enhanced_query or len(enhanced_query) < len(query):
+                logger.warning("LLM enhancement failed or returned shorter query, using original")
                 return query
             
+            logger.info(f"Query enhanced from: '{query}' -> '{enhanced_query}'")
             return enhanced_query
             
         except Exception as e:
             logger.error(f"Error in LLM query enhancement: {str(e)}")
             return query
 
-    def get_knn_stats(self) -> Dict:
-        """Get statistics about the kNN search implementation."""
-        if self.knn_searcher:
-            return self.knn_searcher.get_knn_stats()
-        return {"error": "kNN searcher not initialized"}
+    def get_vector_store_stats(self) -> Dict:
+        """Get statistics about the vector store implementation."""
+        return {
+            "vector_store_type": "FAISS",
+            "total_terms_loaded": len(self.terminology_data),
+            "non_common_terms": len(self.non_common_terms) if hasattr(self, 'non_common_terms') else 0,
+            "common_terms": len(self.common_terms) if hasattr(self, 'common_terms') else 0,
+            "non_common_store_initialized": self.non_common_vector_store is not None,
+            "common_store_initialized": self.common_vector_store is not None,
+            "main_store_initialized": self.vector_store is not None,
+            "confidence_threshold": self.confidence_threshold,
+            "search_strategy": "prioritized (non-common first, then common fallback)"
+        }
+    
+    def update_confidence_threshold(self, new_threshold: float):
+        """Update the confidence threshold dynamically."""
+        old_threshold = self.confidence_threshold
+        self.confidence_threshold = max(0.01, min(1.0, new_threshold))  # Clamp between 0.01 and 1.0
+        logger.info(f"Updated confidence threshold from {old_threshold} to {self.confidence_threshold}")
 
 
 # Global instances for caching
@@ -524,18 +541,18 @@ def enhance_query_with_terminology(state: State) -> Dict:
         # Enhance query using vector search and LLM
         enhanced_query, relevant_terms, overall_confidence = enhancer.enhance_query(query)
         
-        # Prepare context additions
+        # Prepare context additions (exclude scores from serialization)
         context_additions = []
         for term in relevant_terms:
             context_additions.append({
                 'term': term['term'],
                 'meaning': term['meaning'],
                 'technical_details': term['technical_details'],
-                'confidence': term['confidence'],
                 'match_type': term.get('match_type', 'semantic')
+                # Note: Excluding 'confidence' to avoid numpy serialization issues
             })
         
-        # Generate enhancement summary
+        # Generate enhancement summary (exclude scores to avoid serialization issues)
         enhancement_summary = {
             'total_terms_detected': len(relevant_terms),
             'high_confidence_terms': len(relevant_terms),
@@ -543,15 +560,15 @@ def enhance_query_with_terminology(state: State) -> Dict:
             'detected_terms': [
                 {
                     'term': term['term'],
-                    'confidence': term['confidence'],
                     'match_type': term.get('match_type', 'semantic')
+                    # Note: Excluding 'confidence' to avoid numpy serialization issues
                 }
                 for term in relevant_terms
             ],
             'included_terms': [
                 {
-                    'term': term['term'],
-                    'confidence': term['confidence']
+                    'term': term['term']
+                    # Note: Excluding 'confidence' to avoid numpy serialization issues
                 }
                 for term in relevant_terms
             ]
@@ -560,11 +577,14 @@ def enhance_query_with_terminology(state: State) -> Dict:
         logger.info(f"The Final enhanced query is: {enhanced_query} \n Vector query enhancement completed - Terms detected: {len(relevant_terms)}, "
                    f"Overall confidence: {overall_confidence:.2f}")
         
+        # Convert overall confidence to native Python float to avoid serialization issues
+        python_confidence = float(overall_confidence) if hasattr(overall_confidence, 'item') else float(overall_confidence)
+        
         return {
             'enhanced_query': enhanced_query,
-            'detected_terms': relevant_terms,
+            'detected_terms': context_additions,  # Use cleaned context_additions instead of raw relevant_terms
             'context_additions': context_additions,
-            'query_confidence_score': overall_confidence,
+            'query_confidence_score': python_confidence,
             'enhancement_summary': enhancement_summary
         }
         

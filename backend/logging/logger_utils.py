@@ -132,7 +132,9 @@ def log_llm_interaction(logger: logging.Logger,
                        prompt_tokens: int = None,
                        completion_tokens: int = None,
                        thread_id: str = None,
-                       execution_time_ms: int = None) -> None:
+                       execution_time_ms: int = None,
+                       user_id: str = None,
+                       total_tokens: int = None) -> None:
     """Log LLM interaction with token usage and performance."""
     
     extra = {
@@ -143,19 +145,60 @@ def log_llm_interaction(logger: logging.Logger,
     if thread_id:
         extra["thread_id"] = thread_id
         
+    if user_id:
+        extra["user_id"] = user_id
+        
     if execution_time_ms:
         extra["execution_time_ms"] = execution_time_ms
         
     details = {}
-    if prompt_tokens:
+    if prompt_tokens is not None:
         details["prompt_tokens"] = prompt_tokens
-    if completion_tokens:
+    if completion_tokens is not None:
         details["completion_tokens"] = completion_tokens
+    if total_tokens is not None:
+        details["total_tokens"] = total_tokens
+    elif prompt_tokens is not None and completion_tokens is not None:
+        details["total_tokens"] = prompt_tokens + completion_tokens
         
     if details:
         extra["details"] = details
         
     logger.info("LLM interaction completed", extra=extra)
+
+
+def log_request_token_summary(logger: logging.Logger,
+                             thread_id: str = None,
+                             user_id: str = None,
+                             total_llm_calls: int = 0,
+                             total_prompt_tokens: int = 0,
+                             total_completion_tokens: int = 0,
+                             total_tokens: int = 0,
+                             model_usage: Dict[str, Any] = None,
+                             execution_time_ms: int = None) -> None:
+    """Log comprehensive token usage summary for an entire request."""
+    
+    extra = {
+        "workflow_step": "request_token_summary",
+        "total_llm_calls": total_llm_calls,
+        "total_prompt_tokens": total_prompt_tokens,
+        "total_completion_tokens": total_completion_tokens,
+        "total_tokens": total_tokens
+    }
+    
+    if thread_id:
+        extra["thread_id"] = thread_id
+        
+    if user_id:
+        extra["user_id"] = user_id
+        
+    if execution_time_ms:
+        extra["execution_time_ms"] = execution_time_ms
+        
+    if model_usage:
+        extra["model_usage"] = model_usage
+        
+    logger.info("Request token usage summary", extra=extra)
 
 
 def log_websocket_event(logger: logging.Logger,

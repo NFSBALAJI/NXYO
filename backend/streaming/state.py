@@ -1,6 +1,7 @@
 import operator
-from typing import List, Literal, Annotated
+from typing import List, Literal, Annotated, NotRequired
 
+from langgraph.prebuilt.chat_agent_executor import AgentState
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
@@ -42,7 +43,26 @@ class WorkerState(TypedDict):
     step: Step
     completed_sections: Annotated[list, operator.add]
 
-class State(TypedDict):
+class Todo(TypedDict):
+    content: str
+    status: Literal["pending", "in_progress", "completed"]
+
+def file_reducer(l,r):
+    if l is None:
+        return r
+    if r is None:
+        return l
+    return {**l, **r}
+
+class TokenUsageSummary(BaseModel):
+    total_llm_calls: int = Field(default=0, description="Total number of LLM calls made")
+    total_prompt_tokens: int = Field(default=0, description="Total prompt tokens consumed")
+    total_completion_tokens: int = Field(default=0, description="Total completion tokens generated")
+    total_tokens: int = Field(default=0, description="Total tokens (prompt + completion)")
+    model_usage: dict = Field(default_factory=dict, description="Per-model token usage breakdown")
+    last_updated: float = Field(default=0.0, description="Timestamp of last update")
+
+class State(AgentState):
     query: str
     thread_id: str  # Add thread_id for WebSocket progress updates
     user_id: str  # Add user_id for user-specific pool access
@@ -81,4 +101,8 @@ class State(TypedDict):
     simple_plan: str
     abbreviations_expanded: bool
     abbreviations_expanded_query: str
+    # Token tracking fields
+    token_usage: NotRequired[TokenUsageSummary]
+    todos: NotRequired[list[Todo]]
+    files: Annotated[NotRequired[dict[str,str]], file_reducer]
     

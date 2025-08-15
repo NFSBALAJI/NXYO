@@ -32,11 +32,27 @@ class TimingCallbackHandler(BaseCallbackHandler):
             self.llm_thinking_time += elapsed
             elapsed_ms = int(elapsed * 1000)
             
-            self.logger.info("LLM thinking completed", extra={
+            # Extract token usage information if available
+            token_info = {}
+            if hasattr(response, 'llm_output') and response.llm_output:
+                usage = response.llm_output.get('token_usage', {})
+                if usage:
+                    token_info = {
+                        "prompt_tokens": usage.get('prompt_tokens', 0),
+                        "completion_tokens": usage.get('completion_tokens', 0),
+                        "total_tokens": usage.get('total_tokens', 0)
+                    }
+            
+            log_extra = {
                 "workflow_step": "llm_end",
                 "thread_id": self.thread_id,
                 "execution_time_ms": elapsed_ms
-            })
+            }
+            
+            if token_info:
+                log_extra["token_usage"] = token_info
+            
+            self.logger.info("LLM thinking completed", extra=log_extra)
             self.llm_start_time = None
 
     def on_tool_start(self, serialized: Dict[str, Any], input_str: str, **kwargs: Any) -> Any:

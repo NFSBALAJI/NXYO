@@ -91,7 +91,37 @@ def create_plan(state:State) -> State:
             "query_length": len(message.content)
         })
         
-        output = agent_executor.invoke({"messages": [message]})
+        # Create SQL query logging callback to capture LLM-generated queries
+        from langchain_core.callbacks import BaseCallbackHandler
+        
+        class SQLQueryLoggingCallback(BaseCallbackHandler):
+            def __init__(self, logger, thread_id, user_id):
+                super().__init__()
+                self.logger = logger
+                self.thread_id = thread_id
+                self.user_id = user_id
+            
+            def on_tool_start(self, serialized, input_str, **kwargs):
+                tool_name = serialized.get('name', 'unknown')
+                print(f"[SQL_LOGGING_CALLBACK] Tool started: {tool_name} - Input: {input_str[:100]}...")
+                
+                # Log SQL queries when SQL-related tools are called
+                if any(sql_keyword in tool_name.lower() for sql_keyword in ['sql', 'query', 'database','sql_db_query']):
+                    print(f"[SQL_LOGGING_CALLBACK] SQL tool detected: {tool_name}")
+                    self.logger.info(f"LLM-generated SQL query: {input_str}", extra={
+                        "workflow_step": "create_plan_node_sql_query",
+                        "thread_id": self.thread_id,
+                        "user_id": self.user_id,
+                        "tool_name": tool_name,
+                        "sql_query": input_str
+                    })
+                else:
+                    print(f"[SQL_LOGGING_CALLBACK] Non-SQL tool: {tool_name}")
+        
+        sql_logging_callback = SQLQueryLoggingCallback(logger, thread_id, user_id)
+        config = {'callbacks': [sql_logging_callback]}
+        
+        output = agent_executor.invoke({"messages": [message]}, config)
         messages = output['messages']
         
         logger.info("Agent execution completed", extra={
