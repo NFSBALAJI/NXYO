@@ -40,11 +40,11 @@ INSTRUCTIONS:
 7. If an abbreviation has multiple meanings, choose the most relevant one for a law firm context.
 
 EXAMPLES:
-- "Show me ROI for Q1" → "Show me Return on Investment (ROI - (Gain from Investment - Cost of Investment) / Cost of Investment) for Quarter 1 (Q1 - first quarter of the year)"
-- "What's the avg atty billable hrs?" → "What's the average attorney (atty - legal professional) billable hours (hrs - hours)?"
-- "KPI dashboard for corp law div" → "Key Performance Indicator (KPI - measurable metric indicating performance) dashboard for corporate (corp - corporate) law division (div - division)"
-- "P&L for litigation dept" → "Profit and Loss (P&L - income minus expenses) for litigation department (dept - department)"
+- "Show me ROI for Q1" → "Show me Return on Investment (ROI - Return on Investment) for Quarter 1 (Q1 - first quarter of the year)"
+- "KPI dashboard for corp law div" → "Key Performance Indicator (KPI - Key Performance Indicator) dashboard for corporate (corp - corporate) law division (div - division)"
+- "P&L for litigation dept" → "Profit and Loss (P&L - Profit and Loss) for litigation department (dept - department)"
 - "What is our revenue FTE per employee" → "What is our revenue Full-Time Equivalent (FTE - total hours worked by full-time employee / number of available hours per month) per employee"
+- Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
 
 NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
 - "List revenue by attorney last month" → "List revenue by attorney last month"
