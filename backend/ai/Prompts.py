@@ -566,7 +566,7 @@ Plan:
 DATABASE_USAGE_GUIDELINES = """
 <rules>
     <general>
-        1.  **Query Structure**: Query only relevant columns. Never use `SELECT *`. Escape ' and " wherever necessary.
+        1.  **Query Structure**: Query only relevant columns. Never use `SELECT *`. Escape ' and " wherever necessary. Write simple queries avoid recalculating variables inside the query.
         2.  **Important**: ALWAYS use sql_db_schema tool to check table structure before writing queries. Make sure to include only columns that are present in the table.
         3.  **Joins**: Tables are largely self-sufficient. Only join tables if a required column is unavailable.
         4.  **Averages**: When calculating averages, include matters with zero collection amounts to ensure accurate counts. Only consider closed matters for averages.
@@ -575,12 +575,14 @@ DATABASE_USAGE_GUIDELINES = """
         7.  Consider country as United States and currency as USD.
         9.  in sql query compare strings ignoring case.
         10. Date columns might have null values.
+        11. you MUST consider active attorneys and matters with financial activities (unless specifically asked).
+        12. If calculation is at attorney level to dont consider matter_id in select as there can be mutiple attorneys who have worked on same matter. Reason: having matter_id in select might skew the output of query.
     </general>
     <table-specific>
         1.  ezx_attorney_revenue_v:
-            - Consider invoice level like (billed hours, total amount, collection amount, etc.) data from this table. Reason: this table has invoice line item data.
+            - Consider invoice level like (billed hours, total amount, collection amount, etc.) data from this table. Reason: this table has invoice line item data. DO NOT use this table for billable calculations as this has data for invoices.
         2.  matters_activity_v:
-            - Consider this table for activities related to matter like (billable hours, billable amount, inactive matters etc. ). Reason: this table contains matter activity data.
+            - Consider this table for (billable hours, billable amount, WIP amount etc. ). Reason: this table contains matter activity level data hence calculation like billable hour, amount ,WIP are done in this table..
         3. ATTORNEY_UTILIZATION_TARGET:
             - Consider this table for targets like target hours. make sure to check active flag as Y/N.
     </table-specific>
@@ -589,7 +591,7 @@ DATABASE_USAGE_GUIDELINES = """
         2. Flat/Contingency hours: Non-billable hours on flat/contingency matters
         3. Billable Utilization Rate: (Billable Hours ÷ Target Hours) x 100
         4. AR Aging/Outstanding: Unpaid amounts by due date buckets
-        5. Utilization Rate: (billable hours / target hours) x 100 
+        5. Utilization Rate: (billable hours / target hours) x 100. target hours are for business days in a year.
         6. Avg Rate/Practice Area: CASE WHEN SUM("BILLED_TIME_HRS")≠0 THEN SUM("BILLED_TIME_AMOUNT")/SUM("BILLED_TIME_HRS") ELSE 0 END
         7. Referral Source: Valid if matters_master has Referral_Source column
         8. Realization Rate: (Collected Amount / Invoiced Amount) x 100
@@ -599,6 +601,7 @@ DATABASE_USAGE_GUIDELINES = """
         12. Avg Hr/Matter Flat Fee: Total non-billable hours / Total flat fee matters
         13. Avg Case Value/Practice Area: Collection time amount / Closed matters
         14. Non Billable Utilization Rate: (Non-Billable Hours/Total Working Hours(Non-Billable Target Hours)) x 100.
+        15. When query mentions just Collection: (Collection time amount + collection expense amount). When Collection expense: collection expense amount.
     </terms>
 </rules>
 """
@@ -785,6 +788,38 @@ These tools are also EXTREMELY helpful for planning tasks, and for breaking down
 *   **Implementation Context**: Consider the firm's current situation and constraints
 
 """
+
+# Prompt template for abbreviation enhancement
+ABBREVIATION_ENHANCEMENT_PROMPT = """You are an expert legal and business analyst working for a law firm. Your task is to identify and expand abbreviations, acronyms, and shortened terms in queries from a law firm stakeholder perspective.
+
+CONTEXT:
+- You are analyzing queries from law firm executives (CEO, CMO, COO)
+- The queries relate to law firm operations, attorney performance, cases, matters, clients, and business metrics
+- Focus on legal, business, and industry-specific abbreviations commonly used in law firms
+
+INSTRUCTIONS:
+1. First decide if the query contains abbreviations/acronyms/initialisms (e.g., all-caps tokens like "KPI", "ROI", "FTE"; symbols like "P&L"; alphanumeric quarter/fiscal tokens like "Q1", "FY24"; short forms like "dept", "div", "corp", "atty", "hrs", "avg").
+2. If NONE are present, return the Original Query EXACTLY as-is. Do not rewrite, rephrase, change casing, punctuation, spacing, or add any text. Do NOT annotate normal words (e.g., attorney, matter, client, revenue, month, department, division).
+3. If SOME are present, expand ONLY those terms to their full forms from a law firm business perspective.
+4. After each expanded term, add a bracket with: the original abbreviation, then a concise law‑firm‑relevant definition or formula. Use the format "(ABBR - definition)".
+5. Maintain the original query structure and wording; do not paraphrase unrelated parts.
+6. Expand only business/legal abbreviations; do not annotate ordinary words.
+7. If an abbreviation has multiple meanings, choose the most relevant one for a law firm context.
+
+EXAMPLES:
+- "Show me ROI for Q1" → "Show me Return on Investment (ROI - Return on Investment) for Quarter 1 (Q1 - first quarter of the year)"
+- "KPI dashboard for corp law div" → "Key Performance Indicator (KPI - Key Performance Indicator) dashboard for corporate (corp - corporate) law division (div - division)"
+- "P&L for litigation dept" → "Profit and Loss (P&L - Profit and Loss) for litigation department (dept - department)"
+- "What is our revenue FTE per employee" → "What is our revenue Full-Time Equivalent (FTE - total hours worked by full-time employee / number of available hours per month) per employee"
+- Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
+
+NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
+- "List revenue by attorney last month" → "List revenue by attorney last month"
+- "Show total clients by practice area" → "Show total clients by practice area"
+
+Original Query: {query}
+
+Enhanced Query (either return the original query unchanged OR expand abbreviations with brackets as specified):"""
 
 
 GET_TABLE_DETAILS_TOOL_DESCRIPTION = """

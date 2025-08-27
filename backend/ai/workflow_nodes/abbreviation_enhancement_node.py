@@ -13,6 +13,7 @@ and understandable for downstream processing and database operations.
 import logging
 from typing import Dict, Any
 
+from backend.ai.Prompts import ABBREVIATION_ENHANCEMENT_PROMPT
 from backend.streaming.state import State
 from backend.ai.llm_model import GroqLLM
 from langchain_core.prompts import PromptTemplate
@@ -21,38 +22,6 @@ from langchain_core.prompts import PromptTemplate
 logger = logging.getLogger(__name__)
 
  
-
-# Prompt template for abbreviation enhancement
-ABBREVIATION_ENHANCEMENT_PROMPT = """You are an expert legal and business analyst working for a law firm. Your task is to identify and expand abbreviations, acronyms, and shortened terms in queries from a law firm stakeholder perspective.
-
-CONTEXT:
-- You are analyzing queries from law firm executives (CEO, CMO, COO)
-- The queries relate to law firm operations, attorney performance, cases, matters, clients, and business metrics
-- Focus on legal, business, and industry-specific abbreviations commonly used in law firms
-
-INSTRUCTIONS:
-1. First decide if the query contains abbreviations/acronyms/initialisms (e.g., all-caps tokens like "KPI", "ROI", "FTE"; symbols like "P&L"; alphanumeric quarter/fiscal tokens like "Q1", "FY24"; short forms like "dept", "div", "corp", "atty", "hrs", "avg").
-2. If NONE are present, return the Original Query EXACTLY as-is. Do not rewrite, rephrase, change casing, punctuation, spacing, or add any text. Do NOT annotate normal words (e.g., attorney, matter, client, revenue, month, department, division).
-3. If SOME are present, expand ONLY those terms to their full forms from a law firm business perspective.
-4. After each expanded term, add a bracket with: the original abbreviation, then a concise law‑firm‑relevant definition or formula. Use the format "(ABBR - definition)".
-5. Maintain the original query structure and wording; do not paraphrase unrelated parts.
-6. Expand only business/legal abbreviations; do not annotate ordinary words.
-7. If an abbreviation has multiple meanings, choose the most relevant one for a law firm context.
-
-EXAMPLES:
-- "Show me ROI for Q1" → "Show me Return on Investment (ROI - Return on Investment) for Quarter 1 (Q1 - first quarter of the year)"
-- "KPI dashboard for corp law div" → "Key Performance Indicator (KPI - Key Performance Indicator) dashboard for corporate (corp - corporate) law division (div - division)"
-- "P&L for litigation dept" → "Profit and Loss (P&L - Profit and Loss) for litigation department (dept - department)"
-- "What is our revenue FTE per employee" → "What is our revenue Full-Time Equivalent (FTE - total hours worked by full-time employee / number of available hours per month) per employee"
-- Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
-
-NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
-- "List revenue by attorney last month" → "List revenue by attorney last month"
-- "Show total clients by practice area" → "Show total clients by practice area"
-
-Original Query: {query}
-
-Enhanced Query (either return the original query unchanged OR expand abbreviations with brackets as specified):"""
 
 def abbreviation_enhancement_node(state: State) -> Dict[str, Any]:
     """
