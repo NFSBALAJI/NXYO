@@ -18,7 +18,7 @@ if __name__ == '__main__':
         
     cert_path = os.path.join(os.path.dirname(__file__), '..', 'certs', 'cert_.pem')
     key_path = os.path.join(os.path.dirname(__file__), '..', 'certs', 'key_.pem')
-    
+    resload_needed = os.getenv("NYXO_RELOAD_NEEDED",False)
     if os.path.exists(cert_path) and os.path.exists(key_path):
         # Run with SSL
         logger.info("SSL certificates found. Starting server with HTTPS on port 5001")
@@ -36,5 +36,5 @@ if __name__ == '__main__':
             "main:app",
             host="0.0.0.0",
             port=5001,
-            reload=True
+            reload=resload_needed
         )
