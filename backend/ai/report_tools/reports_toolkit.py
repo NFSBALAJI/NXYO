@@ -1,0 +1,120 @@
+"""
+Reports Toolkit
+Provides a comprehensive toolkit for law firm reporting and analytics.
+Exposes all available report tools with filtering capabilities.
+"""
+
+from typing import List
+from langchain_core.tools import BaseTool, BaseToolkit
+from backend.ai.report_tools.operations import (
+    get_firm_overview_report,
+    get_billed_vs_collected_by_user,
+    get_attorney_utilization_rate_report,
+    get_monthly_revenue_performance_by_practice_area,
+    get_wip_matters_report,
+    get_avg_case_value_by_practice_area,
+    get_rolling_avg_total_monthly_expenses_report,
+    get_employee_head_count_report
+)
+
+from backend.ai.report_tools.employee_dashboard import (
+    get_employee_tiles_report,
+    get_average_rate_by_practice_area_report,
+    get_top_5_billed_clients_report,
+    get_monthly_revenue_performance_report,
+    get_employee_task_tracker_report
+)
+
+
+class ReportsToolkit(BaseToolkit):
+    """
+    Comprehensive toolkit for law firm reporting and analytics.
+    
+    Provides access to all report tools with advanced filtering capabilities
+    supporting nested AND/OR conditions for complex data analysis.
+    """
+    
+    def __init__(self):
+        """Initialize the reports toolkit with all available report tools."""
+        self._tools = [
+            # Operations Dashboard Tools
+            get_firm_overview_report,
+            get_billed_vs_collected_by_user,
+            get_attorney_utilization_rate_report,
+            get_monthly_revenue_performance_by_practice_area,
+            get_wip_matters_report,
+            get_avg_case_value_by_practice_area,
+            get_rolling_avg_total_monthly_expenses_report,
+            get_employee_head_count_report,
+            
+            # Employee Dashboard Tools
+            get_employee_tiles_report,
+            get_average_rate_by_practice_area_report,
+            get_top_5_billed_clients_report,
+            get_monthly_revenue_performance_report,
+            get_employee_task_tracker_report
+        ]
+    
+    def get_tools(self) -> List[BaseTool]:
+        """
+        Get all available report tools.
+        
+        Returns:
+            List of all report tools with filtering capabilities
+        """
+        return self._tools
+    
+    def get_tool_names(self) -> List[str]:
+        """
+        Get names of all available report tools.
+        
+        Returns:
+            List of tool names
+        """
+        return [tool.name for tool in self._tools]
+    
+    def get_tool_descriptions(self) -> dict:
+        """
+        Get descriptions of all available report tools.
+        
+        Returns:
+            Dictionary mapping tool names to their descriptions
+        """
+        return {tool.name: tool.description for tool in self._tools}
+    
+    def get_tool_by_name(self, name: str) -> BaseTool:
+        """
+        Get a specific tool by name.
+        
+        Args:
+            name: Name of the tool to retrieve
+            
+        Returns:
+            The requested tool, or None if not found
+        """
+        for tool in self._tools:
+            if tool.name == name:
+                return tool
+        return None
+
+
+def create_reports_toolkit() -> ReportsToolkit:
+    """
+    Factory function to create a reports toolkit instance.
+    
+    Returns:
+        ReportsToolkit instance with all available report tools
+    """
+    return ReportsToolkit()
+
+
+# Pre-configured toolkit instance for easy import
+reports_toolkit = create_reports_toolkit()
+
+
+# Export commonly used items
+__all__ = [
+    'ReportsToolkit',
+    'create_reports_toolkit',
+    'reports_toolkit'
+]

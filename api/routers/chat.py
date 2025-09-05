@@ -106,7 +106,7 @@ async def handle_chat_message(client_id: str, data: dict, sync_checkpointer):
             logger.debug(f"New thread created: {thread_id}")
         
         user_id = data.get('user_id')
-
+        schema = data.get('schema')
         # Use the synchronous checkpointer
         workflow = get_workflow(sync_checkpointer)
         logger.debug(f"Workflow initialized with synchronous checkpointer for thread {thread_id}")
@@ -154,9 +154,9 @@ async def handle_chat_message(client_id: str, data: dict, sync_checkpointer):
         progress_manager.register_progress_callback(thread_id, database_progress_callback)
         
         if is_clarification:
-            await _handle_clarification_response(client_id, user_message, thread_id, user_id, workflow, thread_config)
+            await _handle_clarification_response(client_id, user_message, thread_id, user_id, schema, workflow, thread_config)
         else:
-            await _handle_new_message(client_id, user_message, thread_id, user_id, workflow, thread_config)
+            await _handle_new_message(client_id, user_message, thread_id, user_id, schema,workflow, thread_config)
 
     except TimeoutError:
         logger.error(f"Chat request timed out for client {client_id}")
@@ -173,7 +173,7 @@ async def handle_chat_message(client_id: str, data: dict, sync_checkpointer):
             pass  # Ignore cleanup errors
 
 
-async def _handle_clarification_response(client_id: str, user_message: str, thread_id: str, user_id: str, workflow, thread_config):
+async def _handle_clarification_response(client_id: str, user_message: str, thread_id: str, user_id: str, schema:str, workflow, thread_config):
     """Handle clarification response - resume workflow"""
     logger.info(f"Handling clarification response for thread {thread_id}")
     
@@ -208,7 +208,8 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
             message=original_question,
             response=final_answer,
             thread_id=thread_id,
-            user_id=user_id
+            user_id=user_id,
+            graph_data=graph
         )
         db.close()
         logger.debug(f"Chat message saved to database for thread {thread_id}")
@@ -253,13 +254,14 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
             raise workflow_error
 
 
-async def _handle_new_message(client_id: str, user_message: str, thread_id: str, user_id: str, workflow, thread_config):
+async def _handle_new_message(client_id: str, user_message: str, thread_id: str, user_id: str, schema:str, workflow, thread_config):
     """Handle normal message - start new workflow"""
     logger.info(f"Starting new workflow for thread {thread_id}")
     state = State({
         'query': user_message, 
         'thread_id': thread_id, 
-        'user_id': user_id  # Add user_id for user-specific pool access
+        'user_id': user_id,
+        'schema': schema  # Add user_id for user-specific pool access
     })
     logger.debug(f"State initialized: {state}")
     
@@ -274,7 +276,7 @@ async def _handle_new_message(client_id: str, user_message: str, thread_id: str,
     try:
         logger.debug(f"Starting workflow stream for thread {thread_id}")
         # Use the async context manager to stream from the workflow
-        async with _run_in_thread(workflow.stream({"query": state['query'], "thread_id": thread_id, "user_id": user_id}, config=thread_config)) as queue:
+        async with _run_in_thread(workflow.stream({"query": state['query'], "thread_id": thread_id, "user_id": user_id, "schema": schema}, config=thread_config)) as queue:
             while True:
                 chunk = await queue.get()
                 if chunk is None:
@@ -383,7 +385,8 @@ async def _handle_new_message(client_id: str, user_message: str, thread_id: str,
             message=user_message,
             response=final_answer,
             thread_id=thread_id,
-            user_id=user_id
+            user_id=user_id,
+            graph_data=graph
         )
         db.close()
         logger.debug(f"Chat message saved to database for thread {thread_id}")
@@ -568,6 +571,7 @@ async def websocket_chat(websocket: WebSocket, client_id: str, token: str, sync_
             message_data = json.loads(data)
             logger.debug(f"Received WebSocket message from {client_id}: {message_data.get('message', 'clarification')[:100]}...")
             message_data['user_id'] = user_id
+            message_data['schema'] = user_info['schema']
             await handle_chat_message(client_id, message_data, sync_checkpointer)
     except WebSocketDisconnect:
         manager.disconnect(client_id)

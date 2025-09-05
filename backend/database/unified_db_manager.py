@@ -36,10 +36,10 @@ class UnifiedDatabaseManager:
         """Get the LangGraph checkpointer instance"""
         return self.unified_checkpointer.get_checkpointer()
     
-    def save_chat_message(self, message: str, response: str, thread_id: str, user_id: str = None):
+    def save_chat_message(self, message: str, response: str, thread_id: str, user_id: str = None, graph_data: str = None):
         """Save a chat message using the existing chat functionality"""
         chat_db = self.get_chat_db()
-        chat_db.save_chat_message(message, response, thread_id, user_id)
+        chat_db.save_chat_message(message, response, thread_id, user_id, graph_data)
     
     def get_chat_history(self, user_id: str = None, thread_id: str = None, limit: int = 10):
         """Get chat history using the existing chat functionality"""

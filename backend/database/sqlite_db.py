@@ -33,7 +33,8 @@ class SQLiteDB:
             message TEXT NOT NULL,
             response TEXT NOT NULL,
             thread_id TEXT NOT NULL,
-            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            graph_data TEXT
         );
         """
         
@@ -46,19 +47,19 @@ class SQLiteDB:
         except sqlite3.Error as e:
             raise Exception(f"Error creating tables: {str(e)}")
             
-    def save_chat_message(self, message: str, response: str, thread_id: str, user_id: str = None):
+    def save_chat_message(self, message: str, response: str, thread_id: str, user_id: str = None, graph_data: str = None):
         """Save a chat message to the database"""
         if not self.connection:
             self.connect()
             
         insert_sql = """
-        INSERT INTO chat_history (user_id, message, response, thread_id)
-        VALUES (?, ?, ?, ?)
+        INSERT INTO chat_history (user_id, message, response, thread_id, graph_data)
+        VALUES (?, ?, ?, ?, ?)
         """
         
         try:
             with self.connection:
-                self.connection.execute(insert_sql, (user_id, message, response, thread_id))
+                self.connection.execute(insert_sql, (user_id, message, response, thread_id, graph_data))
         except sqlite3.Error as e:
             raise Exception(f"Error saving chat message: {str(e)}")
             
@@ -80,7 +81,7 @@ class SQLiteDB:
         where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
         
         select_sql = f"""
-        SELECT user_id, message, response, thread_id, timestamp
+        SELECT user_id, message, response, thread_id, timestamp, graph_data
         FROM chat_history
         WHERE {where_sql}
         ORDER BY timestamp DESC

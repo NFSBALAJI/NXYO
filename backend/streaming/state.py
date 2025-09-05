@@ -66,6 +66,7 @@ class State(AgentState):
     query: str
     thread_id: str  # Add thread_id for WebSocket progress updates
     user_id: str  # Add user_id for user-specific pool access
+    schema: str
     category: str
     query_type: QueryType
     tables: list[str]
@@ -105,4 +106,5 @@ class State(AgentState):
     token_usage: NotRequired[TokenUsageSummary]
     todos: NotRequired[list[Todo]]
     files: Annotated[NotRequired[dict[str,str]], file_reducer]
-    
+    # Lawfirm rules
+    lawfirm_rules: NotRequired[dict]

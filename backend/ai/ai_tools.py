@@ -455,6 +455,7 @@ def edit_file(
         }
     )
 
+
 @tool
 def get_available_columns_tool(table_name: str):
     """Get list of available columns for a table. Use this before accessing specific columns to ensure they exist."""
@@ -500,8 +501,66 @@ def get_available_columns_tool(table_name: str):
         logger.error(f"Error in get_available_columns_tool for table '{table_name}': {str(e)}", exc_info=True)
         return f"Error retrieving available columns for {table_name}: {str(e)}"
 
+@tool
+def format_large_number_tool(amount: float):
+    """Convert large numbers to human-readable format with appropriate suffixes (K, M, B, T).
+    Only applies formatting for amounts greater than 99,999.
+    
+    Args:
+        amount: The numeric value to format
+        
+    Returns:
+        Human-readable formatted string (e.g., 150000 -> "150K", 2500000 -> "2.5M")
+        Numbers <= 99,999 are returned as-is (e.g., 50000 -> "50000")
+    """
+    logger = get_component_logger("format_large_number_tool")
+    logger.info(f"format_large_number_tool called with amount={amount}")
+    
+    try:
+        # Handle negative numbers
+        is_negative = amount < 0
+        abs_amount = abs(amount)
+        
+        # Define suffixes and their corresponding values
+        suffixes = [
+            (1_000_000_000_000, 'T'),  # Trillion
+            (1_000_000_000, 'B'),      # Billion
+            (1_000_000, 'M'),          # Million
+            (1_000, 'K'),              # Thousand
+        ]
+        
+        # For numbers less than or equal to 99999, return as is
+        if abs_amount <= 99999:
+            formatted = str(int(amount)) if amount == int(amount) else f"{amount:.2f}".rstrip('0').rstrip('.')
+            logger.info(f"Number {amount} is less than or equal to 99999, returning as-is: {formatted}")
+            return formatted
+        
+        # Find the appropriate suffix
+        for threshold, suffix in suffixes:
+            if abs_amount >= threshold:
+                # Calculate the scaled value
+                scaled_value = amount / threshold
+                
+                # Format with up to 2 decimal places, removing trailing zeros
+                if scaled_value == int(scaled_value):
+                    formatted = f"{int(scaled_value)}{suffix}"
+                else:
+                    formatted = f"{scaled_value:.2f}".rstrip('0').rstrip('.') + suffix
+                
+                logger.info(f"Formatted {amount} to {formatted}")
+                return formatted
+        
+        # Fallback (should not reach here for numbers > 99999)
+        formatted = str(int(amount)) if amount == int(amount) else f"{amount:.2f}".rstrip('0').rstrip('.')
+        logger.info(f"Fallback formatting for {amount}: {formatted}")
+        return formatted
+        
+    except Exception as e:
+        logger.error(f"Error in format_large_number_tool for amount {amount}: {str(e)}", exc_info=True)
+        return f"Error formatting number {amount}: {str(e)}"
+
 class InternalToolkit(BaseToolkit):
     """Internal tools for database operations."""
     
     def get_tools(self):
-        return [todays_date_tool, get_table_details_tool, write_todos, ls, read_file, edit_file, human_clarification_tool]
+        return [todays_date_tool, get_table_details_tool, write_todos, ls, read_file, edit_file, human_clarification_tool, format_large_number_tool]

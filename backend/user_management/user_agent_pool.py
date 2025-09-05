@@ -16,7 +16,7 @@ from backend.ai.llm_model import GroqLLM
 from backend.ai.Prompts import (
     DATA_BASE_NODE_PROMPT, DATABASE_USAGE_GUIDELINES, 
     PLAN_AND_ANSWER_PROMPT, CREATE_REPORT_SECTIONS_PROMPT, 
-    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6
+    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6, PLAN_AND_ANSWER_PROMPT_V7
 )
 from backend.core.utils import get_description_from_role_json
 from backend.user_management.user_pool_utils import UserPoolUtils
@@ -62,7 +62,7 @@ class UserAgentPool:
             self.last_accessed = datetime.now()
             return self._database_agent
     
-    def get_planned_answer_agent(self, tools, custom_role_key=None):
+    def get_planned_answer_agent(self, tools, custom_role_key=None, state_schema=None):
         """Get cached planned answer agent for user's role"""
         with self._lock:
             # Use custom role key or default to user's role
@@ -77,16 +77,16 @@ class UserAgentPool:
                 # Get role-specific description
                 role_description = get_description_from_role_json(custom_role_key)
                 
-                prompt_template = PLAN_AND_ANSWER_PROMPT_V6
+                prompt_template = PLAN_AND_ANSWER_PROMPT_V7
                 
                 self._planned_answer_agents[user_id_key] = create_react_agent(
                     llm,
                     tools=tools,
                     prompt=prompt_template.format(
                         role = custom_role_key,
-                        description=role_description,
-                        database_considerations=DATABASE_USAGE_GUIDELINES
-                    )
+                        description=role_description
+                    ),
+                    state_schema=state_schema
                 )
                 
                 agent_time = time.time() - start_time
@@ -226,11 +226,11 @@ class UserAgentPoolManager:
             return pool.get_database_agent(tools, db_dialect)
         return None
     
-    def get_user_planned_answer_agent(self, user_id: str, tools, custom_role_key=None):
+    def get_user_planned_answer_agent(self, user_id: str, tools, custom_role_key=None, state_schema=None):
         """Get planned answer agent for specific user"""
         pool = self.get_user_pool(user_id)
         if pool:
-            return pool.get_planned_answer_agent(tools, custom_role_key)
+            return pool.get_planned_answer_agent(tools, custom_role_key, state_schema)
         return None
     
     def get_user_sections_agent(self, user_id: str, tools):
@@ -326,9 +326,9 @@ def get_user_pooled_database_agent(user_id: str, tools, db_dialect="oracle"):
     """Get pooled database agent for specific user"""
     return _user_agent_pool_manager.get_user_database_agent(user_id, tools, db_dialect)
 
-def get_user_pooled_planned_answer_agent(user_id: str, tools, custom_role_key=None):
+def get_user_pooled_planned_answer_agent(user_id: str, tools, custom_role_key=None, state_schema=None):
     """Get pooled planned answer agent for specific user"""
-    return _user_agent_pool_manager.get_user_planned_answer_agent(user_id, tools, custom_role_key)
+    return _user_agent_pool_manager.get_user_planned_answer_agent(user_id, tools, custom_role_key, state_schema)
 
 def get_user_pooled_sections_agent(user_id: str, tools):
     """Get pooled sections agent for specific user"""

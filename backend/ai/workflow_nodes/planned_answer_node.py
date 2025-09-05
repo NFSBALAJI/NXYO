@@ -8,10 +8,15 @@ from backend.ai.callbacks import TimingCallbackHandler, WebSocketProgressCallbac
 from backend.ai.utils.token_utils import create_state_token_updater
 from langchain_tavily import TavilySearch
 from langchain_core.messages import HumanMessage, AIMessage
+from langgraph.prebuilt.chat_agent_executor import AgentState
 from dotenv import load_dotenv
 import os
 load_dotenv()
 
+class PlannedAnswerAgentState(AgentState):
+    user_id: str
+    thread_id: str
+    schema: str
 
 def create_planned_answer_node(state: State) -> dict:
     """
@@ -40,25 +45,25 @@ def create_planned_answer_node(state: State) -> dict:
         "user_id": user_id
     })
     # Use user-specific pools for role-based and schema isolation
-    from backend.user_management.user_connection_pool import get_user_pooled_tools
     from backend.user_management.user_agent_pool import get_user_pooled_planned_answer_agent
+    from backend.ai.report_tools.reports_toolkit import reports_toolkit
     
     llm = GroqLLM().get_model()
     tavily_tool = TavilySearch(max_results=8, topic="general", country="United States")
     
-    # Get tools from user connection pool (includes SQL toolkit and internal toolkit with user's schema)
-    pooled_tools = get_user_pooled_tools(user_id, llm)
+    # Get tools from the reports toolkit
+    report_tools = reports_toolkit.get_tools()
     
-    if not pooled_tools:
-        logger.error("Failed to get user tools", extra={
+    if not report_tools:
+        logger.error("Failed to get report tools", extra={
             "workflow_step": "planned_answer_node_error",
             "thread_id": thread_id,
             "user_id": user_id
         })
-        return {"answer": f"Error: Unable to initialize tools for user {user_id}"}
+        return {"answer": "Error: Unable to initialize report tools"}
     
     tools = [tavily_tool]
-    tools.extend(pooled_tools)
+    tools.extend(report_tools)
     
     # Get role from state - no default fallback, role must be set by choose_role_to_answer_query
     role = state.get('role')
@@ -77,7 +82,7 @@ def create_planned_answer_node(state: State) -> dict:
         return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first to determine the appropriate role for answering this query."}
     
     # Use user-specific agent pool to get cached React agent (role-specific for this user)
-    agent_exec = get_user_pooled_planned_answer_agent(user_id, tools, role) 
+    agent_exec = get_user_pooled_planned_answer_agent(user_id, tools, role, state_schema=PlannedAnswerAgentState) 
     
     if not agent_exec:
         logger.error("Failed to get planned answer agent", extra={
@@ -105,60 +110,9 @@ def create_planned_answer_node(state: State) -> dict:
             state_update_callback=state_updater
         )
         
-        # Create SQL query logging callback to capture LLM-generated queries
-        from langchain_core.callbacks import BaseCallbackHandler
-        
-        class SQLQueryLoggingCallback(BaseCallbackHandler):
-            def __init__(self, logger, thread_id, user_id):
-                super().__init__()
-                self.logger = logger
-                self.thread_id = thread_id
-                self.user_id = user_id
-            
-            def on_tool_start(self, serialized, input_str, **kwargs):
-                tool_name = serialized.get('name', 'unknown')
-                
-                # Log SQL queries when SQL-related tools are called
-                if any(sql_keyword in tool_name.lower() for sql_keyword in ['sql_db_query']):
-                    print(f"[SQL_LOGGING_CALLBACK] SQL tool detected: {tool_name}")
-                    self.logger.info(f"LLM-generated SQL query: {input_str}", extra={
-                        "workflow_step": "planned_answer_node_sql_query",
-                        "thread_id": self.thread_id,
-                        "user_id": self.user_id,
-                        "tool_name": tool_name,
-                        "sql_query": input_str
-                    })
-                if any(file_keyword in tool_name.lower() for file_keyword in ['ls', 'read_file', 'edit_file', 'write_file']):
-                    print(f"[SQL_LOGGING_CALLBACK] File tool detected: {tool_name}")
-                    self.logger.info(f"LLM-generated file operation: {input_str}", extra={
-                        "workflow_step": "planned_answer_node_file_operation",
-                        "thread_id": self.thread_id,
-                        "user_id": self.user_id,
-                        "tool_name": tool_name,
-                        "file_operation": input_str
-                    })
-                if any(todo_keyword in tool_name.lower() for todo_keyword in ['write_todos']):
-                    print(f"[SQL_LOGGING_CALLBACK] Todo tool detected: {tool_name}")
-                    self.logger.info(f"LLM-generated todo operation: {input_str}", extra={
-                        "workflow_step": "planned_answer_node_todo_operation",
-                    })
-                if tool_name == 'tavily_search':
-                    print(f"[SQL_LOGGING_CALLBACK] TavilySearch tool detected: {tool_name}")
-                    self.logger.info(f"LLM-generated TavilySearch query: {input_str}", extra={
-                        "workflow_step": "planned_answer_node_tavily_search_query",
-                        "thread_id": self.thread_id,
-                        "user_id": self.user_id,
-                        "tool_name": tool_name,
-                        "tavily_search_query": input_str
-                    })
-                else:
-                    print(f"[SQL_LOGGING_CALLBACK] Non-SQL tool: {tool_name}")
-        
-        sql_logging_callback = SQLQueryLoggingCallback(logger, thread_id, user_id)
-        
         config = {
             'recursion_limit': 100,
-            'callbacks': [timing_callback, websocket_progress_callback, token_tracking_callback, sql_logging_callback]
+            'callbacks': [timing_callback, websocket_progress_callback, token_tracking_callback]
         }
         
         # Send initial progress message for analysis
@@ -166,9 +120,15 @@ def create_planned_answer_node(state: State) -> dict:
             websocket_progress_callback._send_progress("🔬 Nyxo is starting comprehensive analysis planning...")
         
         # Use synchronous invoke with retry logic and progress callbacks
+        agent_input = {
+            "messages": [message],
+            "user_id": state['user_id'],
+            "thread_id": state['thread_id'],
+            "schema": state.get('schema')
+        }
         output = retry_on_rate_limit(
             agent_exec.invoke,
-            {"messages": [message]},
+            agent_input,
             config
         )
         

@@ -61,7 +61,8 @@ def create_chat_history_table(db_path: Path, verbose: bool = True):
             status TEXT DEFAULT 'completed',           -- 'pending', 'completed', 'error'
             metadata TEXT,                             -- JSON string for additional data
             token_usage INTEGER DEFAULT 0,             -- Track token usage per message
-            response_time_ms INTEGER DEFAULT 0         -- Track response time in milliseconds
+            response_time_ms INTEGER DEFAULT 0,        -- Track response time in milliseconds
+            graph_data TEXT                            -- JSON string for chart/graph data
         );
         """
         

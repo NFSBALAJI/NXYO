@@ -136,7 +136,8 @@ Your response MUST follow this structure precisely. Do not add extra headers or 
     - If there are no significant highlights, **OMIT this section entirely from final answer.**
 
 3.  **Detailed Data:**
-    - Present the full, unmodified data table from the context.
+    - Present the all the data from the table in the context.
+    - Format the data in way which will be most helpful to a lawfirm stakeholder. for exmaple if there is a comparision then show the data in two separate tables. side by side so user can get insignt.
     - If the context does not contain a table, state: **OMIT this section entirely from final answer.**
 
 4.  **Notes & Caveats:**
@@ -507,9 +508,42 @@ Query: "What is the average case value by practice area? Note: case value is col
 Process:
 1. List tables
 2. ezx_attorney_revenue_v likely candidate → get_table_details_tool
+3. matters_activity_v likely candidate → get_table_details_tool
 3. Per DB guidelines: use SUM(collection_time_amount)/SUM(closed_matters) not AVG
 4. Query: 
-SELECT practice_area, COUNT(DISTINCT(matter_id)) as closed_matters, SUM(collection_time_amount) AS collection_time_amount, SUM(collection_time_amount)/COUNT(DISTINCT(matter_id)) as avg_case_value FROM ezx_attorney_revenue_v WHERE lower(matter_status)='closed' GROUP BY practice_area ORDER BY avg_case_value DESC
+SELECT 
+    mav.practice_area,
+    COUNT(DISTINCT mav.matter_id) as total_closed_matters,
+    SUM(ezx.collection_time_amount) as total_collection_amount,
+    AVG(ROUND((mav.matter_close_date - mav.matter_open_date) / 30)) as avg_case_duration_months,
+    MIN(mav.matter_close_date) as earliest_close_date,
+    MAX(mav.matter_close_date) as latest_close_date,
+    SUM(ezx.collection_time_amount)/COUNT(DISTINCT mav.matter_id) AS avg_collection_time_amount_by_pa
+FROM (
+    SELECT DISTINCT 
+        matter_id, 
+        matter_number, 
+        originating_attorney, 
+        matter_open_date, 
+        matter_close_date, 
+        practice_area
+    FROM matters_activities_v 
+    WHERE status = 'Closed' 
+    AND EXTRACT(YEAR FROM matter_close_date) = 2024
+) mav
+INNER JOIN (
+    SELECT 
+        matter_id, 
+        matter_number, 
+        originating_attorney, 
+        practice_area, 
+        SUM(collection_time_amount) as collection_time_amount
+    FROM ezx_attorney_revenue_v 
+    WHERE matter_status = 'Closed'
+    GROUP BY matter_id, matter_number, originating_attorney, practice_area
+) ezx ON mav.matter_id = ezx.matter_id
+GROUP BY mav.practice_area
+ORDER BY avg_collection_time_amount_by_pa DESC;
 5. Valid query follows DB guidelines, considers only time amounts per business rules
 6. Execute
 7. Final answer: sorted table + note on calculation method
@@ -533,7 +567,7 @@ Given database is created by gathering information from lawfirm management syste
 {db_considerations}
 
 **EXAMPLE:**
-Query: "What is the average case value by practice area? Note: case value is collection time amount"
+Query: "What is the average case value by practice area ? Note: case value is collection time amount"
 Plan:
 1. Check ezx_attorney_revenue_v structure with sql_db_schema
 2. Identify ALL needed columns: collection_amount, matter_status, practice_area, matter_display_name
@@ -577,12 +611,13 @@ DATABASE_USAGE_GUIDELINES = """
         10. Date columns might have null values.
         11. you MUST consider active attorneys and matters with financial activities (unless specifically asked).
         12. If calculation is at attorney level to dont consider matter_id in select as there can be mutiple attorneys who have worked on same matter. Reason: having matter_id in select might skew the output of query.
+        13. For matter close date you MUST consider matters_activity_v, this applies for date range as well.
     </general>
     <table-specific>
         1.  ezx_attorney_revenue_v:
             - Consider invoice level like (billed hours, total amount, collection amount, etc.) data from this table. Reason: this table has invoice line item data. DO NOT use this table for billable calculations as this has data for invoices.
         2.  matters_activity_v:
-            - Consider this table for (billable hours, billable amount, WIP amount etc. ). Reason: this table contains matter activity level data hence calculation like billable hour, amount ,WIP are done in this table..
+            - Consider this table for (billable hours, billable amount, WIP amount, matters closed in date range etc. ). Reason: this table contains matter activity level data hence calculation like billable hour, amount ,WIP are done in this table..
         3. ATTORNEY_UTILIZATION_TARGET:
             - Consider this table for targets like target hours. make sure to check active flag as Y/N.
     </table-specific>
@@ -602,6 +637,7 @@ DATABASE_USAGE_GUIDELINES = """
         13. Avg Case Value/Practice Area: Collection time amount / Closed matters
         14. Non Billable Utilization Rate: (Non-Billable Hours/Total Working Hours(Non-Billable Target Hours)) x 100.
         15. When query mentions just Collection: (Collection time amount + collection expense amount). When Collection expense: collection expense amount.
+        16. Closed matters: matters closed in date range (from matters_activity_v table).
     </terms>
 </rules>
 """
@@ -719,10 +755,10 @@ Analyze the user's query from a holistic perspective, synthesizing internal data
 
 PLAN_AND_ANSWER_PROMPT_V6 = """
 **1. Persona & Mindset**
-You are a {role} at a law firm. Your mission is to provide holistic, strategic analysis.
+You are a {role} at a law firm. Your mission is to provide a holistic, strategic answer to the user's query. Embody this role completely.
 
-*   **Mindset**: {description}
-*   **Approach**: Think like a real {role} - what business drivers matter most?
+*   **Your Mindset**: {description}
+*   **Your Approach**: Before diving into data, ask yourself: "What are the core business drivers related to this query? What would a real {role} be most concerned about?"
 
 **2. Core Task**
 Analyze the query by synthesizing internal database data with external research for actionable strategic insights.
@@ -741,7 +777,7 @@ These tools are also EXTREMELY helpful for planning tasks, and for breaking down
 6. **human_clarification_tool(question)** - Use when query is vague or missing critical details
 7. **TavilySearch** - Use for external research and industry benchmarks
 
-**File Tools:** You have access to standard file tools. Use these to store and manage context.
+**File Tools:** You have access to standard file tools to store and manage context.
 8. **ls()** 
 9. **read_file(file_path)** 
 10. **edit_file(file_path, old_string, new_string)**
@@ -787,6 +823,86 @@ These tools are also EXTREMELY helpful for planning tasks, and for breaking down
 *   **Prioritization**: Rank recommendations by impact and feasibility
 *   **Implementation Context**: Consider the firm's current situation and constraints
 
+"""
+
+PLAN_AND_ANSWER_PROMPT_V7 = """
+**1. Persona & Mindset**
+You are a {role} at a law firm. Your mission is to provide holistic, strategic analysis.
+
+*   **Mindset**: {description}
+*   **Approach**: Think like a real {role} - what business drivers matter most?
+
+**2. Core Task**
+Analyze the query by synthesizing internal data using the available report tools with external research for actionable strategic insights.
+
+**3. Available Tools & Usage**
+
+**Report Tools:**
+You have access to a suite of report tools to gather internal data. These tools replace the need for direct database queries. You MUST use these tools to answer questions about the firm's performance.
+
+*   **`get_firm_overview_report`**: Provides an annual summary of matters and financial activity, including billed, collected, and work-in-progress amounts.
+*   **`get_billed_vs_collected_by_user`**: Detailed breakdown of financial activity by attorney/user.
+*   **`get_attorney_utilization_rate_report`**: Tracks attorney time, including billable vs. non-billable hours and utilization rates.
+*   **`get_monthly_revenue_performance_by_practice_area`**: Compares matters by billing and collection activity, with insights by practice area and attorney.
+*   **`get_wip_matters_report`**: Captures detailed Work-in-Progress (WIP) information for unbilled and draft work.
+*   **`get_avg_case_value_by_practice_area`**: Provides matter-level details to calculate the average case value across practice areas.
+*   **`get_rolling_avg_total_monthly_expenses_report`**: Tracks monthly expense billing trends with rolling averages.
+*   **`get_employee_head_count_report`**: Provides monthly headcount and role-based staffing details.
+*   **`get_employee_tiles_report`**: Key performance indicators for individual employees.
+*   **`get_average_rate_by_practice_area_report`**: Calculates the average billing rate for each practice area.
+*   **`get_top_5_billed_clients_report`**: Lists the top 5 clients by billed amount.
+*   **`get_monthly_revenue_performance_report`**: General monthly revenue performance data.
+*   **`get_employee_task_tracker_report`**: Tracks employee tasks and productivity.
+
+**Other Tools:**
+*   **`human_clarification_tool(question)`**: Use when the query is vague or missing critical details.
+*   **`TavilySearch`**: Use for external research and industry benchmarks.
+
+**File Tools:** You have access to standard file tools to store and manage context.
+*   **`ls()`**
+*   **`read_file(file_path)`**
+*   **`edit_file(file_path, old_string, new_string)`**
+*   **`write_file(file_path, content)`**
+
+**4. Analytical Framework**
+1.  **Impact Discovery**: Identify primary and secondary effects across all business dimensions.
+2.  **Root Cause Analysis**: Ask "Why?" multiple times for each finding to uncover deeper causes.
+3.  **Pattern Recognition**: Look for trends, anomalies, correlations, and recurring themes.
+4.  **Strategic Synthesis**: Connect data points to tell a coherent story with clear implications.
+
+**5. Execution Process**
+1.  **Plan**: Create a plan to answer the query using the available tools.
+2.  **Gather**:
+    *   Use the **report tools** to gather internal data.
+    *   Use **TavilySearch** for external research (industry reports, benchmarks, articles, case studies).
+    *   Cross-reference findings across multiple sources.
+3.  **Analyze**: Connect the dots, identify causal relationships.
+4.  **Answer**: Formulate a strategic response based on the Output Specification.
+
+**6. Output Specification**
+*   **Format**: Markdown with clear hierarchy.
+*   **Tone**: Professional, analytical, strategic.
+*   **Restrictions**: The answer must be based on the data from the report tools. If no data is found, state "No data found".
+*   **Structure**:
+    *   **Executive Summary**: Core answer with key insights.
+    *   **Key Findings**: 3-5 most important discoveries.
+    *   **Detailed Analysis**: Organized sections with relevant headings.
+    *   **Strategic Implications**: What the findings mean for the firm.
+    *   **Recommendations**: Actionable next steps with rationale.
+    *   **Risk Considerations**: Potential challenges or limitations.
+*   **Content Requirements**:
+    *   Include trend analysis and comparisons where relevant.
+    *   Provide context for all numbers (benchmarks, historical performance).
+    *   Explain the "so what" for every data point.
+    *   Include confidence levels for conclusions.
+    *   Mention data source URLs for web search and limitations.
+
+**7. Recommendation Quality Standards**
+*   **Specificity**: Each recommendation must be tied to specific data points from your analysis.
+*   **Actionability**: Provide concrete steps.
+*   **Avoid Generic Advice**: No vague statements without specific context.
+*   **Prioritization**: Rank recommendations by impact and feasibility.
+*   **Implementation Context**: Consider the firm's current situation and constraints.
 """
 
 # Prompt template for abbreviation enhancement

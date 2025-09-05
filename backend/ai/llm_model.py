@@ -1,3 +1,4 @@
+import logging
 from typing import Any, Dict, Type, List
 from langchain.output_parsers import StructuredOutputParser,ResponseSchema
 from langchain_core.exceptions import OutputParserException
@@ -144,7 +145,7 @@ class GroqLLM:
         return final_answer
 
     @staticmethod
-    def fetch_llm_response_gpt5(res: dict) -> str:
+    def fetch_llm_response_gpt5(res: dict, logger: logging.Logger) -> str:
         messages = res['messages']
             
         if isinstance(messages[-1], AIMessage):
@@ -154,6 +155,7 @@ class GroqLLM:
 
         if final_answer and isinstance(final_answer, list) and 'text' in final_answer[0]:
             text_content = final_answer[0]['text']
+            logger.info(f"Final answer extracted: {len(text_content)} characters")
         else:
             text_content = final_answer
         return text_content
