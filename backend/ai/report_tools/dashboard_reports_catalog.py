@@ -168,6 +168,16 @@ class DashboardReportsCatalog:
                 if report.get("name") == report_name:
                     return report.get("fields")
         return None
+    def get_report_query_by_report_name(self, report_name: str) -> Optional[str]:
+        """
+        Return the query for a given report name.
+        """
+        for reports in self._dashboard_name_to_reports.values():
+            for report in reports:
+                if report.get("name") == report_name:
+                    return report.get("query")
+        return None
+        
 
     @property
     def json_path(self) -> Path:

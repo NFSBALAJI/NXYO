@@ -1,3 +1,5 @@
+import math
+import types
 from langchain_community.tools import tool
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import InjectedToolCallId
@@ -11,6 +13,7 @@ from backend.ai.Prompts import EDIT_FILE_TOOL_DESCRIPTION, GET_TABLE_DETAILS_TOO
 from backend.logging.logging_config import get_component_logger
 from backend.streaming.state import State, Todo
 from langgraph.prebuilt import InjectedState
+from langgraph_bigtool.utils import ( convert_positional_only_function_to_tool )
 # Cache loaded JSON data to avoid repeated file reads
 _cache = {}
 _scratchpad = ""
@@ -564,3 +567,54 @@ class InternalToolkit(BaseToolkit):
     
     def get_tools(self):
         return [todays_date_tool, get_table_details_tool, write_todos, ls, read_file, edit_file, human_clarification_tool, format_large_number_tool]
+
+@tool
+def add(a: int, b: int):
+    """Add two numbers"""
+    return a + b
+
+@tool
+def subtract(a: int, b: int):
+    """Subtract two numbers"""
+    return a - b
+
+@tool
+def multiply(a: int, b: int):
+    """Multiply two numbers"""
+    return a * b
+
+@tool
+def divide(a: int, b: int):
+    """Divide two numbers"""
+    return a / b
+
+@tool
+def percent(a: int, b: int):
+    """Calculate the percentage of two numbers"""
+    return (a / b) * 100
+
+@tool
+def average(list: list[int]):
+    """Calculate the average of a list of numbers"""
+    return sum(list) / len(list)
+
+@tool
+def add_all(list: list[int]):
+    """Add all numbers in a list"""
+    return sum(list)
+
+@tool
+def max(list: list[int]):
+    """Find the maximum number in a list"""
+    return max(list)
+
+@tool
+def min(list: list[int]):
+    """Find the minimum number in a list"""
+    return min(list)
+
+class MathsToolkit(BaseToolkit):
+    """Maths toolkit"""
+    def get_tools(self):
+        maths_tools = [add, subtract, multiply, divide, percent, average, add_all, max, min]
+        return maths_tools

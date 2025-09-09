@@ -1,0 +1,173 @@
+"""
+Common functionality shared across all report tool modules.
+
+This module contains shared functions, imports, and utilities used by
+firm_outstanding.py, firm_performance.py, operations.py, and employee_dashboard.py
+to avoid code duplication.
+"""
+
+from typing import Optional, Set
+from langchain_core.tools import tool
+from langgraph.prebuilt import InjectedState
+from typing_extensions import Annotated
+from backend.logging.logging_config import get_component_logger
+from backend.user_management.user_connection_pool import get_user_pooled_oracle
+from backend.ai.report_tools.filter_utils import create_query_executor
+from backend.ai.report_tools.dashboard_reports_catalog import DashboardReportsCatalog
+import re
+
+# Load dashboard reports catalog (JSON-backed)
+reports_catalog = DashboardReportsCatalog()
+
+# Create the generic query executor
+query_executor = create_query_executor()
+
+
+def _parse_fields_to_set(fields_str: str) -> Set[str]:
+    """Parse comma/newline separated fields string into a set of field names."""
+    tokens = re.split(r"[\n,]+", fields_str or "")
+    fields: Set[str] = set()
+    for token in tokens:
+        t = token.strip().upper()
+        if not t:
+            continue
+        # keep only likely column-like tokens (A-Z, 0-9, _)
+        if re.match(r"^[A-Z0-9_]+$", t):
+            fields.add(t)
+    return fields
+
+
+def _get_available_fields_for_report(report_name: str) -> Set[str]:
+    """Get available fields for a report from the catalog."""
+    try:
+        raw_fields = reports_catalog.get_available_fields_by_report_name(report_name)
+        return _parse_fields_to_set(raw_fields) if raw_fields else set()
+    except Exception:
+        return set()
+
+
+def _get_default_query_for_report(report_name: str) -> str:
+    """Get default query for a report from the catalog."""
+    try:
+        return reports_catalog.get_report_query_by_report_name(report_name) or ''
+    except Exception:
+        return ''
+
+
+def _execute_report_query(report_name: str, filters: str, state: Annotated[dict, InjectedState]):
+    """
+    Generic helper function to execute any report query with filters.
+    
+    Args:
+        report_name: Name of the report as defined in the catalog
+        filters: JSON filter string
+        state: Injected state containing user context
+        
+    Returns:
+        Query results or error message
+    """
+    logger = get_component_logger(f"execute_report_{report_name.lower().replace(' ', '_')}")
+    
+    if not state:
+        logger.error("No state provided")
+        return "Error: No state provided"
+    
+    user_id = state.get('user_id')
+    thread_id = state.get('thread_id')
+    schema = getattr(state, 'schema', None)
+    
+    if not user_id:
+        logger.error("user_id not found in state")
+        return "Error: user_id not found in state"
+    
+    logger = get_component_logger(f"execute_report_{report_name.lower().replace(' ', '_')}", 
+                                 thread_id=thread_id, user_id=user_id)
+    
+    # Get connection
+    connection = get_user_pooled_oracle(user_id)
+    
+    # Get report details from catalog
+    default_query = _get_default_query_for_report(report_name)
+    available_fields = _get_available_fields_for_report(report_name)
+    view_name = reports_catalog.get_view_name_by_report_name(report_name)
+    
+    if not default_query:
+        logger.error(f"No default query found for report: {report_name}")
+        return f"Error: No default query found for report: {report_name}"
+    
+    # Execute the query with filters
+    try:
+        result = query_executor(
+            filters=filters,
+            connection=connection,
+            logger=logger,
+            schema=schema,
+            query=default_query,
+            allowed_fields=available_fields,
+            override_view_name=view_name
+        )
+        
+        if isinstance(result, list):
+            logger.info(f"Report {report_name} returned {len(result)} rows")
+            return _format_result_as_markdown_table(result, report_name)
+        return result
+        
+    except Exception as e:
+        logger.error(f"Report {report_name} query failed: {e}")
+        return f"Error executing {report_name}: {e}"
+
+
+def _format_result_as_markdown_table(result: list, report_name: str) -> str:
+    """
+    Format query results as a markdown table.
+    
+    Args:
+        result: List of dictionaries containing query results
+        report_name: Name of the report for context
+        
+    Returns:
+        Formatted markdown table string
+    """
+    if not result:
+        return f"## {report_name}\n\nNo data found."
+    
+    if not isinstance(result, list) or not result:
+        return f"## {report_name}\n\nNo data available."
+    
+    # Get column names from the first row
+    columns = list(result[0].keys())
+    
+    # Create markdown table header
+    markdown = f"## {report_name}\n\n"
+    markdown += "| " + " | ".join(columns) + " |\n"
+    markdown += "| " + " | ".join(["---"] * len(columns)) + " |\n"
+    
+    # Add data rows
+    for row in result:
+        # Format each cell value, handling None values and long text
+        formatted_row = []
+        for col in columns:
+            value = row.get(col)
+            if value is None:
+                formatted_value = ""
+            elif isinstance(value, (int, float)):
+                # Format numbers appropriately
+                if isinstance(value, float):
+                    formatted_value = f"{value:.2f}" if value != int(value) else str(int(value))
+                else:
+                    formatted_value = str(value)
+            else:
+                # For strings, truncate if too long and escape pipe characters
+                str_value = str(value)
+                if len(str_value) > 50:
+                    str_value = str_value[:47] + "..."
+                formatted_value = str_value.replace("|", "\\|")
+            
+            formatted_row.append(formatted_value)
+        
+        markdown += "| " + " | ".join(formatted_row) + " |\n"
+    
+    # Add summary
+    markdown += f"\n*Total rows: {len(result)}*\n"
+    
+    return markdown

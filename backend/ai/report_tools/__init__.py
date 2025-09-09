@@ -28,6 +28,33 @@ from .employee_dashboard import (
     get_employee_task_tracker_report
 )
 
+from .firm_outstanding import (
+    get_firm_level_accounts_receivable_report,
+    get_accounts_receivable_aging_report,
+    get_outstanding_amount_by_clients_report,
+    get_outstanding_amount_by_practice_area_report,
+    get_accounts_receivable_aging_details_report
+)
+
+from .firm_performance import (
+    get_firm_performance_key_kpis_report,
+    get_firm_performance_as_of_date_report,
+    get_firm_performance_last_week_to_date_report,
+    get_firm_performance_month_to_date_report,
+    get_firm_performance_ytd_productive_hours_by_user_report,
+    get_firm_performance_by_activity_type_report,
+    get_firm_performance_average_hours_spend_on_each_matter_report
+)
+
+from .partner_dashboard import (
+    get_partner_dashboard_kpi_tiles_report,
+    get_opened_pending_closed_matters_report,
+    get_avg_rate_by_practice_area_partner_report,
+    get_revenue_by_top_clients_report,
+    get_employee_hours_matters_originated_by_partner_report,
+    get_partner_accounts_receivable_aging_report
+)
+
 from .dashboard_reports_catalog import DashboardReportsCatalog
 
 __all__ = [
@@ -54,5 +81,28 @@ __all__ = [
     'get_monthly_revenue_performance_report',
     'get_employee_task_tracker_report',
     
+    # Individual report tools - Firm Outstanding
+    'get_firm_level_accounts_receivable_report',
+    'get_accounts_receivable_aging_report',
+    'get_outstanding_amount_by_clients_report',
+    'get_outstanding_amount_by_practice_area_report',
+    'get_accounts_receivable_aging_details_report',
+    
+    # Individual report tools - Firm Performance
+    'get_firm_performance_key_kpis_report',
+    'get_firm_performance_as_of_date_report',
+    'get_firm_performance_last_week_to_date_report',
+    'get_firm_performance_month_to_date_report',
+    'get_firm_performance_ytd_productive_hours_by_user_report',
+    'get_firm_performance_by_activity_type_report',
+    'get_firm_performance_average_hours_spend_on_each_matter_report',
+    
+    # Individual report tools - Partner Dashboard
+    'get_partner_dashboard_kpi_tiles_report',
+    'get_opened_pending_closed_matters_report',
+    'get_avg_rate_by_practice_area_partner_report',
+    'get_revenue_by_top_clients_report',
+    'get_employee_hours_matters_originated_by_partner_report',
+    'get_partner_accounts_receivable_aging_report',
 
 ]

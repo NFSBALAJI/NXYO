@@ -8,70 +8,70 @@
           "view_name": "EZX_LAW_FIRM_OVERVIEW",
           "query": "SELECT DISTINCT SUM(EZX_LAW_FIRM_OVERVIEW.WIP), SUM(EZX_LAW_FIRM_OVERVIEW.BILLED_AMOUNT), SUM(EZX_LAW_FIRM_OVERVIEW.COLLECTION_TIME_AMOUNT), SUM(EZX_LAW_FIRM_OVERVIEW.COLLECTION_EXPENSE_AMOUNT), EZX_LAW_FIRM_OVERVIEW.TOTAL_MATTERS AS C5, SUM(EZX_LAW_FIRM_OVERVIEW.CREDITS_ISSUED), EZX_LAW_FIRM_OVERVIEW.DUE_AMOUNT AS C7 FROM EZX_LAW_FIRM_OVERVIEW GROUP BY EZX_LAW_FIRM_OVERVIEW.TOTAL_MATTERS, EZX_LAW_FIRM_OVERVIEW.DUE_AMOUNT",
           "fields": "YEAR, MONTH, TOTAL_MATTERS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, WIP, BILLED_AMOUNT, COLLECTED_AMOUNT, CREDITS_ISSUED",
-          "report_descriptions": "This view shows an annual summary of your firm’s matters and financial activity. It highlights how much was billed, collected, and remains in progress, along with credits issued. It helps track billing efficiency and overall revenue trends over time."
+          "report_descriptions": "It gives a high-level summary of KPIs including Open Matters, WIP, Billing, Collections, Credits, and Accounts Receivable."
         },
         {
           "name": "Billed vs Collection by User",
           "view_name": "EZX_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME AS C1, SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.CREDITS_ISSUED) FROM EZX_ATTORNEY_REVENUE_V GROUP BY EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME",
           "fields": "DATES, YEAR, MONTH, TYPE, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ATTORNEY_NAME, CUSTOMER_NAME, matter_id, MATTER_NUMBER, matter_Status, PRACTICE_AREA, ENTRY_CATEGORY, INVOICE_NUMBER, INVOICE_DATE, TRANSACTION_DATE, QUANTITY, TOTAL, BILLED_TIME_HRS, BILLED_EXPENSE_HRS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, CREDITS_ISSUED",
-          "report_descriptions": "This view provides a detailed breakdown of matters, invoices, and related financial activity. It includes information on attorneys, clients, practice areas, and matter status, along with billing and collection details for time and expenses. By tracking hours, amounts, credits, and key dates, it helps monitor performance across attorneys, clients, and practice areas while giving visibility into revenue, collections, and outstanding activity."
+          "report_descriptions": "Billed vs. Collection by User provides an overview of the total amount billed and the amount collected for each timekeeper or attorney. It helps assess individual performance in terms of revenue generation and collection efficiency. This metric is key to identifying gaps between billing and actual cash inflow."
         },
         {
           "name": "YOY Billed & Collection",
           "view_name": "EZX_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT EZX_ATTORNEY_REVENUE_V.MONTH AS C1, to_date('01'||substr(MONTH,4)||'2016','DD-Month-YYYY') AS C2, EZX_ATTORNEY_REVENUE_V.YEAR AS C3, SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) FROM EZX_ATTORNEY_REVENUE_V GROUP BY EZX_ATTORNEY_REVENUE_V.YEAR, EZX_ATTORNEY_REVENUE_V.MONTH, to_date('01'||substr(MONTH,4)||'2016','DD-Month-YYYY')",
           "fields": "",
-          "report_descriptions": ""
+          "report_descriptions": "Enables year-over-year comparison of billing and collections to uncover trends and evaluate financial growth."
         },
         {
           "name": "Attorney Utilization Rate",
           "view_name": "PLG_ATTORNEY_UTILIZATION",
           "query": "SELECT DISTINCT PLG_ATTORNEY_UTILIZATION.ATTORNEY_NAME AS C1, SUM(PLG_ATTORNEY_UTILIZATION.BILLABLE_HOURS), SUM(PLG_ATTORNEY_UTILIZATION.BILLABLE_HRS), SUM(PLG_ATTORNEY_UTILIZATION.BILLABLE_HRS), SUM(PLG_ATTORNEY_UTILIZATION.NONBILLABLE_HOURS), SUM(PLG_ATTORNEY_UTILIZATION.NON_BILLABLE_HRS), SUM(PLG_ATTORNEY_UTILIZATION.NON_BILLABLE_HRS), SUM(PLG_ATTORNEY_UTILIZATION.BILLABLE_HRS) + SUM(PLG_ATTORNEY_UTILIZATION.NON_BILLABLE_HRS) FROM PLG_ATTORNEY_UTILIZATION GROUP BY PLG_ATTORNEY_UTILIZATION.ATTORNEY_NAME",
           "fields": "CUST_DATE, YEAR, MNT, QUARTER, PERIOD, WEEK, ISO_WEEK, DAY_NAME, WORKING_HOURS, nonbillable_hours, billable_hours, ATTORNEY_ID, ATTORNEY_NAME, WEEK_COUNT, WEEKLY_HOURS, ACTIVITY_COUNT, BILLABLE_HRS, NON_BILLABLE_HRS, BILLABLE_PER, NON_BILLABLE_PER, SOURCE",
-          "report_descriptions": "This view tracks attorney time across different periods (year, month, quarter, week, and day). It provides insights into total working hours, billable vs. non-billable hours, and utilization percentages. By combining time metrics with attorney details it helps evaluate productivity, workload distribution, and billing efficiency."
+          "report_descriptions": "Attorney Utilization refers to the percentage of an attorney’s available working hours that are spent on billable client work. It helps track attorney productivity by comparing billable hours logged against target hours. A higher utilization rate typically indicates better productivity and profitability."
         },
         {
           "name": "Monthly Revenue Performance by Practice Area",
           "view_name": "EZX_LAW_MONTHLY_REVENUE",
           "query": "SELECT DISTINCT trunc(dates,'Month') AS C1, EZX_LAW_MONTHLY_REVENUE.MONTH AS C2, to_char(DATES,'Mon,YY') AS C3, EZX_LAW_MONTHLY_REVENUE.PRACTICE_AREA AS C4, SUM(EZX_LAW_MONTHLY_REVENUE.BILLED_AMOUNT) FROM EZX_LAW_MONTHLY_REVENUE GROUP BY EZX_LAW_MONTHLY_REVENUE.MONTH, to_char(DATES,'Mon,YY'), EZX_LAW_MONTHLY_REVENUE.PRACTICE_AREA, trunc(dates,'Month')",
           "fields": "dates, Year, Month, TYPE, matter_Status, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, attorney_name, customer_name, matter_id, billing_method, matter_number, invoice_number, total, billed_amount, collection_amount, credits_used, billed_originator, ROUND_QTY_HRS",
-          "report_descriptions": "This monthly report compares matters by billing and collection activity. It shows billed amounts, collections, credits used, and hours, along with insights by matter status, billing method, practice area, and attorney (responsible and originating). The report helps evaluate financial performance, attorney contributions, and client-level billing trends over time."
+          "report_descriptions": "Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time."
         },
         {
           "name": "WIP Matters",
           "view_name": "EZX_MATTERS_WIP",
           "query": "SELECT DISTINCT EZX_MATTERS_WIP.MATTER_NUMBER AS C1, EZX_MATTERS_WIP.CUSTOMER_NAME AS C2, matter_number||'  -  '||matter_description AS C3, EZX_MATTERS_WIP.MATTER_ID AS C4, SUM(EZX_MATTERS_WIP.ROUND_QTY_HRS), SUM(EZX_MATTERS_WIP.TOTAL), SUM(EZX_MATTERS_WIP.ROUND_QTY_HRS), SUM(CASE WHEN EZX_MATTERS_WIP.ENTRY_CATEGORY = 'TimeEntry' THEN EZX_MATTERS_WIP.ROUND_QTY_HRS ELSE 0 END), EZX_MATTERS_WIP.RESPONSIBLE_ATTORNEY AS C8, EZX_MATTERS_WIP.ORIGINATING_ATTORNEY AS C9 FROM EZX_MATTERS_WIP GROUP BY EZX_MATTERS_WIP.ORIGINATING_ATTORNEY, matter_number||'  -  '||matter_description, EZX_MATTERS_WIP.MATTER_ID, EZX_MATTERS_WIP.CUSTOMER_NAME, EZX_MATTERS_WIP.MATTER_NUMBER, EZX_MATTERS_WIP.RESPONSIBLE_ATTORNEY",
           "fields": "activity_year, activity_month, matter_id, matter_number, matter_Description, matter_status, matter_open_Date, matter_close_date, activity_Date, description, customer_name, round_qty_hrs, rate, flat_Rate, TYPE, TOTAL, state, attorney_id, attorney_name, entry_category, entry_Type, practice_Area, responsible_Attorney, originating_attorney",
-          "report_descriptions": "This view captures detailed Work-in-Progress (WIP) information at the matter and activity level. It includes matter details (status, dates, description, client, practice area), activity details (date, type, category, hours, rates, and totals), and attorney assignments (responsible, originating, and working attorneys). By combining time entries, billing rates, and matter lifecycle data, it provides visibility into unbilled and draft work, attorney contributions, and client-specific WIP exposure."
+          "report_descriptions": "WIP Matters report provides detailed insights into Work-in-Progress (WIP) amounts for each matter. It highlights matters where billable work has been recorded but not yet invoiced. This helps identify areas with high unbilled time or expenses, enabling teams to prioritize billing actions. Monitoring WIP is crucial for improving cash flow and converting effort into revenue promptly."
         },
         {
           "name": "Average Case Value by Practice Area",
           "view_name": "LAW_AVERAGE_CASE_VALUE_V",
           "query": "SELECT DISTINCT LAW_AVERAGE_CASE_VALUE_V.PRACTICE_AREA AS C1, SUM(LAW_AVERAGE_CASE_VALUE_V.CASE_CNT), SUM(LAW_AVERAGE_CASE_VALUE_V.COLLECTION_TIME_AMOUNT), AVG(LAW_AVERAGE_CASE_VALUE_V.COLLECTION_TIME_AMOUNT), AVG(LAW_AVERAGE_CASE_VALUE_V.CASE_OPEN_MNT) FROM LAW_AVERAGE_CASE_VALUE_V GROUP BY LAW_AVERAGE_CASE_VALUE_V.PRACTICE_AREA",
           "fields": "matter_id, matter_number, originating_attorney, matter_open_DATE, matter_close_date, practice_area, collection_time_amount, case_open_mnt, case_cnt",
-          "report_descriptions": "This view provides matter-level details used to calculate the average case value. It includes key attributes such as matter number, originating attorney, open/close dates, and practice area, along with collection amounts and case counts by month. The information helps measure financial performance across matters, originating attorneys, and practice areas by analyzing average case values over time."
+          "report_descriptions": "Average Case Value by Practice Area shows the average amount collected per closed matter within each practice area. It helps assess the financial performance of different practice areas and identify which types of cases generate higher revenue. This metric is useful for strategic planning and resource allocation."
         },
         {
           "name": "Billed & Collection by Matters",
           "view_name": "EZX_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME AS C1, EZX_ATTORNEY_REVENUE_V.RESPONSIBLE_ATTORNEY AS C2, EZX_ATTORNEY_REVENUE_V.ORIGINATING_ATTORNEY AS C3, EZX_ATTORNEY_REVENUE_V.CUSTOMER_NAME AS C4, EZX_ATTORNEY_REVENUE_V.MATTER_NUMBER AS C5, EZX_ATTORNEY_REVENUE_V.MATTER_ID AS C6, SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.CREDITS_ISSUED), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT) FROM EZX_ATTORNEY_REVENUE_V GROUP BY EZX_ATTORNEY_REVENUE_V.CUSTOMER_NAME, EZX_ATTORNEY_REVENUE_V.MATTER_NUMBER, EZX_ATTORNEY_REVENUE_V.ORIGINATING_ATTORNEY, EZX_ATTORNEY_REVENUE_V.RESPONSIBLE_ATTORNEY, EZX_ATTORNEY_REVENUE_V.MATTER_ID, EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME",
           "fields": "",
-          "report_descriptions": ""
+          "report_descriptions": "Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively."
         },
         {
           "name": "Rolling Average Total Monthly Expenses",
           "view_name": "EZX_LAW_ROLLING_MONTH_AVG",
           "query": "SELECT DISTINCT EZX_LAW_ROLLING_MONTH_AVG.MONTH AS C1, SUM(EZX_LAW_ROLLING_MONTH_AVG.TOTAL_BILLED_EXPENSE_AMOUNT), EZX_LAW_ROLLING_MONTH_AVG.ROLLING_AVG_EXPENSE_AMOUNT AS C3 FROM EZX_LAW_ROLLING_MONTH_AVG GROUP BY EZX_LAW_ROLLING_MONTH_AVG.ROLLING_AVG_EXPENSE_AMOUNT, EZX_LAW_ROLLING_MONTH_AVG.MONTH",
           "fields": "month, year, total_billed_expense_amount, rolling_avg_expense_amount",
-          "report_descriptions": "This view tracks monthly expense billing trends. It shows the total billed expense amount each month along with a rolling average, helping identify spending patterns and monitor fluctuations in billed expenses over time."
+          "report_descriptions": "Rolling Average by Total Monthly Expenses displays each month's total expenses alongside a rolling average to smooth out fluctuations and reveal spending trends over time. This helps in monitoring expenses and making informed financial decisions based on consistent patterns."
         },
         {
           "name": "Employee Headcount Report",
           "view_name": "LAW_EMPLOYEE_HEADCOUNT_V",
           "query": "SELECT DISTINCT LAW_EMPLOYEE_HEADCOUNT_V.MONTH AS C1, SUM(LAW_EMPLOYEE_HEADCOUNT_V.ATTORNEY_HEADCOUNT), SUM(LAW_EMPLOYEE_HEADCOUNT_V.PARALEGAL_HEADCOUNT), SUM(LAW_EMPLOYEE_HEADCOUNT_V.OPERATION_HEADCOUNT), SUM(LAW_EMPLOYEE_HEADCOUNT_V.TOTAL_HEADCOUNT) FROM LAW_EMPLOYEE_HEADCOUNT_V GROUP BY LAW_EMPLOYEE_HEADCOUNT_V.MONTH",
           "fields": "year, Month, Attorney_name, Attorney_id, ENABLED, attorney_headcount, paralegal_headcount, operation_headcount, total_headcount, JOB_TITLE",
-          "report_descriptions": "This View provides monthly headcount and role-based staffing details for attorneys and support staff. It includes attorney information (name, ID, job title, enabled status) along with headcount distribution across attorneys, paralegals, and operations, as well as overall totals. The data helps track workforce composition, resource availability, and staffing trends over time."
+          "report_descriptions": "Employee Head Count shows the number of employees active each month, categorized by role such as attorneys, paralegals, and operational staff. This report helps track workforce composition and monitor staffing trends over time for resource planning and management."
         }
       ]
     },
@@ -83,28 +83,28 @@
           "view_name": "LAW_CLIENT_DETAILS_V",
           "query": "SELECT DISTINCT SUM(LAW_CLIENT_DETAILS_V.OPEN_MATTER), SUM(LAW_CLIENT_DETAILS_V.CLOSED_MATTER), SUM(LAW_CLIENT_DETAILS_V.BILLED_AMOUNT), SUM(LAW_CLIENT_DETAILS_V.WIP_AMOUNT), SUM(LAW_CLIENT_DETAILS_V.COLLECTION_AMOUNT), SUM(LAW_CLIENT_DETAILS_V.CREDITS_ISSUED), SUM(LAW_CLIENT_DETAILS_V.DUE_AMOUNT), CASE WHEN SUM(LAW_CLIENT_DETAILS_V.BILLED_AMOUNT + LAW_CLIENT_DETAILS_V.WIP_AMOUNT) != 0 THEN SUM(LAW_CLIENT_DETAILS_V.BILLED_AMOUNT) / SUM(LAW_CLIENT_DETAILS_V.BILLED_AMOUNT + LAW_CLIENT_DETAILS_V.WIP_AMOUNT) * 100 ELSE 0 END FROM LAW_CLIENT_DETAILS_V",
           "fields": "YEAR CLIENT_NAME OPEN_MATTER CLOSED_MATTER BILLED_TIME_AMOUNT BILLED_EXPENSE_AMOUNT BILLED_AMOUNT COLLECTION_TIME_AMOUNT COLLECTION_EXPENSE_AMOUNT COLLECTION_AMOUNT CREDITS_ISSUED WIP_AMOUNT DUE_AMOUNT",
-          "report_descriptions": "This view summarizes matter and financial metrics for each client, including open and closed matters, billed amounts, collection amounts, credits issued, work-in-progress amounts, and outstanding balances."
+          "report_descriptions": "The Client Overview tile report shows the overall number of open and closed matters, along with total billed amount, WIP amount, collected amount, credit amount, accounts receivable, and realization rate across all clients."
         },
         {
           "name": "Billed & Collection by Matters",
           "view_name": "EZX_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME AS C1, EZX_ATTORNEY_REVENUE_V.RESPONSIBLE_ATTORNEY AS C2, EZX_ATTORNEY_REVENUE_V.ORIGINATING_ATTORNEY AS C3, EZX_ATTORNEY_REVENUE_V.CUSTOMER_NAME AS C4, EZX_ATTORNEY_REVENUE_V.MATTER_NUMBER AS C5, EZX_ATTORNEY_REVENUE_V.MATTER_ID AS C6, SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_TIME_HRS), SUM(EZX_ATTORNEY_REVENUE_V.BILLED_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT), SUM(EZX_ATTORNEY_REVENUE_V.CREDITS_ISSUED), SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_EXPENSE_AMOUNT) + SUM(EZX_ATTORNEY_REVENUE_V.COLLECTION_TIME_AMOUNT) FROM EZX_ATTORNEY_REVENUE_V GROUP BY EZX_ATTORNEY_REVENUE_V.CUSTOMER_NAME, EZX_ATTORNEY_REVENUE_V.MATTER_NUMBER, EZX_ATTORNEY_REVENUE_V.ORIGINATING_ATTORNEY, EZX_ATTORNEY_REVENUE_V.RESPONSIBLE_ATTORNEY, EZX_ATTORNEY_REVENUE_V.MATTER_ID, EZX_ATTORNEY_REVENUE_V.ATTORNEY_NAME",
           "fields": "DATES YEAR MONTH TYPE RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY ATTORNEY_NAME CUSTOMER_NAME MATTER_ID MATTER_NUMBER MATTER_STATUS PRACTICE_AREA ENTRY_CATEGORY INVOICE_NUMBER INVOICE_DATE TRANSACTION_DATE QUANTITY TOTAL BILLED_TIME_HRS BILLED_EXPENSE_HRS BILLED_TIME_AMOUNT BILLED_EXPENSE_AMOUNT COLLECTION_TIME_AMOUNT COLLECTION_EXPENSE_AMOUNT CREDITS_ISSUED",
-          "report_descriptions": "This view provides a detailed breakdown of matters, invoices, and related financial activity. It includes information on attorneys, clients, practice areas, and matter status, along with billing and collection details for time and expenses. By tracking hours, amounts, credits, and key dates, it helps monitor performance across attorneys, clients, and practice areas while giving visibility into revenue, collections, and outstanding activity."
+          "report_descriptions": "Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively."
         },
         {
           "name": "Accounts Receivable Aging",
           "view_name": "EZX_LAW_AR_AGING",
           "query": "SELECT DISTINCT EZX_LAW_AR_AGING.CUSTOMER_NAME AS C1, SUM(EZX_LAW_AR_AGING.DAYSCURRENT), SUM(EZX_LAW_AR_AGING.DAYS1_30), SUM(EZX_LAW_AR_AGING.DAYS31_60), SUM(EZX_LAW_AR_AGING.DAYS61_90), SUM(EZX_LAW_AR_AGING.DAYS91PLUS), SUM(EZX_LAW_AR_AGING.DAYSCURRENT) + SUM(EZX_LAW_AR_AGING.DAYS1_30) + SUM(EZX_LAW_AR_AGING.DAYS31_60) + SUM(EZX_LAW_AR_AGING.DAYS61_90) + SUM(EZX_LAW_AR_AGING.DAYS91PLUS) FROM EZX_LAW_AR_AGING GROUP BY EZX_LAW_AR_AGING.CUSTOMER_NAME",
           "fields": "MATTER_ID CUSTOMER_NAME PRACTICE_AREA MATTER_NAME ORIGINATING_ATTORNEY RESPONSIBLE_ATTORNEY INVOICE_NUMBER INVOICE_TOTAL INVOICE_MATTER_TOTAL TAX_AMOUNT DUE_DATE INVOICE_PAID INVOICE_MATTER_PAID CREDITS_ISSUED DUE_AMOUNT DUE_DAYS TOTAL_DUE DAYSCURRENT DAYS1_30 DAYS31_60 DAYS61_90 DAYS91PLUS BUCKET",
-          "report_descriptions": "This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: Current, 1–30 days, 31–60 days, 61–90 days, and 91+ days, along with the total outstanding balance. In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the matter, client, and practice area levels."
+          "report_descriptions": "Provides the view of the total outstanding receivables categorized by aging periods for each clients. The aging is calculated based on the number of days since the due date."
         },
         {
           "name": "Hours Worked By Employee",
           "view_name": "HOURS_WORKED_BY_EMPLOYEE_V",
           "query": "SELECT DISTINCT HOURS_WORKED_BY_EMPLOYEE_V.ATTORNEY_NAME AS C1, SUM(HOURS_WORKED_BY_EMPLOYEE_V.BILLABLE_HOURS), SUM(HOURS_WORKED_BY_EMPLOYEE_V.NON_BILLABLE_HOURS) FROM HOURS_WORKED_BY_EMPLOYEE_V GROUP BY HOURS_WORKED_BY_EMPLOYEE_V.ATTORNEY_NAME",
           "fields": "ACTIVITY_DATE YEAR MONTH CUSTOMER_NAME MATTER_NUMBER PRACTICE_AREA ATTORNEY_NAME BILLABLE_HOURS NON_BILLABLE_HOURS",
-          "report_descriptions": "This view tracks the activity details of each employee and calculates billable and non-billable hours, along with the client name, matter number, and practice area."
+          "report_descriptions": "This report shows the hours worked by each employee, including both billable and non-billable hours."
         }
       ]
     },
@@ -116,35 +116,35 @@
           "view_name": "LAW_EMPLOYEE_DASHBOARD_V",
           "query": "SELECT DISTINCT SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_FLAT_CONTIN_HRS), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_FLAT_CONTIN_HRS), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_NON_BILLABLE_HOURS), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLED_TIME_HRS), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_NON_BILLABLE_HOURS), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_BILLABLE_HOURS), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLABLE_HOURS), CASE WHEN (SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BIILED_TIME) + SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLED_EXPENSE)) != 0 THEN ((SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_COLL_TIME) + SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_COLL_EXPENSE)) / (SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BIILED_TIME) + SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLED_EXPENSE))) * 100 ELSE 0 END, CASE WHEN SUM(LAW_EMPLOYEE_DASHBOARD_V.PRODUCTION_MTD_TARGET) != 0 THEN (SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_BILLABLE_HOURS) / SUM(LAW_EMPLOYEE_DASHBOARD_V.PRODUCTION_MTD_TARGET)) * 100 ELSE 0 END, CASE WHEN SUM(LAW_EMPLOYEE_DASHBOARD_V.PRODUCTION_YTD_TARGET) != 0 THEN (SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLABLE_HOURS) / SUM(LAW_EMPLOYEE_DASHBOARD_V.PRODUCTION_YTD_TARGET)) * 100 ELSE 0 END, SUM(LAW_EMPLOYEE_DASHBOARD_V.WIP), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_COLL_TIME + LAW_EMPLOYEE_DASHBOARD_V.YTD_COLL_EXPENSE), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_COLL_TIME + LAW_EMPLOYEE_DASHBOARD_V.MTD_COLL_EXPENSE), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_FIRM_CONT), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_FIRM_CONT), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_FIRM_COLL_CONT), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_FIRM_COLL_CONT), SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_BIILED_TIME) + SUM(LAW_EMPLOYEE_DASHBOARD_V.MTD_BILLED_EXPENSE), SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BIILED_TIME) + SUM(LAW_EMPLOYEE_DASHBOARD_V.YTD_BILLED_EXPENSE) FROM Almazanlaw.LAW_EMPLOYEE_DASHBOARD_V",
           "fields": "YEAR, MONTH, ATTORNEY_NAME, MTD_BILLABLE_HOURS, YTD_BILLABLE_HOURS, MTD_BILLABLE_AMOUNT, YTD_BILLABLE_AMOUNT, MTD_FLAT_CONTIN_HRS, YTD_FLAT_CONTIN_HRS, MTD_NON_BILLABLE_HOURS, YTD_NON_BILLABLE_HOURS, MTD_COLL_TIME, YTD_COLL_TIME, MTD_COLL_EXPENSE, YTD_COLL_EXPENSE, MTD_BILLED_TIME_HRS, YTD_BILLED_TIME_HRS, MTD_BIILED_TIME, YTD_BIILED_TIME, MTD_BILLED_EXPENSE, YTD_BILLED_EXPENSE, WIP, MTD_OPEN_MATTERS, YTD_OPEN_MATTERS, MTD_CLOSE_MATTERS, YTD_CLOSE_MATTERS, PRODUCTION_MTD_TARGET, PRODUCTION_YTD_TARGET, MTD_ATTORNEY_COLLECTION, MTD_FIRM_COLLECTION, MTD_FIRM_COLL_CONT, YTD_ATTORNEY_COLLECTION, YTD_FIRM_COLLECTION, YTD_FIRM_COLL_CONT, MTD_ATTORNEY_BILLABLE_HOURS, MTD_FIRM_BILLABLE_HOURS, MTD_FIRM_CONT, YTD_ATTORNEY_BILLABLE_HOURS, YTD_FIRM_BILLABLE_HOURS, YTD_FIRM_CONT",
-          "report_descriptions": "This view gives the YTD and MTD values for KPIS such as Billable hours, Flat / Contingency Hrs, Non Billable Hrs, Total Utilization, Realization, Collection, WIP, Billable Hrs Firm Contribution, Collection Firm Contribution, Billed Amount, Matters Opened,Matters Closed, Production Target (Billable Hours Target), Billable Amount allowing to filter by month."
+          "report_descriptions": "This Report Shows the YTD and MTD values for KPIS such as Billable hours, Flat / Contingency Hrs, Non Billable Hrs, Total Utilization, Realization, Collection, WIP, Billable Hrs Firm Contribution, Collection Firm Contribution, Billed Amount, Matters Opened,Matters Closed, Production Target (Billable Hours Target), Billable Amount allowing to filter by month."
         },
         {
           "name": "Average Rate by Practice Area",
           "view_name": "LAW_AVG_RATE_BY_PRACTICE_AREA_V",
-          "query": "SELECT DISTINCT LAW_AVG_RATE_BY_PRACTICE_AREA_V.PRACTICE_AREA AS C1, CASE WHEN SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_HRS) != 0 THEN SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_AMOUNT) / SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_HRS) ELSE 0 END FROM LAW_AVG_RATE_BY_PRACTICE_AREA_V WHERE ( LAW_AVG_RATE_BY_PRACTICE_AREA_V.INVOICE_DATE BETWEEN TO_DATE('2025-01-01 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TO_DATE('2025-09-01 23:59:59', 'YYYY-MM-DD HH24:MI:SS') ) GROUP BY LAW_AVG_RATE_BY_PRACTICE_AREA_V.PRACTICE_AREA",
+          "query": "SELECT DISTINCT LAW_AVG_RATE_BY_PRACTICE_AREA_V.PRACTICE_AREA AS C1, CASE WHEN SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_HRS) != 0 THEN SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_AMOUNT) / SUM(LAW_AVG_RATE_BY_PRACTICE_AREA_V.BILLED_TIME_HRS) ELSE 0 END FROM LAW_AVG_RATE_BY_PRACTICE_AREA_V GROUP BY LAW_AVG_RATE_BY_PRACTICE_AREA_V.PRACTICE_AREA",
           "fields": "INVOICE_DATE, YEAR, MONTH, MATTER_NUMBER, MATTER_STATUS, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ENTRY_CATEGORY, CUSTOMER_NAME, ATTORNEY_NAME, INVOICE_NUMBER, PRACTICE_AREA, BILLED_TIME_HRS, BILLED_TIME_AMOUNT",
-          "report_descriptions": "This view gives the Average Rate for each Practice Area and contains Billed Time amount, Billed Time Hours where Average Rate is calculated as (Billed Time Amount/Billed Time Hours)"
+          "report_descriptions": "This report shows the average activity rate billed by each practice area."
         },
         {
           "name": "Top 5 Billed Clients",
           "view_name": "EZX_LAW_MONTHLY_REVENUE",
           "query": "SELECT DISTINCT SUM(EZX_LAW_MONTHLY_REVENUE.BILLED_AMOUNT), EZX_LAW_MONTHLY_REVENUE.CUSTOMER_NAME AS C2, COUNT(DISTINCT(EZX_LAW_MONTHLY_REVENUE.MATTER_NUMBER)), SUM(EZX_LAW_MONTHLY_REVENUE.ROUND_QTY_HRS), SUM(EZX_LAW_MONTHLY_REVENUE.BILLED_AMOUNT), SUM(EZX_LAW_MONTHLY_REVENUE.COLLECTION_AMOUNT), SUM(EZX_LAW_MONTHLY_REVENUE.COLLECTION_AMOUNT) FROM EZX_LAW_MONTHLY_REVENUE GROUP BY EZX_LAW_MONTHLY_REVENUE.CUSTOMER_NAME",
           "fields": "DATES, YEAR, MONTH, TYPE, MATTER_STATUS, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ATTORNEY_NAME, CUSTOMER_NAME, MATTER_ID, BILLING_METHOD, MATTER_NUMBER, INVOICE_NUMBER, TOTAL, BILLED_AMOUNT, COLLECTION_AMOUNT, CREDITS_USED, BILLED_ORIGINATOR, ROUND_QTY_HRS",
-          "report_descriptions": "This view compares matters by billing and collection activity. It shows billed amounts, collections, credits used, and hours, along with insights by matter status, billing method, practice area, and attorney (responsible and originating)."
+          "report_descriptions": "This report shows the top 5 clients in the firm based on their billed time amount"
         },
         {
           "name": "Monthly Revenue Performance",
           "view_name": "EZX_LAW_MONTHLY_REVENUE",
           "query": "SELECT DISTINCT trunc(dates,'Month') AS C1, EZX_LAW_MONTHLY_REVENUE.MONTH AS C2, to_char(DATES,'Mon,YY') AS C3, SUM(EZX_LAW_MONTHLY_REVENUE.BILLED_AMOUNT), SUM(EZX_LAW_MONTHLY_REVENUE.COLLECTION_AMOUNT), SUM(EZX_LAW_MONTHLY_REVENUE.COLLECTION_AMOUNT) FROM EZX_LAW_MONTHLY_REVENUE GROUP BY EZX_LAW_MONTHLY_REVENUE.MONTH, to_char(DATES,'Mon,YY'), trunc(dates,'Month')",
-          "fields": "Same as Above",
-          "report_descriptions": "Same as above"
+          "fields": "DATES, YEAR, MONTH, TYPE, MATTER_STATUS, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ATTORNEY_NAME, CUSTOMER_NAME, MATTER_ID, BILLING_METHOD, MATTER_NUMBER, INVOICE_NUMBER, TOTAL, BILLED_AMOUNT, COLLECTION_AMOUNT, CREDITS_USED, BILLED_ORIGINATOR, ROUND_QTY_HRS",
+          "report_descriptions": "This report shows the Billed Time Amount , Collection Time Amount and Ralization Rate for each month in a given year."
         },
         {
           "name": "Employee Task Tracker",
           "view_name": "LAW_TASKS_V",
           "query": "SELECT DISTINCT LAW_TASKS_V.TASK_USER AS C1, SUM(LAW_TASKS_V.TASK_PENDING), SUM(LAW_TASKS_V.TASK_OVERDUE), SUM(LAW_TASKS_V.TASK_COMPLETED), SUM(LAW_TASKS_V.TOTAL_TASK) FROM LAW_TASKS_V GROUP BY LAW_TASKS_V.TASK_USER",
           "fields": "TASK_ID, TASK_NAME, TASK_STATUS, TASK_DESCRIPTION, TASK_PRIORITY, TIME_ESTIMATED, TASK_MATTER_ID, MATTER_NUMBER, MATTER_STATUS, BILLING_METHOD, TASK_USER_ID, TASK_USER, JOB_TITLE_NAME, DUE_DATE, COMPLETED_DATE, CREATED_DATE, UPDATED_DATE, YEAR, TASK_COMPLETED, TASK_PENDING, TASK_OVERDUE, STATUS, TOTAL_TASK",
-          "report_descriptions": "This view provides detailed information of tasks for each user. It shows how many how many tasks are pending,  overdue and completed based on the task status."
+          "report_descriptions": "This report shows the pending, overdue, completed tasks for each user"
         }
       ]
     },
@@ -163,7 +163,7 @@
           "view_name": "EZX_LAW_AR_AGING",
           "query": "SELECT DISTINCT EZX_LAW_AR_AGING.CUSTOMER_NAME AS C1, SUM(EZX_LAW_AR_AGING.DAYSCURRENT), SUM(EZX_LAW_AR_AGING.DAYS1_30), SUM(EZX_LAW_AR_AGING.DAYS31_60), SUM(EZX_LAW_AR_AGING.DAYS61_90), SUM(EZX_LAW_AR_AGING.DAYS91PLUS), SUM(EZX_LAW_AR_AGING.DAYSCURRENT) + SUM(EZX_LAW_AR_AGING.DAYS1_30) + SUM(EZX_LAW_AR_AGING.DAYS31_60) + SUM(EZX_LAW_AR_AGING.DAYS61_90) + SUM(EZX_LAW_AR_AGING.DAYS91PLUS) FROM EZX_LAW_AR_AGING GROUP BY EZX_LAW_AR_AGING.CUSTOMER_NAME",
           "fields": "MATTER_ID CUSTOMER_NAME PRACTICE_AREA MATTER_NAME ORIGINATING_ATTORNEY RESPONSIBLE_ATTORNEY INVOICE_NUMBER INVOICE_TOTAL INVOICE_MATTER_TOTAL TAX_AMOUNT DUE_DATE INVOICE_PAID INVOICE_MATTER_PAID CREDITS_ISSUED DUE_AMOUNT DUE_DAYS TOTAL_DUE DAYSCURRENT DAYS1_30 DAYS31_60 DAYS61_90 DAYS91PLUS BUCKET",
-          "report_descriptions": "This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: Current, 1–30 days, 31–60 days, 61–90 days, and 91+ days, along with the total outstanding balance. In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the matter, client, and practice area levels."
+          "report_descriptions": "Provides the view of the total outstanding receivables categorized by aging periods for each clients. The aging is calculated based on the number of days since the due date."
         },
         {
           "name": "Outstanding Amount by Clients",
@@ -196,49 +196,49 @@
           "view_name": "LAW_PROFIT_DETAILS_V",
           "query": "SELECT DISTINCT SUM(LAW_PROFIT_DETAILS_V.TIME_HOURS), SUM(LAW_PROFIT_DETAILS_V.EMPLOYEE_COST), SUM(LAW_PROFIT_DETAILS_V.GROSS_PROFIT), SUM(LAW_PROFIT_DETAILS_V.GROSS_PROFIT), SUM(LAW_PROFIT_DETAILS_V.MATTER_COUNT) FROM LAW_PROFIT_DETAILS_V",
           "fields": "ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, ACTIVITY_CATEGORY, BILLABLE_AMOUNT, TIME_HOURS, EMPLOYEE_RATE, EMPLOYEE_COST, GROSS_PROFIT, MATTER_COUNT",
-          "report_descriptions": "This View show the Billable hours, Employee billable Rate, Gross Profit and Price of menu item by calculating Gross Profit / Matter Count for Key KPIs."
+          "report_descriptions": "This Report give the high level infomation about the Billable hours , Empolyee Cost , Gorss Profit and Price of menu itme for overall firm in Firm Performance dashboard"
         },
         {
           "name": "As of Date",
           "view_name": "FIRM_PERFORMANCE_V",
           "query": "SELECT DISTINCT SUM(FIRM_PERFORMANCE_V.BILLED_TARGET), SUM(FIRM_PERFORMANCE_V.BILLED_AMT), SUM(FIRM_PERFORMANCE_V.OPERATING), SUM(FIRM_PERFORMANCE_V.COLLECTION_AMT), SUM(FIRM_PERFORMANCE_V.COLLECTION_TARGET), SUM(FIRM_PERFORMANCE_V.TRUST), SUM(FIRM_PERFORMANCE_V.AR_OUSTANDING) FROM FIRM_PERFORMANCE_V",
           "fields": "TRUST, OPERATING, AR_OUSTANDING, BILLED_AMT, BILLED_TARGET, COLLECTION_AMT, COLLECTION_TARGET",
-          "report_descriptions": "ThIs Provide the High Level Detail for Trust Amount, Operating Balance , AR Outstanding Balance As of Date and Billed Time Amount , Billed Target ,Collection Time Amount , Collection Target for YTD"
+          "report_descriptions": "This tile report shows the Trust, Operating, and AR Outstanding Amount Balances and shows the year-to-date billed and collected amount."
         },
         {
           "name": "Last Week to Date",
           "view_name": "WEEKLY_SMPSHOT_V",
           "query": "SELECT DISTINCT '<center><br>'|| case when attribute='As of Date'  then  Attribute||' : '||End_date else Attribute  || ' : '|| Start_date|| '  to  ' ||end_date  end ||'<br><center><br>' AS C1, WEEKLY_SMPSHOT_V.ID AS C2, WEEKLY_SMPSHOT_V.NAME AS C3, case when NAME like '%Amount%' then to_char(VALUE,'$999,999,999') when NAME in('Trust Deposit','Average Fees','Trust','Operating','AR Outstanding','Work In Progress')   then to_char(VALUE,'$999,999,999')  else to_char(round(VALUE,0))  end AS C4, case when NAME like '%Amount%' then to_char(target,'$999,999,999') when NAME in('Trust Deposit','Trust','Operating','AR Outstanding','Work In Progress','Average Fees')   then to_char(target,'$999,999,999')  else to_char(round(target,0))  end  AS C5, WEEKLY_SMPSHOT_V.VALUE AS C6, WEEKLY_SMPSHOT_V.TARGET AS C7, CASE WHEN WEEKLY_SMPSHOT_V.TARGET = 0 THEN 0 ELSE WEEKLY_SMPSHOT_V.VALUE / WEEKLY_SMPSHOT_V.TARGET * 100 END FROM WEEKLY_SMPSHOT_V WHERE ( WEEKLY_SMPSHOT_V.ATTRIBUTE IN ('Last Week') )",
           "fields": "ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET",
-          "report_descriptions": "This view is show the Last week to date data for below entities 1.Open Matters 2.Closed Matters 3.Work In Progress 4.Billable Activity Hours 5.Non-Billable Activity Hours 6.Total Activity Hours 7.Total Billed Amount 8.Total Collection Amount 9.Realization Rate 10.Billable Utilization Rate"
+          "report_descriptions": "The report shows the various entities for Weekly The entities include\n1.Open Matters: - This is the open matters count from Clio.\n2.Closed Matters: - This is the closed matters count from Clio.\n3.Work in Progress: - This is the WIP amount from Clio.\n4.Billable Activity Hours: - This is the billable hours from Clio.\n5.Non-Billable Activity Hours: - This is the non-billable hours from Clio.\n6.Total Activity Hours: - This is the total activity hours from Clio.\n7.Total Billed amount: - This is the billed amount from Clio.\n8.Total Collection amount: - This is the amount collected from Clio.\n9.Realization rate: - This is the realization rate.\n10.Billable utilization rate: - This is the utilization rate."
         },
         {
           "name": "Month to Date",
           "view_name": "WEEKLY_SMPSHOT_V",
           "query": "SELECT DISTINCT '<center><br>'|| case when attribute='As of Date'  then  Attribute||' : '||End_date else Attribute  || ' : '|| Start_date|| '  to  ' ||end_date  end ||'<br><center><br>' AS C1, WEEKLY_SMPSHOT_V.ID AS C2, WEEKLY_SMPSHOT_V.NAME AS C3, case when NAME like '%Amount%' then to_char(VALUE,'$999,999,999') when NAME in('Trust Deposit','Average Fees','Trust','Operating','AR Outstanding','Work In Progress')   then to_char(VALUE,'$999,999,999')  else to_char(round(VALUE,0))  end AS C4, case when NAME like '%Amount%' then to_char(target,'$999,999,999') when NAME in('Trust Deposit','Trust','Operating','AR Outstanding','Work In Progress','Average Fees')   then to_char(target,'$999,999,999')  else to_char(round(target,0))  end  AS C5, WEEKLY_SMPSHOT_V.VALUE AS C6, WEEKLY_SMPSHOT_V.TARGET AS C7, CASE WHEN WEEKLY_SMPSHOT_V.TARGET = 0 THEN 0 ELSE WEEKLY_SMPSHOT_V.VALUE / WEEKLY_SMPSHOT_V.TARGET * 100 END FROM WEEKLY_SMPSHOT_V WHERE ( WEEKLY_SMPSHOT_V.ATTRIBUTE IN ('Month to Date') )",
           "fields": "ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET",
-          "report_descriptions": "This view is show the Month to date data for below entities 1.Open Matters 2.Closed Matters 3.Work In Progress 4.Billable Activity Hours 5.Non-Billable Activity Hours 6.Total Activity Hours 7.Total Billed Amount 8.Total Collection Amount 9.Realization Rate 10.Billable Utilization Rate"
+          "report_descriptions": "The report shows the various entities for Month to Date The entities include\n1.Open Matters: - This is the open matters count from Clio.\n2.Closed Matters: - This is the closed matters count from Clio.\n3.Work in Progress: - This is the WIP amount from Clio.\n4.Billable Activity Hours: - This is the billable hours from Clio.\n5.Non-Billable Activity Hours: - This is the non-billable hours from Clio.\n6.Total Activity Hours: - This is the total activity hours from Clio.\n7.Total Billed amount: - This is the billed amount from Clio.\n8.Total Collection amount: - This is the amount collected from Clio.\n9.Realization rate: - This is the realization rate.\n10.Billable utilization rate: - This is the utilization rate."
         },
         {
           "name": "YTD Productive Hours by User",
           "view_name": "MATTERS_FACT",
           "query": "SELECT DISTINCT MATTERS_FACT.ATTORNEY_NAME AS C1, SUM(MATTERS_FACT.BILLABLE_HOURS), SUM(MATTERS_FACT.NON_BILLABLE_HRS), SUM(MATTERS_FACT.NON_BILLABLE_HRS) + SUM(MATTERS_FACT.BILLABLE_HOURS) FROM MATTERS_FACT GROUP BY MATTERS_FACT.ATTORNEY_NAME",
           "fields": "ATTORNEY_NAME, ATTORNEY_ID, YEAR, ACTIVITY_DATE, MATTER_ID, MATTER_NUMBER, ACTIVITY_ID, MATTER_DESCRIPTION, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, DESCRIPTION, CUSTOMER_NAME, ACTIVITY_CATEGORY, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_BILLING_METHOD, PRACTICE_AREA, TYPE, RATE, TOTAL_HRS, TIME_ENTRY_HOURS, FLAT_TIME_ENTRY_HOURS, EXPENSE_ENTRY_QTY, TOTAL, BILLABLE_HOURS, BILLABLE_AMT, WIP_AMT, WIP_HRS, NON_BILLABLE_AMT, NON_BILLABLE_HRS, BILLED_AMT, BILLED_HRS",
-          "report_descriptions": "This View Provides the detaild about the activity level details such as total hours , time entry hours , expense entry hours , billable hours , billable amount , total WIP amount , WIP hours , Non Billable Amount , Non-Billable Hours , Billed AMount , Billed Hours for each matter wise."
+          "report_descriptions": "The report shows the year-to-date billable hours Non -Billable Hours and Total Hours (Billable Hours + Non-Billable Hours) by user."
         },
         {
           "name": "Firm Performance by Activity Type",
           "view_name": "MATTERS_ACTIVITIES_V",
           "query": "SELECT DISTINCT CASE WHEN MATTERS_ACTIVITIES_V.TYPE IN ('BILLED', 'UNBILLED', 'DRAFT') THEN 'BILLABLE' ELSE 'NON-BILLABLE' END, MATTERS_ACTIVITIES_V.TYPE AS C1, SUM(MATTERS_ACTIVITIES_V.TOTAL_WITHOUT_DISCOUNT), SUM(MATTERS_ACTIVITIES_V.TOTAL), SUM(CASE WHEN MATTERS_ACTIVITIES_V.ENTRY_CATEGORY = 'TimeEntry' AND MATTERS_ACTIVITIES_V.FLAT_RATE = 0 THEN MATTERS_ACTIVITIES_V.ROUND_QTY_HRS END) FROM MATTERS_ACTIVITIES_V GROUP BY MATTERS_ACTIVITIES_V.TYPE, CASE WHEN MATTERS_ACTIVITIES_V.TYPE IN ('BILLED', 'UNBILLED', 'DRAFT') THEN 'BILLABLE' ELSE 'NON-BILLABLE' END",
           "fields": "INVOICE_YEAR, INVOICE_MONTH, TYPE, INVOICE_TYPE, ACTIVITY_ID, INVOICE_NUMBER, INVOICE_LINE_NUMBER, MATTER_ID, MATTER_NUMBER, MATTER_DESCRIPTION, STATUS, MATTER_STATUS, MATTER_BILLING_METHOD, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, INVOICE_DATE, ACTIVITY_DATE, ACTIVITY_DATE2, DESCRIPTION, CUSTOMER_ID, CUSTOMER_NAME, ROUND_QTY_HRS, RATE, FLAT_RATE, NON_BILLABLE, TOTAL, TOTAL_WITHOUT_DISCOUNT, TAX_AMOUNT, PRIMARY_TAX, SECONDARY_TAX, DISCOUNT_AMOUNT, LINE_DISCOUNT, INVOICE_DISCOUNT, NON_BILLABLE_TOTAL, STATE, ATTORNEY_ID, ATTORNEY_NAME, PAID, PAID_AT, DUE_DATE, PAID_YEAR, PAID_MONTH, PAID_QTR, ENTRY_CATEGORY, ENTRY_TYPE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, SOURCE, ACTIVITY_CATEGORY, CATEGORY_TYPE, EXCLUDE_FLAG",
-          "report_descriptions": "This is standard view and provides the detail information about the Type , Time Entry , Expense Entry along with Hours , Expense details for activities and matters attorney , responsible attorney , Originating Attorney and Practice Area wise."
+          "report_descriptions": "This report shows the billed, unbilled, and non-billable activity amounts and hours."
         },
         {
           "name": "Average Hours Spend on Each Matter",
           "view_name": "LAW_OPEN_CLOSED_CNT_V",
           "query": "SELECT DISTINCT LAW_OPEN_CLOSED_CNT_V.MATTER_NUMBER AS C1, SUM(LAW_OPEN_CLOSED_CNT_V.BILLABLE_HOURS), SUM(LAW_OPEN_CLOSED_CNT_V.BILLED_HOURS), CASE WHEN SUM(LAW_OPEN_CLOSED_CNT_V.BILLED_HOURS) != 0 THEN SUM(LAW_OPEN_CLOSED_CNT_V.BILLABLE_HOURS) / SUM(LAW_OPEN_CLOSED_CNT_V.BILLED_HOURS) ELSE SUM(LAW_OPEN_CLOSED_CNT_V.BILLABLE_HOURS) END FROM LAW_OPEN_CLOSED_CNT_V GROUP BY LAW_OPEN_CLOSED_CNT_V.MATTER_NUMBER",
           "fields": "YEAR, MONTH, DATES, MATTER_NUMBER, ORIGINATING_ATTORNEY, PRACTICE_AREA, STATUS, OPEN_CNT, CLOSE_CNT, BILLABLE_HOURS, BILLED_HOURS",
-          "report_descriptions": "This view provides the Billable Hours and billed hours for orginating attorney wise for all matters"
+          "report_descriptions": "This report shows the matters billable hours Billed hours and Average hours"
         }
       ]
     },
@@ -250,42 +250,42 @@
           "view_name": "LAW_PARTNER_DASHBOARD_V",
           "query": "SELECT DISTINCT SUM(LAW_PARTNER_DASHBOARD_V.MTD_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_BILLABLE_HOURS_TARGET), SUM(LAW_PARTNER_DASHBOARD_V.YTD_BILLABLE_HOURS_TARGET), SUM(LAW_PARTNER_DASHBOARD_V.MTD_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_INVOICE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_INVOICE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_INVOICE_AMOUNT), SUM(LAW_PARTNER_DASHBOARD_V.YTD_INVOICE_AMOUNT), SUM(LAW_PARTNER_DASHBOARD_V.MTD_FLAT_CONTIN_HRS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_FLAT_CONTIN_HRS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_COLLECTION), SUM(LAW_PARTNER_DASHBOARD_V.YTD_COLLECTION), SUM(LAW_PARTNER_DASHBOARD_V.MTD_NON_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_NON_BILLABLE_HOURS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_CREDITS), SUM(LAW_PARTNER_DASHBOARD_V.YTD_CREDITS), SUM(LAW_PARTNER_DASHBOARD_V.MTD_DRAW), SUM(LAW_PARTNER_DASHBOARD_V.YTD_DRAW), SUM(LAW_PARTNER_DASHBOARD_V.MTD_ORIGINATION_CREDIT), SUM(LAW_PARTNER_DASHBOARD_V.YTD_ORIGINATION_CREDIT), SUM(LAW_PARTNER_DASHBOARD_V.MTD_WRITE_OFF), SUM(LAW_PARTNER_DASHBOARD_V.YTD_WRITE_OFF), SUM(LAW_PARTNER_DASHBOARD_V.MTD_BILLABLE_AMOUNT), SUM(LAW_PARTNER_DASHBOARD_V.YTD_BILLABLE_AMOUNT), SUM(LAW_PARTNER_DASHBOARD_V.MTD_COLLECTION), SUM(LAW_PARTNER_DASHBOARD_V.YTD_COLLECTION) FROM LAW_PARTNER_DASHBOARD_V )",
           "fields": "YEAR MONTH MONTH2 ATTORNEY_NAME ATTORNEY_ID MTD_BILLABLE_HOURS_TARGET YTD_BILLABLE_HOURS_TARGET MTD_BILLABLE_HOURS YTD_BILLABLE_HOURS MTD_FLAT_CONTIN_HRS YTD_FLAT_CONTIN_HRS MTD_NON_BILLABLE_HOURS YTD_NON_BILLABLE_HOURS MTD_INVOICE_HOURS YTD_INVOICE_HOURS MTD_INVOICE_AMOUNT YTD_INVOICE_AMOUNT MTD_BILLABLE_AMOUNT YTD_BILLABLE_AMOUNT MTD_WRITE_OFF YTD_WRITE_OFF MTD_COLLECTION YTD_COLLECTION MTD_CREDITS YTD_CREDITS MTD_DRAW YTD_DRAW MTD_ORIGINATION_CREDIT YTD_ORIGINATION_CREDIT",
-          "report_descriptions": "This view show YTD and MTD values for KPIS such as Billable hours, Invoice Amount, Flat / Contingency Hrs, Collection, Non Billable Hrs, Total Utilization, Realization,credit issued, Draw(This is based on Client what info they want. But it could be trust applied), invoice hours, Write off , origination credit(This could vary per client so we have put it as 0.) allowing to filter by month."
+          "report_descriptions": "This Report Shows the YTD and MTD values for KPIS such as Billable hours,\nInvoice Amount, Flat / Contingency Hrs, Collection, Non Billable Hrs, Total Utilization,\nRealization,credit issued, Draw(This is based on Client what info they want. But it could be trust applied),\ninvoice hours, Write off , origination credit(This could vary per client so we have put it as 0.)\nallowing to filter by month."
         },
         {
           "name": "Opened, Pending and Closed Matters",
           "view_name": "LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V",
           "query": "SELECT DISTINCT LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V.MONTH AS C1, SUM(LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V.OPENED_MATTERS), SUM(LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V.PENDING_MATTERS), SUM(LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V.CLOSED_MATTERS) FROM LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V GROUP BY LAW_PARTNER_OPEN_CLOSED_AND_PENDING_MATTERS_V.MONTH",
           "fields": "MATTER_ID DATES MONTH YEAR OPEN_DATE CLOSE_DATE MATTER_NUMBER DESCRIPTION STATUS BILLING_METHOD CLIENT_NAME RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY PRACTICE_AREA OPENED_MATTERS CLOSED_MATTERS PENDING_MATTERS INITIALS NAME ENABLED",
-          "report_descriptions": "This view give the number of matters Open and Closed by Month"
+          "report_descriptions": "Shows the number of matters based on the opened, closed and pending date."
         },
         {
           "name": "Avg. Rate by Practice Area",
           "view_name": "AVG_RATE_BY_PRACTICE_AREA_PARTNER_V",
           "query": "SELECT DISTINCT AVG_RATE_BY_PRACTICE_AREA_PARTNER_V.PRACTICE_AREA AS C1, CASE WHEN SUM(AVG_RATE_BY_PRACTICE_AREA_PARTNER_V.BILLED_TIME_HRS) != 0 THEN SUM(AVG_RATE_BY_PRACTICE_AREA_PARTNER_V.BILLED_TIME_AMOUNT) / SUM(AVG_RATE_BY_PRACTICE_AREA_PARTNER_V.BILLED_TIME_HRS) ELSE 0 END FROM AVG_RATE_BY_PRACTICE_AREA_PARTNER_V GROUP BY AVG_RATE_BY_PRACTICE_AREA_PARTNER_V.PRACTICE_AREA",
           "fields": "INVOICE_DATE YEAR MONTH MATTER_NUMBER MATTER_STATUS RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY ENTRY_CATEGORY CUSTOMER_NAME ATTORNEY_NAME INVOICE_NUMBER PRACTICE_AREA BILLED_TIME_HRS BILLED_TIME_AMOUNT",
-          "report_descriptions": "This view gives the Average Rate for each Practice Area and contains Billed Time amount, Billed Time Hours where Average Rate is calculated as (Billed Time Amount/Billed Time Hours)"
+          "report_descriptions": "This metric shows the average hourly rate charged per practice area,\ncalculated by dividing the billed amount by the billed hours,\nexcluding any expenses. It helps evaluate pricing consistency\nand profitability across different legal services."
         },
         {
           "name": "Revenue by Top Clients",
           "view_name": "TOP_BILLED_PARTNER_V",
           "query": "SELECT DISTINCT SUM(TOP_BILLED_PARTNER_V.BILLED_AMOUNT), TOP_BILLED_PARTNER_V.CUSTOMER_NAME AS C2, COUNT(DISTINCT(TOP_BILLED_PARTNER_V.MATTER_NUMBER)), SUM(TOP_BILLED_PARTNER_V.ROUND_QTY_HRS), SUM(TOP_BILLED_PARTNER_V.BILLED_AMOUNT), SUM(TOP_BILLED_PARTNER_V.COLLECTION_AMOUNT) FROM TOP_BILLED_PARTNER_V GROUP BY TOP_BILLED_PARTNER_V.CUSTOMER_NAME",
           "fields": "DATES YEAR MONTH TYPE MATTER_STATUS PRACTICE_AREA RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY ATTORNEY_NAME CUSTOMER_NAME MATTER_ID BILLING_METHOD MATTER_NUMBER INVOICE_NUMBER TOTAL BILLED_AMOUNT COLLECTION_AMOUNT CREDITS_USED BILLED_ORIGINATOR ROUND_QTY_HRS",
-          "report_descriptions": "This view Gives the overview of the top billed Client."
+          "report_descriptions": "Revenue by Top Clients highlights the clients with the highest billed time\namounts, showing who contributes the most to the firm's revenue.\nThis helps identify key clients and prioritize relationship management and service quality."
         },
         {
           "name": "Employee and Hours on Matters Originated by Partner",
           "view_name": "LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V",
           "query": "SELECT DISTINCT LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.ORIGINATING_ATTORNEY AS C1, LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.ATTORNEY_NAME AS C2, SUM(LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.BILLED_HOURS), SUM(LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.FLAT_CONTIN_HRS), SUM(LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.NON_BILLABLE_HOURS), SUM(LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.WIP_HOURS), SUM(LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.BILLED_HOURS + LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.FLAT_CONTIN_HRS + LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.NON_BILLABLE_HOURS + LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.WIP_HOURS) FROM LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V GROUP BY LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.ATTORNEY_NAME, LAW_EMP_HRS_MATTERS_ORIGI_BY_PARTNER_V.ORIGINATING_ATTORNEY",
           "fields": "DATE_RANGE YEAR MONTH MATTER_NUMBER MATTER_DESCRIPTION RESPONSIBLE_ATTORNEY MATTER_BILLING_METHOD CUSTOMER_NAME STATUS PRACTICE_AREA TYPE ORIGINATING_ATTORNEY ROUND_QTY_HRS RATE DESCRIPTION ENTRY_CATEGORY ATTORNEY_NAME BILLED_HOURS FLAT_CONTIN_HRS NON_BILLABLE_HOURS WIP_HOURS INITIALS",
-          "report_descriptions": "This view will show the hours on matters originated by the partner."
+          "report_descriptions": "This will show the hours on matters originated by the partner."
         },
         {
           "name": "Account Receivable Aging",
           "view_name": "PARTNER_AR_AGING_V",
           "query": "SELECT DISTINCT PARTNER_AR_AGING_V.CUSTOMER_NAME AS C1, SUM(PARTNER_AR_AGING_V.DAYSCURRENT), SUM(PARTNER_AR_AGING_V.DAYS1_30), SUM(PARTNER_AR_AGING_V.DAYS31_60), SUM(PARTNER_AR_AGING_V.DAYS61_90), SUM(PARTNER_AR_AGING_V.DAYS91PLUS), SUM(PARTNER_AR_AGING_V.DUE_AMOUNT) FROM PARTNER_AR_AGING_V GROUP BY PARTNER_AR_AGING_V.CUSTOMER_NAME",
           "fields": "MATTER_ID CUSTOMER_NAME PRACTICE_AREA MATTER_NAME ORIGINATING_ATTORNEY RESPONSIBLE_ATTORNEY INVOICE_NUMBER INVOICE_DATE INVOICE_TOTAL INVOICE_MATTER_TOTAL TAX_AMOUNT DUE_DATE INVOICE_PAID INVOICE_MATTER_PAID CREDITS_ISSUED DUE_AMOUNT DUE_DAYS TOTAL_DUE DAYSCURRENT DAYS1_30 DAYS31_60 DAYS61_90 DAYS91PLUS BUCKET",
-          "report_descriptions": "This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: Current, 1–30 days, 31–60 days, 61–90 days, and 91+ days, along with the total outstanding balance."
+          "report_descriptions": "The amount which is not paid yet shown in different buckets based on the dues date."
         }
       ]
     },
@@ -297,14 +297,14 @@
           "view_name": "LAW_REV_COL_WIP_BY_PRACTICE_AREA_V",
           "query": "SELECT DISTINCT LAW_REV_COL_WIP_BY_PRACTICE_AREA_V.PRACTICE_AREA, SUM(LAW_REV_COL_WIP_BY_PRACTICE_AREA_V.WIP), SUM(LAW_REV_COL_WIP_BY_PRACTICE_AREA_V.REVENUE), SUM(LAW_REV_COL_WIP_BY_PRACTICE_AREA_V.COLLECTION) FROM LAW_REV_COL_WIP_BY_PRACTICE_AREA_V GROUP BY LAW_REV_COL_WIP_BY_PRACTICE_AREA_V.PRACTICE_AREA",
           "fields": "Dates, year, month, matter_number, customer_name, practice_Area, matter_status, responsible_attorney, originating_attorney, entry_Category, attorney_name, revenue, collection, wip",
-          "report_descriptions": "A summary view of legal matters showing key details such as matter number, client, practice area, attorneys, status, and financials (revenue, collections, WIP), organized by date, year, and month for performance tracking and analysis."
+          "report_descriptions": "These are financial metrics that show how much has been billed (revenue), received (collection), and still pending billing (WIP), all categorized by practice area."
         },
         {
           "name": "Monthly Revenue Performance by Practice Area",
           "view_name": "EZX_LAW_MONTHLY_REVENUE",
           "query": "SELECT DISTINCT trunc(dates,'Month') AS C1, EZX_LAW_MONTHLY_REVENUE.MONTH AS C2, to_char(DATES,'Mon,YY') AS C3, EZX_LAW_MONTHLY_REVENUE.PRACTICE_AREA AS C4, SUM(EZX_LAW_MONTHLY_REVENUE.BILLED_AMOUNT) FROM EZX_LAW_MONTHLY_REVENUE GROUP BY EZX_LAW_MONTHLY_REVENUE.MONTH, to_char(DATES,'Mon,YY'), EZX_LAW_MONTHLY_REVENUE.PRACTICE_AREA, trunc(dates,'Month')",
           "fields": "dates, Year, Month, TYPE, matter_Status, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, attorney_name, customer_name, matter_id, billing_method, matter_number, invoice_number, total, billed_amount, collection_amount, credits_used, billed_originator, ROUND_QTY_HRS",
-          "report_descriptions": "This monthly view compares matters by billing and collection activity. It shows billed amounts, collections, credits used, and hours, along with insights by matter status, billing method, practice area, and attorney (responsible and originating). The report helps evaluate financial performance, attorney contributions, and client-level billing trends over time."
+          "report_descriptions": "Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time."
         }
       ]
     },
@@ -316,21 +316,21 @@
           "view_name": "TRUST_OVERVIEW_V",
           "query": "SELECT DISTINCT SUM(TRUST_OVERVIEW_V.CLIENT_COUNT), SUM(TRUST_OVERVIEW_V.TRUST_BAL), SUM(TRUST_OVERVIEW_V.OPERATING_BAL), SUM(TRUST_OVERVIEW_V.UNALLOCATED_FUNDS), SUM(TRUST_OVERVIEW_V.TRUST_WIP) FROM TRUST_OVERVIEW_V",
           "fields": "CLIENT_COUNT, TRUST_BAL, OPERATING_BAL, UNALLOCATED_FUNDS, TRUST_WIP",
-          "report_descriptions": "This view tracks the total number of trust clients, as well as the total balances in both the trust and operating accounts."
+          "report_descriptions": "This tile report provides a comprehensive overview of trust clients, trust balance, and operating balance."
         },
         {
           "name": "Trust Shortfall",
           "view_name": "TRUST_SHORTFALL",
           "query": "SELECT DISTINCT TRUST_SHORTFALL.MATTER_NUMBER AS C1, TRUST_SHORTFALL.DATES AS C2, TRUST_SHORTFALL.ORIGINATING_ATTORNEY AS C3, SUM(TRUST_SHORTFALL.INVOICE_AMOUNT), SUM(TRUST_SHORTFALL.WIP_AMOUNT), SUM(TRUST_SHORTFALL.MATTER_TRUST_BALANCE), SUM(TRUST_SHORTFALL.MATTER_TRUST_BALANCE) - SUM(TRUST_SHORTFALL.INVOICE_AMOUNT) - SUM(TRUST_SHORTFALL.WIP_AMOUNT) FROM TRUST_SHORTFALL GROUP BY TRUST_SHORTFALL.DATES, TRUST_SHORTFALL.ORIGINATING_ATTORNEY, TRUST_SHORTFALL.MATTER_NUMBER",
           "fields": "DATES YEAR MONTH MATTER_ID MATTER_NUMBER MATTER_DESCRIPTION MATTER_STATUS MATTER_BILLING_METHOD CUSTOMER_NAME PRACTICE_AREA RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY MATTER_TRUST_BALANCE INVOICE_AMOUNT WIP_AMOUNT",
-          "report_descriptions": "This view shows the total due invoice amount, WIP amount, and trust amount for all matters, along with complete matter details."
+          "report_descriptions": "The Trust Shortfall Report displays the due invoice amount, WIP amount, trust amount, and shortfall amount for each matter, along with the associated originating attorney."
         },
         {
           "name": "Trust Aging Report",
           "view_name": "EZX_LAW_TRUST_AGING",
           "query": "SELECT DISTINCT EZX_LAW_TRUST_AGING.CUSTOMER_NAME AS C1, EZX_LAW_TRUST_AGING.MATTER_ID AS C2, EZX_LAW_TRUST_AGING.MATTER_NUMBER AS C3, AVG(EZX_LAW_TRUST_AGING.TRUST_BALANCE), SUM(EZX_LAW_TRUST_AGING.DAYSCURRENT), SUM(EZX_LAW_TRUST_AGING.DAYS1_30), SUM(EZX_LAW_TRUST_AGING.DAYS31_60), SUM(EZX_LAW_TRUST_AGING.DAYS61_90), SUM(EZX_LAW_TRUST_AGING.DAYS91PLUS), SUM(EZX_LAW_TRUST_AGING.DUE_AMOUNT) FROM EZX_LAW_TRUST_AGING GROUP BY EZX_LAW_TRUST_AGING.MATTER_ID, EZX_LAW_TRUST_AGING.MATTER_NUMBER, EZX_LAW_TRUST_AGING.CUSTOMER_NAME",
           "fields": "MATTER_ID MATTER_NUMBER MATTER_DESCRIPTION MATTER_STATUS MATTER_OPEN_DATE MATTER_CLOSE_DATE MATTER_TYPE RESPONSIBLE_ATTORNEY ORIGINATING_ATTORNEY PRACTICE_AREA INVOICE_ID INVOICE_NUMBER INVOICE_DATE DUE_DATE INVOICE_STATUS INVOICE_KIND CUSTOMER_NAME INVOICE_AMOUNT PAID THRESHOLD_AMOUNT DUE_AMOUNT DUE_DAYS DAYSCURRENT DAYS1_30 DAYS31_60 DAYS61_90 DAYS91PLUS TRUST_BALANCE",
-          "report_descriptions": "This view provides a comprehensive breakdown of invoice-related financials for each client and matter, including the invoiced amount, paid amount, due amount, and trust balance. It specifically highlights trust-related invoices, with due amounts categorized into aging buckets: Current, 1–30 days, 31–60 days, 61–90 days, and 91+ days, along with the total outstanding balance."
+          "report_descriptions": "This report shows trust account balances and unpaid trust invoices organized by client and matter, categorized by how long they have been unpaid. It helps keep track of late payments, manage cash flow, and ensure there are enough trust funds to cover client expenses."
         }
       ]
     },
@@ -342,56 +342,56 @@
           "view_name": "LAW_FLAT_FEE_TILE_DASHBOARD_V",
           "query": "SELECT DISTINCT SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.TOTAL_FLAT_FEE_MATTERS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.OPEN_FLAT_FEE_MATTERS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.HOURS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.FLAT_FEE), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.HOURS) / SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.TOTAL_FLAT_FEE_MATTERS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.FLAT_FEE) / SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.TOTAL_FLAT_FEE_MATTERS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.TURNAROUND_DAYS) / SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.CLOSE_FLAT_FEE_MATTERS), SUM(LAW_FLAT_FEE_TILE_DASHBOARD_V.PROFITABILITY) FROM LAW_FLAT_FEE_TILE_DASHBOARD_V",
           "fields": "MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, YEAR, MONTH, MATTER_CLOSE_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, TOTAL_FLAT_FEE_MATTERS, OPEN_FLAT_FEE_MATTERS, CLOSE_FLAT_FEE_MATTERS, TURNAROUND_DAYS",
-          "report_descriptions": "This View tracks financials (flat fee, hours, total charges, profitability) along with aggregated metrics such as total, open, and closed flat fee matters, and calculates turnaround days for performance measurement."
+          "report_descriptions": "This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing."
         },
         {
           "name": "Flat Fee Allocation",
           "view_name": "FLAT_FEE_NEW_V",
           "query": "SELECT DISTINCT FLAT_FEE_NEW_V.MATTER_NUMBER AS C1, FLAT_FEE_NEW_V.MATTER_STATUS AS C2, FLAT_FEE_NEW_V.MATTER_OPEN_DATE AS C3, AVG(FLAT_FEE_NEW_V.FLAT_FEE), AVG(FLAT_FEE_NEW_V.TOTAL_HRS), AVG(FLAT_FEE_NEW_V.BILLED_TIME_AMT), AVG(FLAT_FEE_NEW_V.COLLECTION_TIME_AMT), FLAT_FEE_NEW_V.ATTORNEY_NAME AS C8, SUM(FLAT_FEE_NEW_V.NON_BILLABLE_HRS), SUM(FLAT_FEE_NEW_V.NON_BILLABLE_AMT), SUM(FLAT_FEE_NEW_V.FLAT_FEE_ALLOCATION1) FROM FLAT_FEE_NEW_V GROUP BY FLAT_FEE_NEW_V.MATTER_OPEN_DATE, FLAT_FEE_NEW_V.ATTORNEY_NAME, FLAT_FEE_NEW_V.MATTER_NUMBER, FLAT_FEE_NEW_V.MATTER_STATUS",
           "fields": "MATTER_ID, MATTER_NUMBER, ATTORNEY_NAME, MATTER_OPEN_DATE, MATTER_STATUS, MATTER_BILLING_METHOD, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, ORIGINATING_ATTORNEY, NON_BILLABLE_HRS, NON_BILLABLE_AMT, FLAT_FEE, TOTAL_HRS, TOTAL_NONBILLABLE_AMT, HOURS_PEC, FLAT_FEE_ALLOCATION1, NON_BILL_AMT_PEC, FLAT_FEE_ALLOCATION2, COLLECTION_TIME_AMT, BILLED_TIME_AMT, PROJECT_MANAGER",
-          "report_descriptions": "The view consolidates matter-level financial and time entry data for flat fee cases. It combines non-billable hours/amounts, flat fee charges, billed/collected amounts, and allocations to provide insights into attorney contributions and profitability."
+          "report_descriptions": "This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them."
         },
         {
           "name": "Flat Fee Profitability",
           "view_name": "SIMS_LAW_FLAT_FEE_PROFIT",
           "query": "SELECT DISTINCT SIMS_LAW_FLAT_FEE_PROFIT.PRACTICE_AREA AS C1, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_NAME AS C2, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_STATUS AS C3, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_OPEN_DATE AS C4, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_CLOSE_DATE AS C5, SIMS_LAW_FLAT_FEE_PROFIT.PROJECT_MANAGER AS C6, SIMS_LAW_FLAT_FEE_PROFIT.ORIGINATING_ATTORNEY AS C7, SIMS_LAW_FLAT_FEE_PROFIT.RESPONSIBLE_ATTORNEY AS C8, SUM(SIMS_LAW_FLAT_FEE_PROFIT.FLAT_FEE), SUM(SIMS_LAW_FLAT_FEE_PROFIT.HOURS), SUM(SIMS_LAW_FLAT_FEE_PROFIT.TOTAL_CHARGE), SUM(SIMS_LAW_FLAT_FEE_PROFIT.PROFITABILITY) FROM SIMS_LAW_FLAT_FEE_PROFIT GROUP BY SIMS_LAW_FLAT_FEE_PROFIT.ORIGINATING_ATTORNEY, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_NAME, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_OPEN_DATE, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_CLOSE_DATE, SIMS_LAW_FLAT_FEE_PROFIT.PROJECT_MANAGER, SIMS_LAW_FLAT_FEE_PROFIT.PRACTICE_AREA, SIMS_LAW_FLAT_FEE_PROFIT.MATTER_STATUS, SIMS_LAW_FLAT_FEE_PROFIT.RESPONSIBLE_ATTORNEY",
           "fields": "MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER",
-          "report_descriptions": "The view provides a profitability snapshot of flat fee matters by consolidating data from invoice details, matter metadata, and custom fields."
+          "report_descriptions": "This report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney.\nThis report contains the data for only those Matters whose Matter billing method is “flat”."
         },
         {
           "name": "Percentage Allocation of Flat Fees",
           "view_name": "FLAT_MATTER_STAGE_V",
           "query": "SELECT DISTINCT FLAT_MATTER_STAGE_V.STAGE_NAME AS C1, SUM(FLAT_MATTER_STAGE_V.FLAT_FEE), SUM(FLAT_MATTER_STAGE_V.FLAT_FEE) FROM FLAT_MATTER_STAGE_V GROUP BY FLAT_MATTER_STAGE_V.STAGE_NAME",
           "fields": "MATTER_ID, STAGE_NAME, MATTER_NUMBER, ATTORNEY_NAME, MATTER_OPEN_DATE, MATTER_STATUS, MATTER_BILLING_METHOD, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, ORIGINATING_ATTORNEY, FLAT_FEE",
-          "report_descriptions": "The view shows flat fee matters along with their current stage by combining matter activity data and stage information."
+          "report_descriptions": "This report will show you the allocation across in each Matter stage only for flat fee matters"
         },
         {
           "name": "Flat Fee Profitability across different Matter types",
           "view_name": "SIMS_LAW_FLAT_FEE_PROFIT",
           "query": "SELECT DISTINCT SIMS_LAW_FLAT_FEE_PROFIT.PRACTICE_AREA AS C1, SUM(SIMS_LAW_FLAT_FEE_PROFIT.FLAT_FEE), SUM(SIMS_LAW_FLAT_FEE_PROFIT.HOURS), SUM(SIMS_LAW_FLAT_FEE_PROFIT.TOTAL_CHARGE), SUM(SIMS_LAW_FLAT_FEE_PROFIT.PROFITABILITY), CASE WHEN SUM(SIMS_LAW_FLAT_FEE_PROFIT.TOTAL_CHARGE) != 0 THEN SUM(SIMS_LAW_FLAT_FEE_PROFIT.PROFITABILITY) / SUM(SIMS_LAW_FLAT_FEE_PROFIT.TOTAL_CHARGE) * 100 ELSE 0 END FROM SIMS_LAW_FLAT_FEE_PROFIT GROUP BY SIMS_LAW_FLAT_FEE_PROFIT.PRACTICE_AREA",
           "fields": "MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER",
-          "report_descriptions": "The view provides a profitability snapshot of flat fee matters by consolidating data from invoice details, matter metadata, and custom fields."
+          "report_descriptions": "This report shows the profitability amount based on the non-billable hours (where the rate is 0) across practice area"
         },
         {
           "name": "Number of Flat Fee Matters Closed Per Month",
           "view_name": "FLAT_CLOSE_V",
           "query": "SELECT DISTINCT FLAT_CLOSE_V.MONTH AS C1, SUM(FLAT_CLOSE_V.CLOSED_MATTERS) FROM FLAT_CLOSE_V GROUP BY FLAT_CLOSE_V.MONTH",
           "fields": "MATTER_ID, DATES, MONTH, YEAR, OPEN_DATE, CLOSE_DATE, MATTER_NUMBER, DESCRIPTION, STATUS, BILLING_METHOD, CLIENT_NAME, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, PRACTICE_AREA, CLOSED_MATTERS",
-          "report_descriptions": "The view lists all closed flat fee matters along with their dates, client and attorney details, practice area, and matter description."
+          "report_descriptions": "This report shows the count of closed flat fee Matters for each month."
         },
         {
           "name": "Matter Type Analysis",
           "view_name": "MATTER_TYPE_FLAT_V",
           "query": "SELECT DISTINCT MATTER_TYPE_FLAT_V.PRACTICE_AREA AS C1, SUM(MATTER_TYPE_FLAT_V.OPEN_FLAT_FEE_MATTERS), SUM(MATTER_TYPE_FLAT_V.CLOSE_FLAT_FEE_MATTERS), CASE WHEN SUM(MATTER_TYPE_FLAT_V.CLOSE_FLAT_FEE_MATTERS) != 0 THEN SUM(MATTER_TYPE_FLAT_V.FLAT_FEE) / SUM(MATTER_TYPE_FLAT_V.CLOSE_FLAT_FEE_MATTERS) ELSE 0 END, CASE WHEN SUM(MATTER_TYPE_FLAT_V.CLOSE_FLAT_FEE_MATTERS) != 0 THEN (SUM(MATTER_TYPE_FLAT_V.HOURS) / SUM(MATTER_TYPE_FLAT_V.CLOSE_FLAT_FEE_MATTERS)) ELSE 0 END, CASE WHEN SUM(MATTER_TYPE_FLAT_V.HOURS) != 0 THEN (SUM(MATTER_TYPE_FLAT_V.FLAT_FEE) / SUM(MATTER_TYPE_FLAT_V.HOURS)) ELSE 0 END FROM MATTER_TYPE_FLAT_V GROUP BY MATTER_TYPE_FLAT_V.PRACTICE_AREA",
           "fields": "MATTER_NUMBER, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, PRACTICE_AREA, MATTER_BILLING_METHOD, MATTER_STATUS, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, OPEN_FLAT_FEE_MATTERS, CLOSE_FLAT_FEE_MATTERS, HOURS, FLAT_FEE",
-          "report_descriptions": "The view provides closed flat fee matter statistics along with related financial and effort details"
+          "report_descriptions": "This Report is the one which gives the analysis to each Matter type by considering the closed flat fee Matters."
         },
         {
           "name": "Matter At Risk",
           "view_name": "MATTER_RISK_V",
           "query": "SELECT DISTINCT MATTER_RISK_V.MATTER_NUMBER AS C1, MATTER_RISK_V.DESCRIPTION AS C2, SUM(MATTER_RISK_V.FLAT_FEE), SUM(MATTER_RISK_V.FEE_THRESHOLD), SUM(MATTER_RISK_V.ACTUAL_WORKED_FEE), SUM(MATTER_RISK_V.OVER_UNDER), MATTER_RISK_V.STAGE_NAME AS C7, SUM(MATTER_RISK_V.PERCENT_COMPLETE), MATTER_RISK_V.RISK AS C9 FROM MATTER_RISK_V GROUP BY MATTER_RISK_V.RISK, MATTER_RISK_V.STAGE_NAME, MATTER_RISK_V.MATTER_NUMBER, MATTER_RISK_V.DESCRIPTION",
           "fields": "MATTER_NUMBER, DESCRIPTION, MATTER_STATUS, OPEN_DATE, CLOSE_DATE, PRACTICE_AREA, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, FLAT_FEE, ACTUAL_WORKED_FEE, FEE_THRESHOLD, OVER_UNDER, STAGE_NAME, PERCENT_COMPLETE, RISK",
-          "report_descriptions": "This view evaluates the financial performance and risk level of flat fee matters. It combines data from matters, activities, custom fields, and stage information"
+          "report_descriptions": "This report highlights client matters that may pose a financial risk based on the comparison between the agreed flat fee and the actual worked fees. It is used to monitor profitability and efficiency by identifying matters where more time (and cost) was invested than the revenue earned, helping legal teams proactively manage underperforming cases"
         }
       ]
     },
@@ -403,62 +403,61 @@
           "view_name": "LAW_REFERRAL_DASHBOARD_TILES_V",
           "query": "SELECT DISTINCT   SUM(LAW_REFERRAL_DASHBOARD_TILES_V.TOTAL_MATTERS),   SUM(LAW_REFERRAL_DASHBOARD_TILES_V.TOTAL_REFERRED_MATTERS),   SUM(LAW_REFERRAL_DASHBOARD_TILES_V.REVENUE_BY_REFERRAL),   SUM(LAW_REFERRAL_DASHBOARD_TILES_V.COLLECTION_BY_REFERRAL), SUM(LAW_REFERRAL_DASHBOARD_TILES_V.AR_AMOUNT) FROM LAW_REFERRAL_DASHBOARD_TILES_V",
           "fields": "DATES, YEAR, MONTH, REFERRAL_SOURCE, TOTAL_MATTERS, TOTAL_REFERRED_MATTERS, REVENUE_BY_REFERRAL, COLLECTION_BY_REFERRAL, AR_AMOUNT",
-          "report_descriptions": "This view provides a annual summary of matters and revenue by referral source. It tracks the total matters created, matters referred, revenue generated, collections, and outstanding receivables (AR). The data helps evaluate the effectiveness of referral sources and their contribution to firm growth and cash flow."
+          "report_descriptions": "This shows the summary level information about the matters and revenue."
         },
         {
           "name": "Top Referral Source",
           "view_name": "REFERRAL_SOURCE",
           "query": "SELECT DISTINCT REFERRAL_SOURCE.REFERRAL_SOURCE AS C1, SUM(REFERRAL_SOURCE.MATTERID_COUNT), SUM(REFERRAL_SOURCE.MATTERID_COUNT) FROM REFERRAL_SOURCE GROUP BY REFERRAL_SOURCE.REFERRAL_SOURCE",
           "fields": "dates, Year, Month, CLIENT_NAME, Originating_Attorney, Responsible_attorney, Practice_Area, billing_method, status, REFERRAL_SOURCE, matterid_count",
-          "report_descriptions": "This view summarizes matters by client, attorney, practice area, and referral source on a monthly basis. It includes key details such as billing method, matter status, and total matter count. The data helps analyze client trends, attorney workload, referral contributions, and practice area performance over time."
+          "report_descriptions": "It gives you the matters count by each referral Source."
         },
         {
           "name": "Matters by Referring Attorney",
           "view_name": "LAW_MATTER_BY_REFERRING_ATTORNEY_V",
           "query": "SELECT DISTINCT LAW_MATTER_BY_REFERRING_ATTORNEY_V.REFERRING_ATTORNEY AS C1, COUNT(DISTINCT(LAW_MATTER_BY_REFERRING_ATTORNEY_V.MATTER_ID)) FROM LAW_MATTER_BY_REFERRING_ATTORNEY_V GROUP BY LAW_MATTER_BY_REFERRING_ATTORNEY_V.REFERRING_ATTORNEY",
           "fields": "dates, Year, Month, CLIENT_NAME, Originating_Attorney, Responsible_attorney, Practice_Area, billing_method, status, matter_id, matter_number, Referring_Attorney",
-          "report_descriptions": "This view provides detailed matter-level information by client, referring attorney, and practice area. It captures key attributes such as billing method, matter status, and referral details along with unique matter identifiers. The data supports tracking of client relationships, attorney contributions, and referral patterns across matters over time."
+          "report_descriptions": "It shows the Matter count by each referring attorney"
         },
         {
           "name": "ROI by Referral Source",
           "view_name": "REVENUE_BY_PRACTICE_AREA",
           "query": "SELECT DISTINCT REVENUE_BY_PRACTICE_AREA.PRACTICE_AREA AS C1, REVENUE_BY_PRACTICE_AREA.CUSTOMER_NAME AS C2, REVENUE_BY_PRACTICE_AREA.MATTER_NUMBER AS C3, REVENUE_BY_PRACTICE_AREA.MONTH AS C4, SUM(REVENUE_BY_PRACTICE_AREA.COLLECTION_TIME_AMOUNT) FROM REVENUE_BY_PRACTICE_AREA GROUP BY REVENUE_BY_PRACTICE_AREA.CUSTOMER_NAME, REVENUE_BY_PRACTICE_AREA.PRACTICE_AREA, REVENUE_BY_PRACTICE_AREA.MONTH, REVENUE_BY_PRACTICE_AREA.MATTER_NUMBER",
           "fields": "REFERRAL_SOURCE, CUSTOMER_NAME, MATTER_NUMBER, COLLECTION_TIME_AMOUNT, DATES, YEAR, MONTH, RESPONSIBLE_ATTORNEY, ATTORNEY_NAME, ORIGINATING_ATTORNEY",
-          "report_descriptions": "This view provides insights about collections by referral source, client, and attorney. It includes collection amounts along with matter details, referral information, and responsible/originating attorney assignments. The data helps assess referral effectiveness, client contributions, and attorney performance in driving collections over time."
+          "report_descriptions": "It shows the collected revenue (referred to as Collection Time Amount) for each client matter, broken down by referral source and grouped by month."
         }
       ]
     },
     {
       "name": "Management Dashboard",
       "reports": [
-        
         {
           "name": "AR Outstanding",
           "view_name": "EZX_LAW_AR_AGING",
           "query": "SELECT DISTINCT SUM(MANAGEMENT_DB_V.MTD_ENTITY_VALUE) FROM MANAGEMENT_DB_V",
           "fields": "Num, Entity, Year_start, Year_end, DUE_AMOUNT",
-          "report_descriptions": "This view shows YTD AR Outstanding amount."
+          "report_descriptions": "This is the total amount of unpaid client invoices as of date."
         },
         {
           "name": "YTD Billed Time",
           "view_name": "EZX_LAW_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT MANAGEMENT_DB_V.ENTITY AS C1, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Total Collection Amount' THEN MANAGEMENT_DB_V.MTD_ENTITY_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Hourly Billed Amount' THEN MANAGEMENT_DB_V.MTD_ENTITY_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Total Collection Amount' THEN MANAGEMENT_DB_TARGET.TARGET_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Hourly Billed Amount' THEN MANAGEMENT_DB_TARGET.TARGET_VALUE ELSE 0 END FROM MANAGEMENT_DB_V LEFT OUTER JOIN MANAGEMENT_DB_TARGET ON ( MANAGEMENT_DB_V.ATTRIBUTE = MANAGEMENT_DB_TARGET.ATTRIBUTE AND MANAGEMENT_DB_V.ENTITY = MANAGEMENT_DB_TARGET.ENTITY AND MANAGEMENT_DB_V.ID = MANAGEMENT_DB_TARGET.ID )",
           "fields": "Id, Entity, Year_start, Year_end, Total_billed",
-          "report_descriptions": "This view shows YTD billed time amount."
+          "report_descriptions": "This is the total value of time entries that have been billed so far this year."
         },
         {
           "name": "YTD Collection Time",
           "view_name": "EZX_LAW_ATTORNEY_REVENUE_V",
           "query": "SELECT DISTINCT MANAGEMENT_DB_V.ENTITY AS C1, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Total Collection Amount' THEN MANAGEMENT_DB_V.MTD_ENTITY_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Hourly Billed Amount' THEN MANAGEMENT_DB_V.MTD_ENTITY_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Total Collection Amount' THEN MANAGEMENT_DB_TARGET.TARGET_VALUE ELSE 0 END, CASE WHEN MANAGEMENT_DB_V.ENTITY = 'Hourly Billed Amount' THEN MANAGEMENT_DB_TARGET.TARGET_VALUE ELSE 0 END FROM MANAGEMENT_DB_V LEFT OUTER JOIN MANAGEMENT_DB_TARGET ON ( MANAGEMENT_DB_V.ATTRIBUTE = MANAGEMENT_DB_TARGET.ATTRIBUTE AND MANAGEMENT_DB_V.ENTITY = MANAGEMENT_DB_TARGET.ENTITY AND MANAGEMENT_DB_V.ID = MANAGEMENT_DB_TARGET.ID )",
           "fields": "Id, Entity, Year_start, Year_end, Last_Week_VALUE",
-          "report_descriptions": "This view gives YTD collection time amount."
+          "report_descriptions": "This is total amount that has been collected so far this year for time entries."
         },
         {
           "name": "AR Aging Summary",
           "view_name": "EZX_LAW_AR_AGING",
           "query": "SELECT DISTINCT SUM(EZX_LAW_AR_AGING.DAYSCURRENT), SUM(EZX_LAW_AR_AGING.DAYS1_30), SUM(EZX_LAW_AR_AGING.DAYS31_60), SUM(EZX_LAW_AR_AGING.DAYS61_90), SUM(EZX_LAW_AR_AGING.DAYS91PLUS), SUM(EZX_LAW_AR_AGING.DAYSCURRENT) + SUM(EZX_LAW_AR_AGING.DAYS1_30) + SUM(EZX_LAW_AR_AGING.DAYS31_60) + SUM(EZX_LAW_AR_AGING.DAYS61_90) + SUM(EZX_LAW_AR_AGING.DAYS91PLUS) FROM EZX_LAW_AR_AGING",
           "fields": "MATTER_ID CUSTOMER_NAME PRACTICE_AREA MATTER_NAME ORIGINATING_ATTORNEY RESPONSIBLE_ATTORNEY INVOICE_NUMBER INVOICE_TOTAL INVOICE_MATTER_TOTAL TAX_AMOUNT DUE_DATE INVOICE_PAID INVOICE_MATTER_PAID CREDITS_ISSUED DUE_AMOUNT DUE_DAYS TOTAL_DUE DAYSCURRENT DAYS1_30 DAYS31_60 DAYS61_90 DAYS91PLUS BUCKET",
-          "report_descriptions": "A detailed view of matter-level billing and accounts receivable, including invoice totals, payments, credits, due amounts, aging buckets, and attorney/client information for tracking outstanding balances and payment status"
+          "report_descriptions": "A report that shows unpaid client invoices grouped by how long they've been overdue."
         }
       ]
     }
