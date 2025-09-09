@@ -5,7 +5,31 @@ Supports nested AND/OR conditions with safe parameter binding.
 
 import json
 import re
-from typing import Any, Dict, List, Tuple, Set
+from typing import Any, Dict, List, Tuple, Set, Optional
+
+
+def validate_filter_json(filters: str) -> Tuple[bool, Optional[str], Optional[Dict]]:
+    """
+    Validate JSON filter string and return parsed object if valid.
+    
+    Args:
+        filters: JSON string to validate
+        
+    Returns:
+        Tuple of (is_valid, error_message, parsed_object)
+    """
+    if not filters or not isinstance(filters, str):
+        return True, None, None
+    
+    try:
+        parsed = json.loads(filters)
+        return True, None, parsed
+    except json.JSONDecodeError as e:
+        error_msg = f"Invalid JSON in filters: {e}. Filter string: '{filters}'"
+        return False, error_msg, None
+    except Exception as e:
+        error_msg = f"Error parsing filters: {e}. Filter string: '{filters}'"
+        return False, error_msg, None
 
 
 class FilterBuilder:
@@ -208,11 +232,32 @@ class FilterBuilder:
         if not filters:
             return ""
         
+        # Use validation function for better error handling
+        if isinstance(filters, str):
+            is_valid, error_msg, filter_obj = validate_filter_json(filters)
+            if not is_valid:
+                # Enhanced error logging for debugging
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"JSON validation failed: {error_msg}")
+                logger.error(f"Malformed JSON string: '{filters}'")
+                logger.error(f"JSON length: {len(filters)}")
+                if len(filters) > 0:
+                    # Try to find the error position by parsing
+                    try:
+                        json.loads(filters)
+                    except json.JSONDecodeError as e:
+                        error_pos = getattr(e, 'pos', 0)
+                        start = max(0, error_pos - 10)
+                        end = min(len(filters), error_pos + 10)
+                        context = filters[start:end]
+                        logger.error(f"Context around error position {error_pos}: '{context}'")
+                raise ValueError(error_msg)
+        else:
+            filter_obj = filters
+        
         try:
-            filter_obj = json.loads(filters) if isinstance(filters, str) else filters
             return self._build_where_clause_recursive(filter_obj, params_out)
-        except json.JSONDecodeError as e:
-            raise ValueError(f"Invalid JSON in filters: {e}")
         except Exception as e:
             raise ValueError(f"Error building filter clause: {e}")
 

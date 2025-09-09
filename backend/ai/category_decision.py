@@ -65,6 +65,7 @@ def choose_role_to_answer_query(state: State, model:str=None):
     return {"role": role}
 
 def validate_output_of_query(state: State):
+    logger = get_component_logger("validate_output_of_query", thread_id=state['thread_id'], user_id=state['user_id'])
     """
     Validate the output to make sure there is not hallucination or invalid response.
     """
@@ -80,6 +81,7 @@ def validate_output_of_query(state: State):
     if response.content == "VALID":
         return {"is_valid": True}
     else:
+        logger.error(f"Invalid output of query: {response.content}")
         return {"is_valid": False, "error": response.content.split(",")[1]}
     
 def retrun_fall_back(state: State):

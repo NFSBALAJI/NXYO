@@ -31,3 +31,4 @@ matplotlib
 numpy
 python-multipart
 openpyxl
+langgraph_bigtool

@@ -97,6 +97,12 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
     
     # Execute the query with filters
     try:
+        # Log the filters being passed for debugging
+        if filters:
+            logger.info(f"Executing report {report_name} with filters: {filters}")
+        else:
+            logger.info(f"Executing report {report_name} without filters")
+            
         result = query_executor(
             filters=filters,
             connection=connection,
@@ -114,6 +120,11 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
         
     except Exception as e:
         logger.error(f"Report {report_name} query failed: {e}")
+        logger.error(f"Filters that caused the error: '{filters}'")
+        # Check if it's a JSON parsing error and provide more context
+        if "Invalid JSON in filters" in str(e):
+            logger.error(f"JSON parsing error detected. Filter string: '{filters}'")
+            return f"Error executing {report_name}: Invalid filter format. Please ensure filters are valid JSON. Error: {e}"
         return f"Error executing {report_name}: {e}"
 
 
