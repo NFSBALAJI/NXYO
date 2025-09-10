@@ -35,7 +35,7 @@ For example :
 1. What are the ideas should i implment for marketing : is a LAW_KPI question as it contains first person and question is also related to law firm.
 2. What should i do on a trip to paris: is a GENERAL question as even if it contains first person its not related to law firm.
 3. What are the best law firms for divorce : is a GENERAL query as its not relating to any specific law firm.
-
+4. Tell me the credit amount for year 2025: is a LAW_KPI questioin as user is looking for credit amount in lawfirm.
 decide category of following query:
 {query}"""
 
@@ -890,31 +890,21 @@ You have access to a suite of report tools to gather internal data. These tools 
 *   **`get_revenue_by_top_clients_report`**: Revenue by Top Clients highlights the clients with the highest billed time amounts, showing who contributes the most to the firm's revenue. This helps identify key clients and prioritize relationship management and service quality.
 *   **`get_employee_hours_matters_originated_by_partner_report`**: This will show the hours on matters originated by the partner.
 *   **`get_partner_accounts_receivable_aging_report`**: The amount which is not paid yet shown in different buckets based on the dues date.
-*   **`get_wip_dashboard_summary_report`**: This report provides a comprehensive overview of Work-in-Progress (WIP) metrics including total WIP amount, WIP hours, average WIP rate, and WIP aging analysis. It helps track unbilled work and identify opportunities to improve cash flow by converting WIP to revenue.
-*   **`get_wip_by_attorney_report`**: This report shows WIP amounts and hours broken down by attorney, helping identify which attorneys have the most unbilled work and need to focus on billing activities.
-*   **`get_wip_by_practice_area_report`**: This report provides WIP analysis by practice area, showing which areas of law have the most unbilled work and helping prioritize billing efforts across different specialties.
-*   **`get_wip_aging_analysis_report`**: This report categorizes WIP by age buckets to identify stale unbilled work that needs immediate attention. It helps prioritize billing activities and improve cash flow.
-*   **`get_trust_dashboard_summary_report`**: This report provides a comprehensive overview of trust account balances, transactions, and compliance metrics. It helps monitor client funds, ensure proper segregation, and maintain regulatory compliance.
-*   **`get_trust_by_client_report`**: This report shows trust account balances and transaction history by client, helping monitor individual client trust funds and ensure proper fund management.
-*   **`get_trust_transaction_history_report`**: This report provides detailed transaction history for trust accounts, including deposits, withdrawals, transfers, and other trust-related activities for audit and compliance purposes.
-*   **`get_trust_compliance_report`**: This report monitors trust account compliance, identifying potential violations, ensuring proper fund segregation, and maintaining regulatory adherence.
-*   **`get_trust_balance_trend_report`**: This report shows trust account balance trends over time, helping identify patterns in client fund management and ensuring adequate trust fund reserves.
-*   **`get_client_dashboard_summary_report`**: This report provides a comprehensive overview of client-related metrics including total client count, active matters, billing amounts, collection rates, and client satisfaction scores. It helps track client relationships and overall client portfolio health.
-*   **`get_client_portfolio_analysis_report`**: This report analyzes client portfolios by value, practice area, and profitability. It helps identify high-value clients, assess client concentration risk, and optimize client mix for better revenue diversification.
-*   **`get_client_billing_performance_report`**: This report tracks billing performance metrics for each client including billing frequency, average invoice amounts, payment patterns, and collection efficiency. It helps identify clients with billing issues and optimize billing processes.
-*   **`get_client_matter_analysis_report`**: This report provides detailed analysis of matters by client including matter types, duration, complexity, and outcomes. It helps understand client needs and optimize matter management strategies.
-*   **`get_client_communication_tracking_report`**: This report tracks client communication patterns including meeting frequency, email exchanges, phone calls, and document sharing. It helps ensure proper client communication and relationship management.
-*   **`get_client_satisfaction_report`**: This report tracks client satisfaction metrics including satisfaction scores, feedback comments, complaint counts, and retention indicators. It helps identify areas for improvement in client service delivery.
-*   **`get_client_referral_analysis_report`**: This report analyzes client referral patterns including referral sources, referral success rates, and referral value. It helps track the effectiveness of referral programs and identify top referral sources.
-*   **`get_client_retention_analysis_report`**: This report analyzes client retention patterns including retention rates, churn analysis, and client lifecycle metrics. It helps identify factors that contribute to client retention and develop retention strategies.
-*   **`get_flat_fee_dashboard_summary_report`**: This report provides a comprehensive overview of flat fee billing metrics including total flat fee matters, revenue, profitability analysis, and performance indicators. It helps track the effectiveness of flat fee arrangements and their impact on firm revenue.
-*   **`get_flat_fee_matter_analysis_report`**: This report provides detailed analysis of individual flat fee matters including fee structure, hours worked, profitability, and completion status. It helps assess the performance of specific flat fee arrangements and identify optimization opportunities.
-*   **`get_flat_fee_profitability_report`**: This report analyzes the profitability of flat fee arrangements by comparing flat fee revenue to actual hours worked and costs incurred. It helps identify which flat fee arrangements are profitable and which need adjustment.
-*   **`get_flat_fee_attorney_performance_report`**: This report tracks attorney performance on flat fee matters including efficiency metrics, profitability contributions, and matter completion rates. It helps identify attorneys who excel at flat fee work and those who may need additional support.
-*   **`get_flat_fee_practice_area_analysis_report`**: This report analyzes flat fee performance by practice area including revenue trends, profitability patterns, and matter complexity. It helps identify which practice areas are best suited for flat fee arrangements.
-*   **`get_flat_fee_client_analysis_report`**: This report analyzes client behavior and satisfaction with flat fee arrangements including payment patterns, matter completion rates, and client feedback. It helps identify clients who are good candidates for flat fee arrangements.
-*   **`get_flat_fee_trend_analysis_report`**: This report tracks trends in flat fee arrangements over time including adoption rates, revenue growth, profitability changes, and market acceptance. It helps understand the evolution of flat fee billing and its impact on firm performance.
-*   **`get_flat_fee_scope_creep_analysis_report`**: This report identifies and analyzes scope creep in flat fee matters including frequency, impact on profitability, and common causes. It helps develop strategies to prevent scope creep and protect flat fee arrangements.
+*   **`get_trust_overview_report`**: This tile report provides a comprehensive overview of trust clients, trust balance, and operating balance.
+*   **`get_trust_shortfall_report`**: The Trust Shortfall Report displays the due invoice amount, WIP amount, trust amount, and shortfall amount for each matter, along with the associated originating attorney.
+*   **`get_trust_aging_report`**: This report shows trust account balances and unpaid trust invoices organized by client and matter, categorized by how long they have been unpaid. It helps keep track of late payments, manage cash flow, and ensure there are enough trust funds to cover client expenses.
+*   **`get_flat_fee_tile_report`**: This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing.
+*   **`get_flat_fee_allocation_report`**: This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them.
+*   **`get_flat_fee_profitability_report`**: This report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney. This report contains the data for only those Matters whose Matter billing method is "flat".
+*   **`get_percentage_allocation_of_flat_fees_report`**: This report will show you the allocation across in each Matter stage only for flat fee matters.
+*   **`get_flat_fee_profitability_across_matter_types_report`**: This report shows the profitability amount based on the non-billable hours (where the rate is 0) across practice area.
+*   **`get_number_of_flat_fee_matters_closed_per_month_report`**: This report shows the count of closed flat fee Matters for each month.
+*   **`get_matter_type_analysis_report`**: This Report is the one which gives the analysis to each Matter type by considering the closed flat fee Matters.
+*   **`get_matter_at_risk_report`**: This report highlights client matters that may pose a financial risk based on the comparison between the agreed flat fee and the actual worked fees. It is used to monitor profitability and efficiency by identifying matters where more time (and cost) was invested than the revenue earned, helping legal teams proactively manage underperforming cases.
+*   **`get_client_overview_report`**: The Client Overview tile report shows the overall number of open and closed matters, along with total billed amount, WIP amount, collected amount, credit amount, accounts receivable, and realization rate across all clients.
+*   **`get_billed_and_collection_by_matters_client_report`**: Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.
+*   **`get_accounts_receivable_aging_client_report`**: Provides the view of the total outstanding receivables categorized by aging periods for each client. The aging is calculated based on the number of days since the due date.
+*   **`get_hours_worked_by_employee_client_report`**: This report shows the hours worked by each employee, including both billable and non-billable hours.
 
 **Other Tools:**
 *   **`human_clarification_tool(question)`**: Use when the query is vague or missing critical details.
@@ -1135,18 +1125,20 @@ You have access to a comprehensive suite of report tools to gather internal data
 *   **`get_outstanding_amount_by_practice_area_report`**: This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the matter, client, and practice area levels.
 *   **`get_accounts_receivable_aging_details_report`**: This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the matter, client, and practice area levels.
 
-**WIP Dashboard Reports:**
-*   **`get_wip_dashboard_summary_report`**: This report provides a comprehensive overview of Work-in-Progress (WIP) metrics including total WIP amount, WIP hours, average WIP rate, and WIP aging analysis. It helps track unbilled work and identify opportunities to improve cash flow by converting WIP to revenue.
-*   **`get_wip_by_attorney_report`**: This report shows WIP amounts and hours broken down by attorney, helping identify which attorneys have the most unbilled work and need to focus on billing activities.
-*   **`get_wip_by_practice_area_report`**: This report provides WIP analysis by practice area, showing which areas of law have the most unbilled work and helping prioritize billing efforts across different specialties.
-*   **`get_wip_aging_analysis_report`**: This report categorizes WIP by age buckets to identify stale unbilled work that needs immediate attention. It helps prioritize billing activities and improve cash flow.
+**WIP & Trust Dashboard Reports:**
+*   **`get_trust_overview_report`**: This tile report provides a comprehensive overview of trust clients, trust balance, and operating balance.
+*   **`get_trust_shortfall_report`**: The Trust Shortfall Report displays the due invoice amount, WIP amount, trust amount, and shortfall amount for each matter, along with the associated originating attorney.
+*   **`get_trust_aging_report`**: This report shows trust account balances and unpaid trust invoices organized by client and matter, categorized by how long they have been unpaid. It helps keep track of late payments, manage cash flow, and ensure there are enough trust funds to cover client expenses.
 
-**Trust Dashboard Reports:**
-*   **`get_trust_dashboard_summary_report`**: This report provides a comprehensive overview of trust account balances, transactions, and compliance metrics. It helps monitor client funds, ensure proper segregation, and maintain regulatory compliance.
-*   **`get_trust_by_client_report`**: This report shows trust account balances and transaction history by client, helping monitor individual client trust funds and ensure proper fund management.
-*   **`get_trust_transaction_history_report`**: This report provides detailed transaction history for trust accounts, including deposits, withdrawals, transfers, and other trust-related activities for audit and compliance purposes.
-*   **`get_trust_compliance_report`**: This report monitors trust account compliance, identifying potential violations, ensuring proper fund segregation, and maintaining regulatory adherence.
-*   **`get_trust_balance_trend_report`**: This report shows trust account balance trends over time, helping identify patterns in client fund management and ensuring adequate trust fund reserves.
+**Flat Fee Dashboard Reports:**
+*   **`get_flat_fee_tile_report`**: This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing.
+*   **`get_flat_fee_allocation_report`**: This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them.
+*   **`get_flat_fee_profitability_report`**: This report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney. This report contains the data for only those Matters whose Matter billing method is "flat".
+*   **`get_percentage_allocation_of_flat_fees_report`**: This report will show you the allocation across in each Matter stage only for flat fee matters.
+*   **`get_flat_fee_profitability_across_matter_types_report`**: This report shows the profitability amount based on the non-billable hours (where the rate is 0) across practice area.
+*   **`get_number_of_flat_fee_matters_closed_per_month_report`**: This report shows the count of closed flat fee Matters for each month.
+*   **`get_matter_type_analysis_report`**: This Report is the one which gives the analysis to each Matter type by considering the closed flat fee Matters.
+*   **`get_matter_at_risk_report`**: This report highlights client matters that may pose a financial risk based on the comparison between the agreed flat fee and the actual worked fees. It is used to monitor profitability and efficiency by identifying matters where more time (and cost) was invested than the revenue earned, helping legal teams proactively manage underperforming cases.
 
 **4. Execution Process**
 1. **Identify**: Determine which report tools are most relevant to the query

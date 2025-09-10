@@ -9,6 +9,7 @@ def get_firm_overview_report(filters: str = '', state: Annotated[dict, InjectedS
     Return rows from the Firm Overview report with optional filters.
     
     It gives a high-level summary of KPIs including Open Matters, WIP, Billing, Collections, Credits, and Accounts Receivable.
+    Total matters here are both opened and closed matters.
     
     Available fields: YEAR, MONTH, TOTAL_MATTERS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, 
     COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, WIP, BILLED_AMOUNT, COLLECTED_AMOUNT, CREDITS_ISSUED

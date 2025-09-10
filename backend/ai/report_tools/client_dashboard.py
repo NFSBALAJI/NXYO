@@ -4,201 +4,99 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_client_dashboard_summary_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_client_overview_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Client Dashboard Summary report with optional filters.
+    Return rows from the Client Overview report with optional filters.
     
-    This report provides a comprehensive overview of client-related metrics including 
-    total client count, active matters, billing amounts, collection rates, and client 
-    satisfaction scores. It helps track client relationships and overall client portfolio health.
+    The Client Overview tile report shows the overall number of open and closed matters, 
+    along with total billed amount, WIP amount, collected amount, credit amount, 
+    accounts receivable, and realization rate across all clients.
     
-    Available fields: YEAR, MONTH, TOTAL_CLIENTS, ACTIVE_CLIENTS, NEW_CLIENTS, 
-    LOST_CLIENTS, TOTAL_MATTERS, ACTIVE_MATTERS, CLOSED_MATTERS, TOTAL_BILLED_AMOUNT, 
-    TOTAL_COLLECTED_AMOUNT, COLLECTION_RATE, AVG_CLIENT_VALUE, CLIENT_SATISFACTION_SCORE, 
-    REFERRAL_COUNT, CLIENT_RETENTION_RATE
+    Available fields: YEAR, CLIENT_NAME, OPEN_MATTER, CLOSED_MATTER, BILLED_TIME_AMOUNT, 
+    BILLED_EXPENSE_AMOUNT, BILLED_AMOUNT, COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, 
+    COLLECTION_AMOUNT, CREDITS_ISSUED, WIP_AMOUNT, DUE_AMOUNT
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
             {"field": "YEAR", "op": "=", "value": 2024},
-            {"field": "MONTH", "op": "=", "value": "December"}
+            {"field": "CLIENT_NAME", "op": "LIKE", "value": "%Corp%"}
         ]
     }
     """
-    return _execute_report_query("Client Dashboard Summary", filters, state)
+    return _execute_report_query("Client Overview", filters, state)
 
 @tool
-def get_client_portfolio_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_and_collection_by_matters_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Client Portfolio Analysis report with optional filters.
+    Return rows from the Billed & Collection by Matters report with optional filters.
     
-    This report analyzes client portfolios by value, practice area, and profitability. 
-    It helps identify high-value clients, assess client concentration risk, and 
-    optimize client mix for better revenue diversification.
+    Billed & Collection by Matters displays the billed and collected details for each matter, 
+    helping you track financial performance at the matter level. Billing is calculated based 
+    on the invoice date, while collections are tracked using the payment date. This metric 
+    helps identify which matters are generating and recovering revenue effectively.
     
-    Available fields: CLIENT_ID, CUSTOMER_NAME, CLIENT_TIER, TOTAL_BILLED_AMOUNT, 
-    TOTAL_COLLECTED_AMOUNT, COLLECTION_RATE, MATTER_COUNT, ACTIVE_MATTERS, 
-    CLOSED_MATTERS, AVG_MATTER_VALUE, PRACTICE_AREA_COUNT, PRIMARY_PRACTICE_AREA, 
-    CLIENT_SINCE_DATE, LAST_ACTIVITY_DATE, REFERRAL_SOURCE, CLIENT_STATUS
+    Available fields: DATES, YEAR, MONTH, TYPE, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
+    ATTORNEY_NAME, CUSTOMER_NAME, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, PRACTICE_AREA, 
+    ENTRY_CATEGORY, INVOICE_NUMBER, INVOICE_DATE, TRANSACTION_DATE, QUANTITY, TOTAL, 
+    BILLED_TIME_HRS, BILLED_EXPENSE_HRS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, 
+    COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, CREDITS_ISSUED
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
-            {"field": "CLIENT_TIER", "op": "=", "value": "Premium"},
-            {"field": "TOTAL_BILLED_AMOUNT", "op": ">", "value": 100000}
+            {"field": "CUSTOMER_NAME", "op": "LIKE", "value": "%Company%"},
+            {"field": "YEAR", "op": "=", "value": 2024}
         ]
     }
     """
-    return _execute_report_query("Client Portfolio Analysis", filters, state)
+    return _execute_report_query("Billed & Collection by Matters", filters, state)
 
 @tool
-def get_client_billing_performance_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_accounts_receivable_aging_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Client Billing Performance report with optional filters.
+    Return rows from the Accounts Receivable Aging report with optional filters.
     
-    This report tracks billing performance metrics for each client including billing 
-    frequency, average invoice amounts, payment patterns, and collection efficiency. 
-    It helps identify clients with billing issues and optimize billing processes.
+    Provides the view of the total outstanding receivables categorized by aging periods 
+    for each client. The aging is calculated based on the number of days since the due date.
     
-    Available fields: CLIENT_ID, CUSTOMER_NAME, YEAR, MONTH, INVOICE_COUNT, 
-    TOTAL_BILLED_AMOUNT, AVG_INVOICE_AMOUNT, TOTAL_COLLECTED_AMOUNT, COLLECTION_RATE, 
-    AVG_DAYS_TO_PAY, OVERDUE_AMOUNT, OVERDUE_DAYS, PAYMENT_FREQUENCY, 
-    LAST_PAYMENT_DATE, BILLING_METHOD, PRACTICE_AREA
+    Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
+    RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, 
+    DUE_DATE, INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, 
+    TOTAL_DUE, DAYSCURRENT, DAYS1_30, DAYS31_60, DAYS61_90, DAYS91PLUS, BUCKET
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
-            {"field": "CUSTOMER_NAME", "op": "LIKE", "value": "%Corp%"},
-            {"field": "COLLECTION_RATE", "op": "<", "value": 0.8}
+            {"field": "CUSTOMER_NAME", "op": "LIKE", "value": "%Company%"},
+            {"field": "DUE_DAYS", "op": ">", "value": 30}
         ]
     }
     """
-    return _execute_report_query("Client Billing Performance", filters, state)
+    return _execute_report_query("Accounts Receivable Aging", filters, state)
 
 @tool
-def get_client_matter_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_hours_worked_by_employee_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Client Matter Analysis report with optional filters.
+    Return rows from the Hours Worked By Employee report with optional filters.
     
-    This report provides detailed analysis of matters by client including matter 
-    types, duration, complexity, and outcomes. It helps understand client needs 
-    and optimize matter management strategies.
+    This report shows the hours worked by each employee, including both billable 
+    and non-billable hours.
     
-    Available fields: CLIENT_ID, CUSTOMER_NAME, MATTER_ID, MATTER_NUMBER, 
-    MATTER_DESCRIPTION, MATTER_TYPE, PRACTICE_AREA, MATTER_STATUS, OPEN_DATE, 
-    CLOSE_DATE, DURATION_DAYS, BILLED_AMOUNT, COLLECTED_AMOUNT, BILLED_HOURS, 
-    ATTORNEY_COUNT, COMPLEXITY_LEVEL, OUTCOME, CLIENT_SATISFACTION
+    Available fields: ACTIVITY_DATE, YEAR, MONTH, CUSTOMER_NAME, MATTER_NUMBER, 
+    PRACTICE_AREA, ATTORNEY_NAME, BILLABLE_HOURS, NON_BILLABLE_HOURS
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
-            {"field": "CUSTOMER_NAME", "op": "=", "value": "ABC Corporation"},
-            {"field": "MATTER_STATUS", "op": "=", "value": "CLOSED"}
+            {"field": "ATTORNEY_NAME", "op": "=", "value": "John Smith"},
+            {"field": "YEAR", "op": "=", "value": 2024}
         ]
     }
     """
-    return _execute_report_query("Client Matter Analysis", filters, state)
+    return _execute_report_query("Hours Worked By Employee", filters, state)
 
-@tool
-def get_client_communication_tracking_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Client Communication Tracking report with optional filters.
-    
-    This report tracks client communication patterns including meeting frequency, 
-    email exchanges, phone calls, and document sharing. It helps ensure proper 
-    client communication and relationship management.
-    
-    Available fields: CLIENT_ID, CUSTOMER_NAME, YEAR, MONTH, MEETING_COUNT, 
-    EMAIL_COUNT, PHONE_CALL_COUNT, DOCUMENT_SHARED_COUNT, RESPONSE_TIME_HOURS, 
-    CLIENT_INITIATED_CONTACTS, FIRM_INITIATED_CONTACTS, COMMUNICATION_SCORE, 
-    LAST_CONTACT_DATE, CONTACT_FREQUENCY, PRACTICE_AREA, RESPONSIBLE_ATTORNEY
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "CUSTOMER_NAME", "op": "=", "value": "XYZ Company"},
-            {"field": "COMMUNICATION_SCORE", "op": "<", "value": 3}
-        ]
-    }
-    """
-    return _execute_report_query("Client Communication Tracking", filters, state)
-
-@tool
-def get_client_satisfaction_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Client Satisfaction report with optional filters.
-    
-    This report tracks client satisfaction metrics including satisfaction scores, 
-    feedback comments, complaint counts, and retention indicators. It helps 
-    identify areas for improvement in client service delivery.
-    
-    Available fields: CLIENT_ID, CUSTOMER_NAME, YEAR, MONTH, SATISFACTION_SCORE, 
-    FEEDBACK_COUNT, COMPLAINT_COUNT, COMPLIMENT_COUNT, REFERRAL_GIVEN, 
-    RENEWAL_LIKELIHOOD, FEEDBACK_COMMENTS, SURVEY_DATE, RESPONSE_RATE, 
-    PRACTICE_AREA, RESPONSIBLE_ATTORNEY, CLIENT_TIER
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "SATISFACTION_SCORE", "op": "<", "value": 4},
-            {"field": "COMPLAINT_COUNT", "op": ">", "value": 0}
-        ]
-    }
-    """
-    return _execute_report_query("Client Satisfaction", filters, state)
-
-@tool
-def get_client_referral_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Client Referral Analysis report with optional filters.
-    
-    This report analyzes client referral patterns including referral sources, 
-    referral success rates, and referral value. It helps track the effectiveness 
-    of referral programs and identify top referral sources.
-    
-    Available fields: REFERRAL_SOURCE, YEAR, MONTH, REFERRAL_COUNT, SUCCESSFUL_REFERRALS, 
-    SUCCESS_RATE, REFERRAL_VALUE, AVG_REFERRAL_VALUE, REFERRAL_CLIENT_COUNT, 
-    REFERRAL_MATTER_COUNT, REFERRAL_BILLED_AMOUNT, REFERRAL_COLLECTED_AMOUNT, 
-    REFERRAL_ATTORNEY, PRACTICE_AREA, REFERRAL_TYPE
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "REFERRAL_SOURCE", "op": "=", "value": "Client Referral"},
-            {"field": "SUCCESS_RATE", "op": ">", "value": 0.5}
-        ]
-    }
-    """
-    return _execute_report_query("Client Referral Analysis", filters, state)
-
-@tool
-def get_client_retention_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Client Retention Analysis report with optional filters.
-    
-    This report analyzes client retention patterns including retention rates, 
-    churn analysis, and client lifecycle metrics. It helps identify factors 
-    that contribute to client retention and develop retention strategies.
-    
-    Available fields: CLIENT_ID, CUSTOMER_NAME, CLIENT_SINCE_DATE, LAST_ACTIVITY_DATE, 
-    CLIENT_STATUS, RETENTION_MONTHS, CHURN_RISK_SCORE, RETENTION_TIER, 
-    TOTAL_BILLED_AMOUNT, TOTAL_COLLECTED_AMOUNT, MATTER_COUNT, SATISFACTION_SCORE, 
-    LAST_CONTACT_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "CHURN_RISK_SCORE", "op": ">", "value": 7},
-            {"field": "CLIENT_STATUS", "op": "=", "value": "ACTIVE"}
-        ]
-    }
-    """
-    return _execute_report_query("Client Retention Analysis", filters, state)

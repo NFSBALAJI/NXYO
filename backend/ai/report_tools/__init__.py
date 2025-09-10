@@ -55,6 +55,23 @@ from .partner_dashboard import (
     get_partner_accounts_receivable_aging_report
 )
 
+from .wip_trust_dashboard import (
+    get_trust_overview_report,
+    get_trust_shortfall_report,
+    get_trust_aging_report
+)
+
+from .flat_fee_reports import (
+    get_flat_fee_tile_report,
+    get_flat_fee_allocation_report,
+    get_flat_fee_profitability_report,
+    get_percentage_allocation_of_flat_fees_report,
+    get_flat_fee_profitability_across_matter_types_report,
+    get_number_of_flat_fee_matters_closed_per_month_report,
+    get_matter_type_analysis_report,
+    get_matter_at_risk_report
+)
+
 from .dashboard_reports_catalog import DashboardReportsCatalog
 
 __all__ = [
@@ -104,5 +121,20 @@ __all__ = [
     'get_revenue_by_top_clients_report',
     'get_employee_hours_matters_originated_by_partner_report',
     'get_partner_accounts_receivable_aging_report',
+    
+    # Individual report tools - WIP & Trust Dashboard
+    'get_trust_overview_report',
+    'get_trust_shortfall_report',
+    'get_trust_aging_report',
+    
+    # Individual report tools - Flat Fee Dashboard
+    'get_flat_fee_tile_report',
+    'get_flat_fee_allocation_report',
+    'get_flat_fee_profitability_report',
+    'get_percentage_allocation_of_flat_fees_report',
+    'get_flat_fee_profitability_across_matter_types_report',
+    'get_number_of_flat_fee_matters_closed_per_month_report',
+    'get_matter_type_analysis_report',
+    'get_matter_at_risk_report',
 
 ]

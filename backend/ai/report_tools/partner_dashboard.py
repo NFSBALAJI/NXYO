@@ -37,7 +37,8 @@ def get_opened_pending_closed_matters_report(filters: str = '', state: Annotated
     """
     Return rows from the Opened, Pending and Closed Matters report with optional filters.
     
-    Shows the number of matters based on the opened, closed and pending date.
+    Shows the number of matters based on the opened, closed and pending date. 
+    Here opened, closed and pending matters are per month but not filtered by year.
     
     Available fields: MATTER_ID, DATES, MONTH, YEAR, OPEN_DATE, CLOSE_DATE, MATTER_NUMBER, 
     DESCRIPTION, STATUS, BILLING_METHOD, CLIENT_NAME, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 

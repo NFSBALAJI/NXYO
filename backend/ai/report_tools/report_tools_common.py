@@ -25,6 +25,10 @@ query_executor = create_query_executor()
 
 def _parse_fields_to_set(fields_str: str) -> Set[str]:
     """Parse comma/newline separated fields string into a set of field names."""
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"Parsing fields string: '{fields_str}'")
     tokens = re.split(r"[\n,]+", fields_str or "")
     fields: Set[str] = set()
     for token in tokens:
@@ -34,6 +38,10 @@ def _parse_fields_to_set(fields_str: str) -> Set[str]:
         # keep only likely column-like tokens (A-Z, 0-9, _)
         if re.match(r"^[A-Z0-9_]+$", t):
             fields.add(t)
+            logger.debug(f"Added field: {t}")
+        else:
+            logger.debug(f"Skipped token (doesn't match pattern): {t}")
+    logger.info(f"Parsed fields set: {fields}")
     return fields
 
 
@@ -90,6 +98,11 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
     default_query = _get_default_query_for_report(report_name)
     available_fields = _get_available_fields_for_report(report_name)
     view_name = reports_catalog.get_view_name_by_report_name(report_name)
+    
+    # Debug logging for field retrieval
+    logger.info(f"Report {report_name} - available_fields: {available_fields}")
+    logger.info(f"Report {report_name} - view_name: {view_name}")
+    logger.info(f"Report {report_name} - filters provided: {filters}")
     
     if not default_query:
         logger.error(f"No default query found for report: {report_name}")

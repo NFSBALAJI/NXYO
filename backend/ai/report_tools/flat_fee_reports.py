@@ -4,18 +4,128 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_flat_fee_dashboard_summary_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_tile_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Flat Fee Dashboard Summary report with optional filters.
+    Return rows from the Flat Fee Tile report with optional filters.
     
-    This report provides a comprehensive overview of flat fee billing metrics including 
-    total flat fee matters, revenue, profitability analysis, and performance indicators. 
-    It helps track the effectiveness of flat fee arrangements and their impact on firm revenue.
+    This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing.
     
-    Available fields: YEAR, MONTH, TOTAL_FLAT_FEE_MATTERS, ACTIVE_FLAT_FEE_MATTERS, 
-    CLOSED_FLAT_FEE_MATTERS, TOTAL_FLAT_FEE_REVENUE, AVG_FLAT_FEE_AMOUNT, 
-    TOTAL_HOURS_WORKED, AVG_HOURS_PER_MATTER, EFFECTIVE_HOURLY_RATE, 
-    PROFIT_MARGIN, PROFITABILITY_SCORE, CLIENT_COUNT, PRACTICE_AREA_COUNT
+    Available fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, YEAR, MONTH, 
+    MATTER_CLOSE_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
+    FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, TOTAL_FLAT_FEE_MATTERS, 
+    OPEN_FLAT_FEE_MATTERS, CLOSE_FLAT_FEE_MATTERS, TURNAROUND_DAYS
+    
+    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
+    {
+        "op": "and",
+        "conditions": [
+            {"field": "YEAR", "op": "=", "value": 2024},
+            {"field": "PRACTICE_AREA", "op": "=", "value": "Corporate Law"}
+        ]
+    }
+    """
+    return _execute_report_query("Flat Fee Tile", filters, state)
+
+@tool
+def get_flat_fee_allocation_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Flat Fee Allocation report with optional filters.
+    
+    This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them.
+    
+    Available fields: MATTER_ID, MATTER_NUMBER, ATTORNEY_NAME, MATTER_OPEN_DATE, 
+    MATTER_STATUS, MATTER_BILLING_METHOD, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, 
+    ORIGINATING_ATTORNEY, NON_BILLABLE_HRS, NON_BILLABLE_AMT, FLAT_FEE, TOTAL_HRS, 
+    TOTAL_NONBILLABLE_AMT, HOURS_PEC, FLAT_FEE_ALLOCATION1, NON_BILL_AMT_PEC, 
+    FLAT_FEE_ALLOCATION2, COLLECTION_TIME_AMT, BILLED_TIME_AMT, PROJECT_MANAGER
+    
+    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
+    {
+        "op": "and",
+        "conditions": [
+            {"field": "ATTORNEY_NAME", "op": "=", "value": "John Smith"},
+            {"field": "MATTER_STATUS", "op": "=", "value": "Open"}
+        ]
+    }
+    """
+    return _execute_report_query("Flat Fee Allocation", filters, state)
+
+@tool
+def get_flat_fee_profitability_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Flat Fee Profitability report with optional filters.
+    
+    This report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney. This report contains the data for only those Matters whose Matter billing method is "flat".
+    
+    Available fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, 
+    PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, 
+    FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER
+    
+    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
+    {
+        "op": "and",
+        "conditions": [
+            {"field": "PRACTICE_AREA", "op": "=", "value": "Corporate Law"},
+            {"field": "PROFITABILITY", "op": ">", "value": 0}
+        ]
+    }
+    """
+    return _execute_report_query("Flat Fee Profitability", filters, state)
+
+@tool
+def get_percentage_allocation_of_flat_fees_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Percentage Allocation of Flat Fees report with optional filters.
+    
+    This report will show you the allocation across in each Matter stage only for flat fee matters.
+    
+    Available fields: MATTER_ID, STAGE_NAME, MATTER_NUMBER, ATTORNEY_NAME, 
+    MATTER_OPEN_DATE, MATTER_STATUS, MATTER_BILLING_METHOD, RESPONSIBLE_ATTORNEY, 
+    PRACTICE_AREA, ORIGINATING_ATTORNEY, FLAT_FEE
+    
+    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
+    {
+        "op": "and",
+        "conditions": [
+            {"field": "STAGE_NAME", "op": "=", "value": "Discovery"},
+            {"field": "PRACTICE_AREA", "op": "=", "value": "Personal Injury"}
+        ]
+    }
+    """
+    return _execute_report_query("Percentage Allocation of Flat Fees", filters, state)
+
+@tool
+def get_flat_fee_profitability_across_matter_types_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Flat Fee Profitability across different Matter types report with optional filters.
+    
+    This report shows the profitability amount based on the non-billable hours (where the rate is 0) across practice area.
+    
+    Available fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, 
+    PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, 
+    FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER
+    
+    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
+    {
+        "op": "and",
+        "conditions": [
+            {"field": "PRACTICE_AREA", "op": "=", "value": "Family Law"},
+            {"field": "PROFITABILITY", "op": ">", "value": 1000}
+        ]
+    }
+    """
+    return _execute_report_query("Flat Fee Profitability across different Matter types", filters, state)
+
+@tool
+def get_number_of_flat_fee_matters_closed_per_month_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Number of Flat Fee Matters Closed Per Month report with optional filters.
+    
+    This report shows the count of closed flat fee Matters for each month.
+    
+    Available fields: MATTER_ID, DATES, MONTH, YEAR, OPEN_DATE, CLOSE_DATE, 
+    MATTER_NUMBER, DESCRIPTION, STATUS, BILLING_METHOD, CLIENT_NAME, 
+    RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, PRACTICE_AREA, CLOSED_MATTERS
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
@@ -26,179 +136,49 @@ def get_flat_fee_dashboard_summary_report(filters: str = '', state: Annotated[di
         ]
     }
     """
-    return _execute_report_query("Flat Fee Dashboard Summary", filters, state)
+    return _execute_report_query("Number of Flat Fee Matters Closed Per Month", filters, state)
 
 @tool
-def get_flat_fee_matter_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_matter_type_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Flat Fee Matter Analysis report with optional filters.
+    Return rows from the Matter Type Analysis report with optional filters.
     
-    This report provides detailed analysis of individual flat fee matters including 
-    fee structure, hours worked, profitability, and completion status. It helps 
-    assess the performance of specific flat fee arrangements and identify optimization opportunities.
+    This Report is the one which gives the analysis to each Matter type by considering the closed flat fee Matters.
     
-    Available fields: MATTER_ID, MATTER_NUMBER, MATTER_DESCRIPTION, CLIENT_ID, 
-    CUSTOMER_NAME, PRACTICE_AREA, FLAT_FEE_AMOUNT, HOURS_WORKED, EFFECTIVE_HOURLY_RATE, 
-    PROFIT_MARGIN, PROFITABILITY_SCORE, MATTER_STATUS, START_DATE, COMPLETION_DATE, 
-    DURATION_DAYS, ATTORNEY_COUNT, COMPLEXITY_LEVEL, SCOPE_CREEP_INDICATOR
+    Available fields: MATTER_NUMBER, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
+    PRACTICE_AREA, MATTER_BILLING_METHOD, MATTER_STATUS, RESPONSIBLE_ATTORNEY, 
+    ORIGINATING_ATTORNEY, OPEN_FLAT_FEE_MATTERS, CLOSE_FLAT_FEE_MATTERS, 
+    HOURS, FLAT_FEE
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
             {"field": "PRACTICE_AREA", "op": "=", "value": "Corporate Law"},
-            {"field": "PROFITABILITY_SCORE", "op": "<", "value": 0.7}
+            {"field": "MATTER_STATUS", "op": "=", "value": "Closed"}
         ]
     }
     """
-    return _execute_report_query("Flat Fee Matter Analysis", filters, state)
+    return _execute_report_query("Matter Type Analysis", filters, state)
 
 @tool
-def get_flat_fee_profitability_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_matter_at_risk_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Return rows from the Flat Fee Profitability report with optional filters.
+    Return rows from the Matter At Risk report with optional filters.
     
-    This report analyzes the profitability of flat fee arrangements by comparing 
-    flat fee revenue to actual hours worked and costs incurred. It helps identify 
-    which flat fee arrangements are profitable and which need adjustment.
+    This report highlights client matters that may pose a financial risk based on the comparison between the agreed flat fee and the actual worked fees. It is used to monitor profitability and efficiency by identifying matters where more time (and cost) was invested than the revenue earned, helping legal teams proactively manage underperforming cases.
     
-    Available fields: YEAR, MONTH, PRACTICE_AREA, ATTORNEY_NAME, TOTAL_FLAT_FEE_REVENUE, 
-    TOTAL_HOURS_WORKED, TOTAL_COSTS, GROSS_PROFIT, PROFIT_MARGIN, EFFECTIVE_HOURLY_RATE, 
-    TARGET_HOURLY_RATE, VARIANCE_PERCENTAGE, MATTER_COUNT, AVG_MATTER_PROFIT, 
-    PROFITABILITY_TIER, RECOMMENDATION
+    Available fields: MATTER_NUMBER, DESCRIPTION, MATTER_STATUS, OPEN_DATE, CLOSE_DATE, 
+    PRACTICE_AREA, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, FLAT_FEE, 
+    ACTUAL_WORKED_FEE, FEE_THRESHOLD, OVER_UNDER, STAGE_NAME, PERCENT_COMPLETE, RISK
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
         "conditions": [
-            {"field": "PROFIT_MARGIN", "op": "<", "value": 0.3},
-            {"field": "PRACTICE_AREA", "op": "=", "value": "Personal Injury"}
+            {"field": "RISK", "op": "=", "value": "HIGH"},
+            {"field": "OVER_UNDER", "op": "<", "value": 0}
         ]
     }
     """
-    return _execute_report_query("Flat Fee Profitability", filters, state)
-
-@tool
-def get_flat_fee_attorney_performance_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Flat Fee Attorney Performance report with optional filters.
-    
-    This report tracks attorney performance on flat fee matters including efficiency 
-    metrics, profitability contributions, and matter completion rates. It helps 
-    identify attorneys who excel at flat fee work and those who may need additional support.
-    
-    Available fields: ATTORNEY_ID, ATTORNEY_NAME, YEAR, MONTH, FLAT_FEE_MATTER_COUNT, 
-    TOTAL_FLAT_FEE_REVENUE, TOTAL_HOURS_WORKED, AVG_HOURS_PER_MATTER, 
-    EFFECTIVE_HOURLY_RATE, PROFIT_MARGIN, COMPLETION_RATE, ON_TIME_COMPLETION_RATE, 
-    CLIENT_SATISFACTION_SCORE, PRACTICE_AREA, PERFORMANCE_TIER
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "ATTORNEY_NAME", "op": "=", "value": "John Smith"},
-            {"field": "PROFIT_MARGIN", "op": ">", "value": 0.5}
-        ]
-    }
-    """
-    return _execute_report_query("Flat Fee Attorney Performance", filters, state)
-
-@tool
-def get_flat_fee_practice_area_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Flat Fee Practice Area Analysis report with optional filters.
-    
-    This report analyzes flat fee performance by practice area including revenue 
-    trends, profitability patterns, and matter complexity. It helps identify which 
-    practice areas are best suited for flat fee arrangements.
-    
-    Available fields: PRACTICE_AREA, YEAR, MONTH, FLAT_FEE_MATTER_COUNT, 
-    TOTAL_FLAT_FEE_REVENUE, AVG_FLAT_FEE_AMOUNT, TOTAL_HOURS_WORKED, 
-    AVG_HOURS_PER_MATTER, EFFECTIVE_HOURLY_RATE, PROFIT_MARGIN, 
-    COMPLETION_RATE, CLIENT_COUNT, COMPLEXITY_SCORE, SUITABILITY_SCORE
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "PRACTICE_AREA", "op": "=", "value": "Family Law"},
-            {"field": "SUITABILITY_SCORE", "op": ">", "value": 8}
-        ]
-    }
-    """
-    return _execute_report_query("Flat Fee Practice Area Analysis", filters, state)
-
-@tool
-def get_flat_fee_client_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Flat Fee Client Analysis report with optional filters.
-    
-    This report analyzes client behavior and satisfaction with flat fee arrangements 
-    including payment patterns, matter completion rates, and client feedback. It helps 
-    identify clients who are good candidates for flat fee arrangements.
-    
-    Available fields: CLIENT_ID, CUSTOMER_NAME, YEAR, MONTH, FLAT_FEE_MATTER_COUNT, 
-    TOTAL_FLAT_FEE_REVENUE, AVG_FLAT_FEE_AMOUNT, PAYMENT_TIMELINESS, 
-    CLIENT_SATISFACTION_SCORE, REFERRAL_COUNT, RENEWAL_LIKELIHOOD, 
-    SCOPE_CREEP_INCIDENTS, PRACTICE_AREA, CLIENT_TIER, SUITABILITY_SCORE
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "CUSTOMER_NAME", "op": "LIKE", "value": "%Corp%"},
-            {"field": "SUITABILITY_SCORE", "op": ">", "value": 7}
-        ]
-    }
-    """
-    return _execute_report_query("Flat Fee Client Analysis", filters, state)
-
-@tool
-def get_flat_fee_trend_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Flat Fee Trend Analysis report with optional filters.
-    
-    This report tracks trends in flat fee arrangements over time including adoption 
-    rates, revenue growth, profitability changes, and market acceptance. It helps 
-    understand the evolution of flat fee billing and its impact on firm performance.
-    
-    Available fields: DATE, YEAR, MONTH, QUARTER, FLAT_FEE_MATTER_COUNT, 
-    FLAT_FEE_REVENUE, AVG_FLAT_FEE_AMOUNT, PROFIT_MARGIN, ADOPTION_RATE, 
-    REVENUE_GROWTH_RATE, PROFITABILITY_TREND, CLIENT_ACCEPTANCE_RATE, 
-    MARKET_SHARE, COMPETITIVE_POSITION
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "YEAR", "op": "=", "value": 2024},
-            {"field": "REVENUE_GROWTH_RATE", "op": ">", "value": 0.1}
-        ]
-    }
-    """
-    return _execute_report_query("Flat Fee Trend Analysis", filters, state)
-
-@tool
-def get_flat_fee_scope_creep_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Flat Fee Scope Creep Analysis report with optional filters.
-    
-    This report identifies and analyzes scope creep in flat fee matters including 
-    frequency, impact on profitability, and common causes. It helps develop 
-    strategies to prevent scope creep and protect flat fee arrangements.
-    
-    Available fields: MATTER_ID, MATTER_NUMBER, CLIENT_ID, CUSTOMER_NAME, 
-    PRACTICE_AREA, SCOPE_CREEP_INCIDENTS, SCOPE_CREEP_HOURS, SCOPE_CREEP_COST, 
-    IMPACT_ON_PROFITABILITY, SCOPE_CREEP_TYPE, RESOLUTION_METHOD, 
-    PREVENTION_MEASURES, ATTORNEY_NAME, MATTER_STATUS, CREEP_SEVERITY
-    
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "SCOPE_CREEP_INCIDENTS", "op": ">", "value": 2},
-            {"field": "CREEP_SEVERITY", "op": "=", "value": "HIGH"}
-        ]
-    }
-    """
-    return _execute_report_query("Flat Fee Scope Creep Analysis", filters, state)
+    return _execute_report_query("Matter At Risk", filters, state)

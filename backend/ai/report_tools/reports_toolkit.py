@@ -25,6 +25,13 @@ from backend.ai.report_tools.employee_dashboard import (
     get_employee_task_tracker_report
 )
 
+from backend.ai.report_tools.client_dashboard import (
+    get_client_overview_report,
+    get_billed_and_collection_by_matters_client_report,
+    get_accounts_receivable_aging_client_report,
+    get_hours_worked_by_employee_client_report
+)
+
 from backend.ai.report_tools.firm_outstanding import (
     get_firm_level_accounts_receivable_report,
     get_accounts_receivable_aging_report,
@@ -80,6 +87,12 @@ class ReportsToolkit(BaseToolkit):
             get_top_5_billed_clients_report,
             get_monthly_revenue_performance_report,
             get_employee_task_tracker_report,
+            
+            # Client Dashboard Tools
+            get_client_overview_report,
+            get_billed_and_collection_by_matters_client_report,
+            get_accounts_receivable_aging_client_report,
+            get_hours_worked_by_employee_client_report,
             
             # Firm Outstanding Tools
             get_firm_level_accounts_receivable_report,

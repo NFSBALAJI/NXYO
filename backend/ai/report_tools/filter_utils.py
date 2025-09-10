@@ -68,13 +68,21 @@ class FilterBuilder:
         Raises:
             ValueError: If field or operator is not allowed, or value format is invalid
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
         field = str(node.get('field', '')).upper()
         op = str(node.get('op', '=')).upper()
         value = node.get('value')
         
+        logger.info(f"Building leaf condition - field: {field}, op: {op}, value: {value}")
+        logger.info(f"Allowed fields: {sorted(self.allowed_fields)}")
+        
         if field not in self.allowed_fields:
+            logger.error(f"Field '{field}' not in allowed fields: {sorted(self.allowed_fields)}")
             raise ValueError(f"Invalid field '{field}' in filters. Allowed: {sorted(self.allowed_fields)}")
         if op not in self.allowed_ops:
+            logger.error(f"Operator '{op}' not in allowed operators: {sorted(self.allowed_ops)}")
             raise ValueError(f"Invalid operator '{op}' for field '{field}'. Allowed: {sorted(self.allowed_ops)}")
         
         if op in {"IS NULL", "IS NOT NULL"}:
@@ -257,8 +265,15 @@ class FilterBuilder:
             filter_obj = filters
         
         try:
-            return self._build_where_clause_recursive(filter_obj, params_out)
+            import logging
+            logger = logging.getLogger(__name__)
+            result = self._build_where_clause_recursive(filter_obj, params_out)
+            logger.info(f"Successfully built WHERE clause: {result}")
+            return result
         except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error building filter clause: {e}")
             raise ValueError(f"Error building filter clause: {e}")
 
 
@@ -315,9 +330,12 @@ def create_query_executor():
             final_query = base_query
             
             # Apply filters if provided and allowed_fields is available
+            logger.info(f"Filter application check - filters: {filters}, allowed_fields: {allowed_fields}")
             if filters and allowed_fields:
+                logger.info(f"Applying filters - filters: {filters}, allowed_fields: {allowed_fields}")
                 filter_builder = FilterBuilder(allowed_fields)
                 where_clause = filter_builder.build_where_clause(filters, params)
+                logger.info(f"Generated WHERE clause: {where_clause}")
                 
                 if where_clause:
                     # Insert WHERE/AND before GROUP BY / ORDER BY / HAVING if they exist
@@ -330,6 +348,11 @@ def create_query_executor():
                     has_where = re.search(r"\bWHERE\b", before, re.IGNORECASE) is not None
                     connector = " AND " if has_where else " WHERE "
                     final_query = f"{before}{connector}{where_clause}{after}"
+                    logger.info(f"Final query with WHERE clause: {final_query}")
+                else:
+                    logger.warning(f"WHERE clause is empty despite filters being provided")
+            else:
+                logger.warning(f"Filters not applied - filters: {filters}, allowed_fields: {allowed_fields}")
             
             logger.info(f"Executing query: {final_query}")
             result = connection.execute_query(final_query, tuple(params) if params else None)

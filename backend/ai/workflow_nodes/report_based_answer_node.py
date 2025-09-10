@@ -47,6 +47,7 @@ then you add all the monthly data to get the yearly data.
 - If data is sufficient, go to step 6.
 
 **STEP 6: FORMAT OUTPUT**
+- Decide what to keep as outputs are report results they will have mutiple rows and columns. only keep relevant ones.
 - Present results in professional markdown format
 - Include clear headings, tables, and bullet points
 - Provide data-driven insights and actionable recommendations
@@ -192,54 +193,42 @@ then you add all the monthly data to get the yearly data.
 
 ## 📊 CLIENT DASHBOARD REPORTS
 
-**42. get_client_dashboard_summary_report** - Client overview and metrics
-   Purpose: This report provides a comprehensive overview of client-related metrics including total client count, active matters, billing amounts, collection rates, and client satisfaction scores. It helps track client relationships and overall client portfolio health.
+**42. get_client_overview_report** - Client overview and metrics
+   Purpose: The Client Overview tile report shows the overall number of open and closed matters, along with total billed amount, WIP amount, collected amount, credit amount, accounts receivable, and realization rate across all clients.
 
-**43. get_client_portfolio_analysis_report** - Client portfolio analysis
-   Purpose: This report analyzes client portfolios by value, practice area, and profitability. It helps identify high-value clients, assess client concentration risk, and optimize client mix for better revenue diversification.
+**43. get_billed_and_collection_by_matters_client_report** - Billed and collection by matters
+   Purpose: Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.
 
-**44. get_client_billing_performance_report** - Client billing performance
-   Purpose: This report tracks billing performance metrics for each client including billing frequency, average invoice amounts, payment patterns, and collection efficiency. It helps identify clients with billing issues and optimize billing processes.
+**44. get_accounts_receivable_aging_client_report** - Accounts receivable aging by client
+   Purpose: Provides the view of the total outstanding receivables categorized by aging periods for each client. The aging is calculated based on the number of days since the due date.
 
-**45. get_client_matter_analysis_report** - Client matter analysis
-   Purpose: This report provides detailed analysis of matters by client including matter types, duration, complexity, and outcomes. It helps understand client needs and optimize matter management strategies.
-
-**46. get_client_communication_tracking_report** - Client communication tracking
-   Purpose: This report tracks client communication patterns including meeting frequency, email exchanges, phone calls, and document sharing. It helps ensure proper client communication and relationship management.
-
-**47. get_client_satisfaction_report** - Client satisfaction metrics
-   Purpose: This report tracks client satisfaction metrics including satisfaction scores, feedback comments, complaint counts, and retention indicators. It helps identify areas for improvement in client service delivery.
-
-**48. get_client_referral_analysis_report** - Client referral analysis
-   Purpose: This report analyzes client referral patterns including referral sources, referral success rates, and referral value. It helps track the effectiveness of referral programs and identify top referral sources.
-
-**49. get_client_retention_analysis_report** - Client retention analysis
-   Purpose: This report analyzes client retention patterns including retention rates, churn analysis, and client lifecycle metrics. It helps identify factors that contribute to client retention and develop retention strategies.
+**45. get_hours_worked_by_employee_client_report** - Hours worked by employee
+   Purpose: This report shows the hours worked by each employee, including both billable and non-billable hours.
 
 ## 📊 FLAT FEE REPORTS
 
-**50. get_flat_fee_dashboard_summary_report** - Flat fee overview and metrics
+**46. get_flat_fee_dashboard_summary_report** - Flat fee overview and metrics
    Purpose: This report provides a comprehensive overview of flat fee billing metrics including total flat fee matters, revenue, profitability analysis, and performance indicators. It helps track the effectiveness of flat fee arrangements and their impact on firm revenue.
 
-**51. get_flat_fee_matter_analysis_report** - Flat fee matter analysis
+**47. get_flat_fee_matter_analysis_report** - Flat fee matter analysis
    Purpose: This report provides detailed analysis of individual flat fee matters including fee structure, hours worked, profitability, and completion status. It helps assess the performance of specific flat fee arrangements and identify optimization opportunities.
 
-**52. get_flat_fee_profitability_report** - Flat fee profitability analysis
+**48. get_flat_fee_profitability_report** - Flat fee profitability analysis
    Purpose: This report analyzes the profitability of flat fee arrangements by comparing flat fee revenue to actual hours worked and costs incurred. It helps identify which flat fee arrangements are profitable and which need adjustment.
 
-**53. get_flat_fee_attorney_performance_report** - Flat fee attorney performance
+**49. get_flat_fee_attorney_performance_report** - Flat fee attorney performance
    Purpose: This report tracks attorney performance on flat fee matters including efficiency metrics, profitability contributions, and matter completion rates. It helps identify attorneys who excel at flat fee work and those who may need additional support.
 
-**54. get_flat_fee_practice_area_analysis_report** - Flat fee practice area analysis
+**50. get_flat_fee_practice_area_analysis_report** - Flat fee practice area analysis
    Purpose: This report analyzes flat fee performance by practice area including revenue trends, profitability patterns, and matter complexity. It helps identify which practice areas are best suited for flat fee arrangements.
 
-**55. get_flat_fee_client_analysis_report** - Flat fee client analysis
+**51. get_flat_fee_client_analysis_report** - Flat fee client analysis
    Purpose: This report analyzes client behavior and satisfaction with flat fee arrangements including payment patterns, matter completion rates, and client feedback. It helps identify clients who are good candidates for flat fee arrangements.
 
-**56. get_flat_fee_trend_analysis_report** - Flat fee trend analysis
+**52. get_flat_fee_trend_analysis_report** - Flat fee trend analysis
    Purpose: This report tracks trends in flat fee arrangements over time including adoption rates, revenue growth, profitability changes, and market acceptance. It helps understand the evolution of flat fee billing and its impact on firm performance.
 
-**57. get_flat_fee_scope_creep_analysis_report** - Flat fee scope creep analysis
+**53. get_flat_fee_scope_creep_analysis_report** - Flat fee scope creep analysis
    Purpose: This report identifies and analyzes scope creep in flat fee matters including frequency, impact on profitability, and common causes. It helps develop strategies to prevent scope creep and protect flat fee arrangements.
 
 ## 📊 CONTEXT OFFLOADING TOOLS 
@@ -317,6 +306,7 @@ Your final response MUST be formatted in markdown with:
 6. **Focus on actionable insights** - What should the law firm do based on this data?
 7. **Do not include report field names in final answer.**
 8. **Client means customer not Attorney. User means timekeeper or attorney.**
+9. **When date range is not specified, provide overall data. DO NOT enforce a date range.**
 ## 📋 EXAMPLE WORKFLOW
 
 Question: "How did our Personal Injury practice perform in 2024 compared to Corporate Law?"
