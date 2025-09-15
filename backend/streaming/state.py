@@ -108,3 +108,5 @@ class State(AgentState):
     files: Annotated[NotRequired[dict[str,str]], file_reducer]
     # Lawfirm rules
     lawfirm_rules: NotRequired[dict]
+    selected_reports: NotRequired[list[str]]
+    critique_on_report_selection: NotRequired[str]

@@ -6,7 +6,8 @@ Provides comprehensive law firm reporting and analytics capabilities.
 from .reports_toolkit import (
     ReportsToolkit,
     create_reports_toolkit,
-    reports_toolkit
+    reports_toolkit,
+    get_report_description
 )
 
 from .operations import (
@@ -79,6 +80,7 @@ __all__ = [
     'ReportsToolkit',
     'create_reports_toolkit', 
     'reports_toolkit',
+    'get_report_description',
     'DashboardReportsCatalog',
     
     # Individual report tools - Operations Dashboard

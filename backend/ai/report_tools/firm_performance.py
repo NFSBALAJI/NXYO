@@ -15,6 +15,7 @@ def get_firm_performance_key_kpis_report(filters: str = '', state: Annotated[dic
     ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, 
     ACTIVITY_CATEGORY, BILLABLE_AMOUNT, TIME_HOURS, EMPLOYEE_RATE, EMPLOYEE_COST, 
     GROSS_PROFIT, MATTER_COUNT
+    calculated fields: Price of menu Item = Gross Profit / Matter Count
     
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
@@ -64,7 +65,7 @@ def get_firm_performance_last_week_to_date_report(filters: str = '', state: Anno
     utilization rate.
     
     Available fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
-    
+    calculated fields: Utilization Rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",
@@ -91,7 +92,7 @@ def get_firm_performance_month_to_date_report(filters: str = '', state: Annotate
     utilization rate.
     
     Available fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
-    
+    calculated fields: Utilization Rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
     Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
     {
         "op": "and",

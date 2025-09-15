@@ -569,48 +569,56 @@ class InternalToolkit(BaseToolkit):
         return [todays_date_tool, get_table_details_tool, write_todos, ls, read_file, edit_file, human_clarification_tool, format_large_number_tool]
 
 @tool
-def add(a: int, b: int):
-    """Add two numbers"""
+def add(a: float, b: float):
+    """Add two numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: ADD TOOL : {a} + {b}")
     return a + b
 
 @tool
-def subtract(a: int, b: int):
-    """Subtract two numbers"""
+def subtract(a: float, b: float):
+    """Subtract two numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: SUBTRACT TOOL : {a} - {b}")
     return a - b
 
 @tool
-def multiply(a: int, b: int):
-    """Multiply two numbers"""
+def multiply(a: float, b: float):
+    """Multiply two numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: MULTIPLY TOOL : {a} * {b}")
     return a * b
 
 @tool
-def divide(a: int, b: int):
-    """Divide two numbers"""
+def divide(a: float, b: float):
+    """Divide two numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: DIVIDE TOOL : {a} / {b}")
     return a / b
 
 @tool
-def percent(a: int, b: int):
-    """Calculate the percentage of two numbers"""
+def percent(a: float, b: float):
+    """Calculate the percentage of two numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: PERCENT TOOL : {a} / {b} * 100")
     return (a / b) * 100
 
 @tool
-def average(list: list[int]):
-    """Calculate the average of a list of numbers"""
+def average(list: list[float]):
+    """Calculate the average of a list of numbers (supports int, float, and other numeric types)"""
+    print(f"DEBUG: AVERAGE TOOL : {list}")
     return sum(list) / len(list)
 
 @tool
-def add_all(list: list[int]):
-    """Add all numbers in a list"""
+def add_all(list: list[float]):
+    """Add all numbers in a list (supports int, float, and other numeric types)"""
+    print(f"DEBUG: ADD_ALL TOOL : {list}")
     return sum(list)
 
 @tool
-def max(list: list[int]):
-    """Find the maximum number in a list"""
+def max(list: list[float]):
+    """Find the maximum number in a list (supports int, float, and other numeric types)"""
+    print(f"DEBUG: MAX TOOL : {list}")
     return max(list)
 
 @tool
-def min(list: list[int]):
-    """Find the minimum number in a list"""
+def min(list: list[float]):
+    """Find the minimum number in a list (supports int, float, and other numeric types)"""
     return min(list)
 
 class MathsToolkit(BaseToolkit):

@@ -5,7 +5,7 @@ Exposes all available report tools with filtering capabilities.
 """
 
 from typing import List
-from langchain_core.tools import BaseTool, BaseToolkit
+from langchain_core.tools import BaseTool, BaseToolkit, tool
 from backend.ai.report_tools.operations import (
     get_firm_overview_report,
     get_billed_vs_collected_by_user,
@@ -58,6 +58,44 @@ from backend.ai.report_tools.partner_dashboard import (
     get_employee_hours_matters_originated_by_partner_report,
     get_partner_accounts_receivable_aging_report
 )
+
+from backend.ai.report_tools.wip_trust_dashboard import (
+    get_trust_overview_report,
+    get_trust_shortfall_report,
+    get_trust_aging_report
+)
+
+from backend.ai.report_tools.flat_fee_reports import (
+    get_flat_fee_tile_report,
+    get_flat_fee_allocation_report,
+    get_flat_fee_profitability_report,
+    get_percentage_allocation_of_flat_fees_report,
+    get_flat_fee_profitability_across_matter_types_report,
+    get_number_of_flat_fee_matters_closed_per_month_report,
+    get_matter_type_analysis_report,
+    get_matter_at_risk_report
+)
+
+
+@tool
+def get_report_description(report_name: str) -> str:
+    """
+    Get the description of a specific report tool by its name.
+    
+    Args:
+        report_name: The name of the report tool (e.g., 'get_firm_overview_report')
+        
+    Returns:
+        The description of the report tool, or an error message if not found
+    """
+    # Create a temporary toolkit instance to get the tool
+    toolkit = ReportsToolkit()
+    tool = toolkit.get_tool_by_name(report_name)
+    
+    if tool is None:
+        return f"Report '{report_name}' not found. Available reports: {', '.join(toolkit.get_tool_names())}"
+    
+    return tool.description
 
 
 class ReportsToolkit(BaseToolkit):
@@ -116,7 +154,25 @@ class ReportsToolkit(BaseToolkit):
             get_avg_rate_by_practice_area_partner_report,
             get_revenue_by_top_clients_report,
             get_employee_hours_matters_originated_by_partner_report,
-            get_partner_accounts_receivable_aging_report
+            get_partner_accounts_receivable_aging_report,
+            
+            # WIP & Trust Dashboard Tools
+            get_trust_overview_report,
+            get_trust_shortfall_report,
+            get_trust_aging_report,
+            
+            # Flat Fee Reports Tools
+            get_flat_fee_tile_report,
+            get_flat_fee_allocation_report,
+            get_flat_fee_profitability_report,
+            get_percentage_allocation_of_flat_fees_report,
+            get_flat_fee_profitability_across_matter_types_report,
+            get_number_of_flat_fee_matters_closed_per_month_report,
+            get_matter_type_analysis_report,
+            get_matter_at_risk_report,
+            
+            # Utility Tools
+            get_report_description
         ]
     
     def get_tools(self) -> List[BaseTool]:
@@ -180,5 +236,6 @@ reports_toolkit = create_reports_toolkit()
 __all__ = [
     'ReportsToolkit',
     'create_reports_toolkit',
-    'reports_toolkit'
+    'reports_toolkit',
+    'get_report_description'
 ]

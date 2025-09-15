@@ -8,7 +8,8 @@ def get_flat_fee_tile_report(filters: str = '', state: Annotated[dict, InjectedS
     """
     Return rows from the Flat Fee Tile report with optional filters.
     
-    This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing.
+    This report provides a comprehensive overview of flat fee matters, focusing on workload, billing, profitability, and efficiency. 
+    It's a high-level financial and operational snapshot used by law firms to track performance metrics related to flat fee billing.
     
     Available fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, YEAR, MONTH, 
     MATTER_CLOSE_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
@@ -31,7 +32,7 @@ def get_flat_fee_allocation_report(filters: str = '', state: Annotated[dict, Inj
     """
     Return rows from the Flat Fee Allocation report with optional filters.
     
-    This report shows the flat fee allocation for each attorney based on the non-billable hours (where the rate is 0) worked by them.
+    This report shows the flat fee allocation for each attorney based on the non-billable hours worked by them (where the rate is 0).
     
     Available fields: MATTER_ID, MATTER_NUMBER, ATTORNEY_NAME, MATTER_OPEN_DATE, 
     MATTER_STATUS, MATTER_BILLING_METHOD, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, 
@@ -55,7 +56,7 @@ def get_flat_fee_profitability_report(filters: str = '', state: Annotated[dict, 
     """
     Return rows from the Flat Fee Profitability report with optional filters.
     
-    This report shows the profitability amount based on the non-billable hours (where the rate is 0) worked by the attorney. This report contains the data for only those Matters whose Matter billing method is "flat".
+    This report shows the profitability amount based on the non-billable hours worked by the attorney(where the rate is 0). This report contains the data for only those Matters whose Matter billing method is "flat".
     
     Available fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, 
     PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, 
