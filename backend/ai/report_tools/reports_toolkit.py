@@ -7,6 +7,7 @@ Exposes all available report tools with filtering capabilities.
 from typing import List
 from langchain_core.tools import BaseTool, BaseToolkit, tool
 from backend.ai.report_tools.operations import (
+    biilled_and_collected_by_matters,
     get_firm_overview_report,
     get_billed_vs_collected_by_user,
     get_attorney_utilization_rate_report,
@@ -14,7 +15,8 @@ from backend.ai.report_tools.operations import (
     get_wip_matters_report,
     get_avg_case_value_by_practice_area,
     get_rolling_avg_total_monthly_expenses_report,
-    get_employee_head_count_report
+    get_employee_head_count_report,
+    get_yoy_billed_and_collected_report
 )
 
 from backend.ai.report_tools.employee_dashboard import (
@@ -89,6 +91,7 @@ def get_report_description(report_name: str) -> str:
         The description of the report tool, or an error message if not found
     """
     # Create a temporary toolkit instance to get the tool
+    print(f"DEBUG: GET REPORT DESCRIPTION TOOL : {report_name}")
     toolkit = ReportsToolkit()
     tool = toolkit.get_tool_by_name(report_name)
     
@@ -118,7 +121,8 @@ class ReportsToolkit(BaseToolkit):
             get_avg_case_value_by_practice_area,
             get_rolling_avg_total_monthly_expenses_report,
             get_employee_head_count_report,
-            
+            get_yoy_billed_and_collected_report,
+            biilled_and_collected_by_matters,
             # Employee Dashboard Tools
             get_employee_tiles_report,
             get_average_rate_by_practice_area_report,

@@ -73,6 +73,7 @@ class UserAgentPool:
                 start_time = time.time()
                 
                 llm = GroqLLM().get_o4mini_ai_model()
+                llm_gpt_5 = GroqLLM().get_gpt_5_ai_model()
                 
                 # Get role-specific description
                 role_description = get_description_from_role_json(custom_role_key)
@@ -80,7 +81,7 @@ class UserAgentPool:
                 prompt_template = PLAN_AND_ANSWER_PROMPT_V7
                 
                 self._planned_answer_agents[user_id_key] = create_react_agent(
-                    llm,
+                    llm_gpt_5,
                     tools=tools,
                     prompt=prompt_template.format(
                         role = custom_role_key,

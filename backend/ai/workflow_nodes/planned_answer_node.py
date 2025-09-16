@@ -131,7 +131,7 @@ def create_planned_answer_node(state: State) -> dict:
             agent_input,
             config
         )
-        
+        final_answer = GroqLLM().fetch_llm_response_gpt5(output, logger)
         messages = output['messages']
         logger.debug("Agent execution messages received", extra={
             "workflow_step": "planned_answer_messages",

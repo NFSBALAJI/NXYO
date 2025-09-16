@@ -856,8 +856,10 @@ Analyze the query by synthesizing internal data using the available report tools
 **3. Available Tools & Usage**
 
 **Report Tools:**
-You have access to a suite of report tools to gather internal data. These tools replace the need for direct database queries. You MUST use these tools to answer questions about the firm's performance.
-
+You have access to a suite of report tools to gather internal data. Each report tool also has fields which can be filtered. they are very important as they decide how data grouped and how can it be filtered.
+These tools replace the need for direct database queries. 
+You MUST use these tools to answer questions about the firm's performance.
+Important thing to understand is that these report are created to track lawfirm KPIs. We are reusing them for answering queries.
 *   **`get_firm_overview_report`**: It gives a high-level summary of KPIs including Open Matters, WIP, Billing, Collections, Credits, and Accounts Receivable.
 *   **`get_billed_vs_collected_by_user`**: Billed vs. Collection by User provides an overview of the total amount billed and the amount collected for each timekeeper or attorney. It helps assess individual performance in terms of revenue generation and collection efficiency. This metric is key to identifying gaps between billing and actual cash inflow.
 *   **`get_attorney_utilization_rate_report`**: Attorney Utilization refers to the percentage of an attorney's available working hours that are spent on billable client work. It helps track attorney productivity by comparing billable hours logged against target hours. A higher utilization rate typically indicates better productivity and profitability.
@@ -905,7 +907,7 @@ You have access to a suite of report tools to gather internal data. These tools 
 *   **`get_billed_and_collection_by_matters_client_report`**: Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.
 *   **`get_accounts_receivable_aging_client_report`**: Provides the view of the total outstanding receivables categorized by aging periods for each client. The aging is calculated based on the number of days since the due date.
 *   **`get_hours_worked_by_employee_client_report`**: This report shows the hours worked by each employee, including both billable and non-billable hours.
-
+*   **`get_yoy_billed_and_collected_report`**: Enables year-over-year (YOY) comparison of billing and collections to uncover trends and evaluate financial growth.
 **Other Tools:**
 *   **`human_clarification_tool(question)`**: Use when the query is vague or missing critical details.
 *   **`TavilySearch`**: Use for external research and industry benchmarks.
@@ -980,11 +982,12 @@ EXAMPLES:
 - "P&L for litigation dept" → "Profit and Loss (P&L - Profit and Loss) for litigation department (dept - department)"
 - "What is our revenue FTE per employee" → "What is our revenue Full-Time Equivalent (FTE - total hours worked by full-time employee / number of available hours per month) per employee"
 - Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
+- Show me YOY comparison by month for 2024 and 2025 for billed hrs -> Show me YOY (YOY - Year Over Year) comparison by month for 2024 and 2025 for billed hrs
 
 NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
 - "List revenue by attorney last month" → "List revenue by attorney last month"
 - "Show total clients by practice area" → "Show total clients by practice area"
-
+-"show me total billable and non-billable hours for 2025" → "show me total billable and non-billable hours for 2025"
 Original Query: {query}
 
 Enhanced Query (either return the original query unchanged OR expand abbreviations with brackets as specified):"""

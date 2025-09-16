@@ -286,6 +286,15 @@ async def _handle_new_message(client_id: str, user_message: str, thread_id: str,
                     # Re-raise the exception from the thread in the main async context
                     logger.error(f"Workflow exception in thread: {chunk}")
                     raise chunk
+                current_node_name = None
+                if isinstance(chunk, dict):
+                    # For 'updates' or 'values' modes
+                    current_node_name = next((key for key in chunk if key != '__interrupt__'), None)
+                    # Optionally, use node name in a more official way if streaming mode or future API gives it elsewhere
+                    if "langgraph_node" in chunk:
+                        current_node_name = chunk["langgraph_node"]
+                elif hasattr(chunk, "metadata") and "langgraph_node" in chunk.metadata:
+                    current_node_name = chunk.metadata["langgraph_node"]
 
                 logger.debug(f"Workflow chunk received: {list(chunk.keys()) if chunk else 'empty'}")
 
@@ -349,6 +358,18 @@ async def _handle_new_message(client_id: str, user_message: str, thread_id: str,
                         database_progress_started = True
                         logger.debug(f"Database node processing started for thread {thread_id}")
                     continue  # Subsequent database progress is handled by callbacks
+                
+                # Report-based answer node progress is handled by the callback system
+                # No need for additional progress messages here
+                if current_node_name == 'report_based_answer_node':
+                    if not database_progress_started:
+                        # Send an initial message that we're starting report analysis
+                        initial_report_message = convert_nodes_to_user_message([current_node_name])
+                        if initial_report_message:
+                            await manager.send_message(client_id, {"progress": initial_report_message})
+                        database_progress_started = True
+                        logger.debug(f"Report-based answer node processing started for thread {thread_id}")
+                    continue  # Subsequent report progress is handled by callbacks
                 
                 # Send progress messages for all other workflow nodes
                 if chunk:

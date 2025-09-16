@@ -9,6 +9,7 @@ from langchain_core.prompts import PromptTemplate
 category_decision_logger = get_component_logger("category_decision")
 
 def make_category_decision(state: State, model:str=None):
+    
     category_schema = [ResponseSchema(name="step", description="The category of the query")]
     output_parser = StructuredOutputParser.from_response_schemas(category_schema)
     format_instructions = output_parser.get_format_instructions()
@@ -25,7 +26,16 @@ def make_category_decision(state: State, model:str=None):
     output = chain.invoke({"query": state['query']})
     print(f"Category output {output}")
     category = output.step
-    return {"category": category, "graph":''}
+    
+    # Return both the category decision and the cleared state variables
+    return {
+        "category": category, 
+        "graph": '',
+        "critique_on_report_selection": "",
+        "selected_reports": "",
+        "answer": "",
+        "complete_context": "",
+    }
 
 def make_query_type_decision(state: State, model:str=None):
     query_type_schema = [ResponseSchema(name="type", description="The type of the query")]

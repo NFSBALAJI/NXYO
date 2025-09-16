@@ -1,5 +1,7 @@
 import math
 import types
+import pandas as pd
+import re
 from langchain_community.tools import tool
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import InjectedToolCallId
@@ -336,9 +338,23 @@ def write_todos(todos: list[Todo], tool_call_id: Annotated[str,InjectedToolCallI
         }
     )
 
+@tool
 def ls(state: Annotated[State, InjectedState]) -> list[str]:
     """List all files"""
-    return list(state.get("files", {}).keys())
+    try:
+        print(f"DEBUG: LS TOOL - State type: {type(state)}")
+        print(f"DEBUG: LS TOOL - State keys: {list(state.keys()) if hasattr(state, 'keys') else 'No keys method'}")
+        
+        if hasattr(state, 'get'):
+            files = state.get("files", {})
+            print(f"DEBUG: LS TOOL - Files from state: {files}")
+            return list(files.keys())
+        else:
+            print(f"DEBUG: LS TOOL - State is not dict-like, returning empty list")
+            return []
+    except Exception as e:
+        print(f"DEBUG: LS TOOL - Error: {str(e)}")
+        return []
 
 
 @tool(description=READ_FILE_TOOL_DESCRIPTION)
@@ -566,7 +582,7 @@ class InternalToolkit(BaseToolkit):
     """Internal tools for database operations."""
     
     def get_tools(self):
-        return [todays_date_tool, get_table_details_tool, write_todos, ls, read_file, edit_file, human_clarification_tool, format_large_number_tool]
+        return [todays_date_tool, write_todos, ls, read_file, edit_file, human_clarification_tool, format_large_number_tool]
 
 @tool
 def add(a: float, b: float):
@@ -626,3 +642,150 @@ class MathsToolkit(BaseToolkit):
     def get_tools(self):
         maths_tools = [add, subtract, multiply, divide, percent, average, add_all, max, min]
         return maths_tools
+
+@tool
+def markdown_table_operations_tool(table: str, filter: str = "", sort: str = "", limit: int = 0) -> str:
+    """
+    Filter and sort a markdown table by converting it to a pandas DataFrame.
+    
+    Args:
+        table: Markdown table as a string
+        filter: Filter criteria in format "column:value" or "column:operator:value" (e.g., "age:>25", "name:contains:John")
+        sort: Sort criteria in format "column:asc" or "column:desc" (e.g., "name:asc", "age:desc")
+        limit: Maximum number of rows to return (0 means no limit)
+    
+    Returns:
+        Filtered, sorted, and limited markdown table as a string
+    """
+    try:
+        # Parse markdown table into pandas DataFrame
+        lines = table.strip().split('\n')
+        
+        # Find the table header (line with | separators)
+        header_line = None
+        separator_line = None
+        data_start_idx = 0
+        
+        for i, line in enumerate(lines):
+            if '|' in line and not line.strip().startswith('|---'):
+                if header_line is None:
+                    header_line = line
+                    data_start_idx = i + 1
+                elif separator_line is None and '---' in line:
+                    separator_line = line
+                    data_start_idx = i + 1
+                elif separator_line is not None:
+                    break
+        
+        if header_line is None:
+            return "Error: No valid markdown table found"
+        
+        # Extract column names
+        columns = [col.strip() for col in header_line.split('|') if col.strip()]
+        
+        # Extract data rows
+        data_rows = []
+        for line in lines[data_start_idx:]:
+            if '|' in line and line.strip():
+                row = [cell.strip() for cell in line.split('|') if cell.strip()]
+                if len(row) == len(columns):
+                    data_rows.append(row)
+        
+        # Create DataFrame
+        df = pd.DataFrame(data_rows, columns=columns)
+        
+        # Apply filters if specified
+        if filter.strip():
+            filter_parts = filter.split(':')
+            if len(filter_parts) >= 2:
+                column = filter_parts[0].strip()
+                if column not in df.columns:
+                    return f"Error: Column '{column}' not found in table. Available columns: {list(df.columns)}"
+                
+                if len(filter_parts) == 2:
+                    # Simple equality filter: column:value
+                    value = filter_parts[1].strip()
+                    df = df[df[column].astype(str).str.contains(value, case=False, na=False)]
+                elif len(filter_parts) == 3:
+                    # Operator filter: column:operator:value
+                    operator = filter_parts[1].strip()
+                    value = filter_parts[2].strip()
+                    
+                    # Try to convert to numeric for numeric operations
+                    try:
+                        df[column] = pd.to_numeric(df[column], errors='ignore')
+                        value = float(value)
+                    except:
+                        pass
+                    
+                    if operator == '>':
+                        df = df[df[column] > value]
+                    elif operator == '>=':
+                        df = df[df[column] >= value]
+                    elif operator == '<':
+                        df = df[df[column] < value]
+                    elif operator == '<=':
+                        df = df[df[column] <= value]
+                    elif operator == '==':
+                        df = df[df[column] == value]
+                    elif operator == '!=':
+                        df = df[df[column] != value]
+                    elif operator == 'contains':
+                        df = df[df[column].astype(str).str.contains(value, case=False, na=False)]
+                    elif operator == 'not_contains':
+                        df = df[~df[column].astype(str).str.contains(value, case=False, na=False)]
+                    else:
+                        return f"Error: Unsupported operator '{operator}'. Supported: >, >=, <, <=, ==, !=, contains, not_contains"
+        
+        # Apply sorting if specified
+        if sort.strip():
+            sort_parts = sort.split(':')
+            if len(sort_parts) == 2:
+                column = sort_parts[0].strip()
+                direction = sort_parts[1].strip().lower()
+                
+                if column not in df.columns:
+                    return f"Error: Column '{column}' not found in table. Available columns: {list(df.columns)}"
+                
+                if direction not in ['asc', 'desc']:
+                    return f"Error: Sort direction must be 'asc' or 'desc', got '{direction}'"
+                
+                # Try to convert to numeric for proper sorting
+                try:
+                    df[column] = pd.to_numeric(df[column], errors='ignore')
+                except:
+                    pass
+                
+                df = df.sort_values(by=column, ascending=(direction == 'asc'))
+            else:
+                return f"Error: Sort format should be 'column:asc' or 'column:desc', got '{sort}'"
+        
+        # Apply limit if specified
+        if limit > 0:
+            df = df.head(limit)
+        
+        # Convert back to markdown table
+        if df.empty:
+            return "No data matches the filter criteria."
+        
+        # Create markdown table
+        markdown_lines = []
+        
+        # Header
+        header = '| ' + ' | '.join(df.columns) + ' |'
+        markdown_lines.append(header)
+        
+        # Separator
+        separator = '|' + '|'.join([' --- ' for _ in df.columns]) + '|'
+        markdown_lines.append(separator)
+        
+        # Data rows
+        for _, row in df.iterrows():
+            data_row = '| ' + ' | '.join([str(cell) for cell in row.values]) + ' |'
+            markdown_lines.append(data_row)
+        result = '\n'.join(markdown_lines)
+        print(f"DEBUG: MARKDOWN TABLE OPERATIONS TOOL : {result}")
+        return result
+        
+    except Exception as e:
+        return f"Error processing table: {str(e)}"

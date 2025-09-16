@@ -66,6 +66,13 @@ class GroqLLM:
             reasoning=reasoning,
             stream_usage=True,  # Enable token usage tracking in streaming
         )
+        self.open_gpt_5_ai_model = ChatOpenAI(
+            model_name="gpt-5-2025-08-07",
+            max_tokens=10000,
+            openai_api_key=OPENAI_API_KEY,
+            reasoning=reasoning,
+            stream_usage=True,  # Enable token usage tracking in streaming
+        )
         
         # Initialize OpenAI client for embeddings
         if OPENAI_API_KEY:
@@ -81,6 +88,9 @@ class GroqLLM:
 
     def get_gpt_5_mini_ai_model(self):
         return self.open_gpt_5_mini_ai_model
+
+    def get_gpt_5_ai_model(self):
+        return self.open_gpt_5_ai_model
     
     def get_structured_response(
         self,

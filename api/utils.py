@@ -31,7 +31,9 @@ def convert_nodes_to_user_message(node_names):
         'final_analysis_answer': 'Nyxo is preparing comprehensive analysis...',
         'explorer_node': 'Nyxo is exploring information...',
         'synthesizer_node': 'Nyxo is synthesizing findings...',
-        'create_sections_node': 'Nyxo is creating report sections...'
+        'create_sections_node': 'Nyxo is creating report sections...',
+        'report_based_answer_report_selection_node': '🤔 Nyxo is deciding which report to use...',
+        'report_based_answer_report_selection_reflection_node': '🙄 Nyxo is validating on report selection Making sure correct reports are selecte...',
     }
     primary_node = node_names[0] if node_names else None
     return node_mappings.get(primary_node, 'Nyxo is processing your request...')
