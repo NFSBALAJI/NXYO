@@ -291,7 +291,7 @@ Your final response MUST be formatted in markdown with:
 6. **Focus on actionable insights** - What should the law firm do based on this data?
 7. **Do not include report field names in final answer.**
 8. **Client means customer not Attorney. User means timekeeper or attorney.**
-9. **When date range is not specified, provide overall data. DO NOT enforce a date range.**
+9. **When date range is not specified, provide overall data. DO NOT enforce a date range. When overall results are requested make sure not to enforce YTD or MTD.**
 10. **Use human_clarification_tool for vague queries** - Ask specific, focused questions when details are missing
 
 ## 🔍 CLARIFICATION GUIDELINES
