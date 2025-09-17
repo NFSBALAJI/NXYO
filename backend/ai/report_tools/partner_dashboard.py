@@ -7,7 +7,7 @@ from backend.ai.report_tools.report_tools_common import _execute_report_query
 def get_partner_dashboard_kpi_tiles_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Partner Dashboard KPI Tiles Report with optional filters.
-    
+    This report is for partners only does not give firm-wide view.
     This Report Shows the YTD and MTD values for KPIs such as Billable hours, Invoice Amount, 
     Flat / Contingency Hrs, Collection, Non Billable Hrs, Total Utilization, Realization, 
     credit issued, Draw (This is based on Client what info they want. But it could be trust applied), 
@@ -37,7 +37,8 @@ def get_opened_pending_closed_matters_report(filters: str = '', state: Annotated
     """
     Return rows from the Opened, Pending and Closed Matters report with optional filters.
     
-    Shows the number of matters based on the opened, closed and pending date. 
+    Shows the number of matters based on the opened, closed and pending date for partners only.
+    So this report is filtered for partners only. does not give firm-wide view.
     Here opened, closed and pending matters are per month but not filtered by year.
     
     Available fields: MATTER_ID, DATES, MONTH, YEAR, OPEN_DATE, CLOSE_DATE, MATTER_NUMBER, 
@@ -59,7 +60,7 @@ def get_opened_pending_closed_matters_report(filters: str = '', state: Annotated
 def get_avg_rate_by_practice_area_partner_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Avg. Rate by Practice Area report with optional filters.
-    
+    This report is for partners only does not give firm-wide view.
     This metric shows the average hourly rate charged per practice area, calculated by dividing 
     the billed amount by the billed hours, excluding any expenses. It helps evaluate pricing 
     consistency and profitability across different legal services.
@@ -83,7 +84,7 @@ def get_avg_rate_by_practice_area_partner_report(filters: str = '', state: Annot
 def get_revenue_by_top_clients_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Revenue by Top Clients report with optional filters.
-    
+    This report is for partners only does not give firm-wide view.    
     Revenue by Top Clients highlights the clients with the highest billed time amounts, showing 
     who contributes the most to the firm's revenue. This helps identify key clients and prioritize 
     relationship management and service quality.
@@ -108,7 +109,7 @@ def get_revenue_by_top_clients_report(filters: str = '', state: Annotated[dict, 
 def get_employee_hours_matters_originated_by_partner_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Employee and Hours on Matters Originated by Partner report with optional filters.
-    
+    This report is for partners only does not give firm-wide view.
     This will show the hours on matters originated by the partner.
     
     Available fields: DATE_RANGE, YEAR, MONTH, MATTER_NUMBER, MATTER_DESCRIPTION, RESPONSIBLE_ATTORNEY, 
@@ -131,7 +132,7 @@ def get_employee_hours_matters_originated_by_partner_report(filters: str = '', s
 def get_partner_accounts_receivable_aging_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Account Receivable Aging report with optional filters.
-    
+    This report is for partners only does not give firm-wide view.
     The amount which is not paid yet shown in different buckets based on the dues date.
     
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 

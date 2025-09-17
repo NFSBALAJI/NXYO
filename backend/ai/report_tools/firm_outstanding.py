@@ -12,7 +12,7 @@ def get_firm_level_accounts_receivable_report(filters: str = '', state: Annotate
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    
+    Key highlights: Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days), calculates due amounts and days overdue, and provides matter-level breakdown with responsible and originating attorney information. 
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -23,7 +23,7 @@ def get_firm_level_accounts_receivable_report(filters: str = '', state: Annotate
         "op": "and",
         "conditions": [
             {"field": "PRACTICE_AREA", "op": "=", "value": "Corporate Law"},
-            {"field": "DUE_DAYS", "op": ">", "value": 30}
+            {"field": "BUCKET", "op": "IN", "value": ["31-60 Days", "61-90 Days","91+ Days"]}
         ]
     }
     """
@@ -36,7 +36,7 @@ def get_accounts_receivable_aging_report(filters: str = '', state: Annotated[dic
     
     Provides the view of the total outstanding receivables categorized by aging periods for each clients. 
     The aging is calculated based on the number of days since the due date.
-    
+    Key highlights: Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days), calculates due amounts and days overdue from invoice date, and provides comprehensive matter-level breakdown with attorney assignments.
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -62,7 +62,8 @@ def get_outstanding_amount_by_clients_report(filters: str = '', state: Annotated
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    
+    Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days) grouped by client, calculates due amounts and days overdue from invoice date, and provides comprehensive matter-level breakdown with attorney assignments.
+    data can be fetched by aging bucket as well.
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -73,7 +74,7 @@ def get_outstanding_amount_by_clients_report(filters: str = '', state: Annotated
         "op": "and",
         "conditions": [
             {"field": "CUSTOMER_NAME", "op": "LIKE", "value": "%Corp%"},
-            {"field": "DUE_AMOUNT", "op": ">", "value": 10000}
+            {"field": "BUCKET", "op": "IN", "value": ["31-60 Days", "61-90 Days","91+ Days"]}
         ]
     }
     """
@@ -88,7 +89,7 @@ def get_outstanding_amount_by_practice_area_report(filters: str = '', state: Ann
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    
+    Key highlights: Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days) grouped by practice area, calculates due amounts and days overdue from invoice date, and provides comprehensive matter-level breakdown with attorney assignments. 
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -99,7 +100,7 @@ def get_outstanding_amount_by_practice_area_report(filters: str = '', state: Ann
         "op": "and",
         "conditions": [
             {"field": "PRACTICE_AREA", "op": "=", "value": "Personal Injury"},
-            {"field": "DUE_AMOUNT", "op": ">", "value": 5000}
+            {"field": "BUCKET", "op": "IN", "value": ["31-60 Days", "61-90 Days","91+ Days"]}
         ]
     }
     """
@@ -114,7 +115,7 @@ def get_accounts_receivable_aging_details_report(filters: str = '', state: Annot
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    
+    Key highlights: Shows detailed invoice-level AR information with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days), calculates due amounts and days overdue from invoice date, and provides complete matter-level details including attorney assignments and practice areas.
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -125,7 +126,7 @@ def get_accounts_receivable_aging_details_report(filters: str = '', state: Annot
         "op": "and",
         "conditions": [
             {"field": "RESPONSIBLE_ATTORNEY", "op": "=", "value": "John Smith"},
-            {"field": "DUE_DAYS", "op": "BETWEEN", "value": [31, 90]}
+            {"field": "BUCKET", "op": "IN", "value": ["31-60 Days", "61-90 Days","91+ Days"]}
         ]
     }
     """

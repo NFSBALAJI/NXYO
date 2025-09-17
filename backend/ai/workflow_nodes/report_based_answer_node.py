@@ -293,6 +293,7 @@ Your final response MUST be formatted in markdown with:
 8. **Client means customer not Attorney. User means timekeeper or attorney.**
 9. **When date range is not specified, provide overall data. DO NOT enforce a date range. When overall results are requested make sure not to enforce YTD or MTD.**
 10. **Use human_clarification_tool for vague queries** - Ask specific, focused questions when details are missing
+11. Complete data should be provided to user do not try truncate or summerize unless user asks for it.
 
 ## 🔍 CLARIFICATION GUIDELINES
 
@@ -548,12 +549,15 @@ def report_based_answer_node(state: State) -> State:
 
 
 REPORT_SELECTION_PROMPT = """ You are data analyst for a law firm. You have access to list of reports and their descriptions.
-your job is to select the reports from list which are most relevant to question and can fetch the data required to answer the question.
+First understand the intent of the question.
+Your job is to select the reports from list which are most relevant to question and can fetch the data required to answer the question.
 The given reports are created to track differnt KPIs and SLAs of law firm. 
-Each report plays a specific role in this tracking. You must understand this when choosing the reports. Also try to be precise when selecting reports only select mutiple reports if its necessary. 
+Each report plays a specific role in this tracking. You must understand this when choosing the reports. 
+To make the decision you must fetch the description of the report using get_report_description tool. NEVER select report just from the name of the report.
+Once you understand the description of report, then verify if it is sufficient to answer the question. If not select a different report.
+Available fields from report description play critical role as a report might not have all required fields.
+Also try to be precise when selecting reports only select mutiple reports if its necessary. 
 Try and establish relationship between reports if the data is not directly available in the report.
-Use get_report_description tool to get the description of the report.
-
 
 **Reports:**
 {reports}
@@ -586,7 +590,7 @@ def report_based_answer_report_selection_node(state: State) -> State:
     else:
         selected_reports = content.split(",")
     state['selected_reports'] = selected_reports
-    logger.info(f"Report based answer report selection node state: {state}", extra={
+    logger.info(f"Report based answer report selection node state: {state['selected_reports']}", extra={
         "workflow_step": "report_based_answer_report_selection_node_state",
         "thread_id": state['thread_id'],
         "user_id": state['user_id']

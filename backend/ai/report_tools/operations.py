@@ -9,7 +9,8 @@ def get_firm_overview_report(filters: str = '', state: Annotated[dict, InjectedS
     Return rows from the Firm Overview report with optional filters.
     
     It gives a high-level summary of KPIs including Open Matters, WIP, Billing, Collections, Credits, and Accounts Receivable.
-    Total matters here are both opened and closed matters.
+    Key highlights: Shows total open matters count, tracks monthly billing performance (time and expense amounts), 
+    monitors collection efficiency and realization rates, and displays work-in-progress and accounts receivable balances.
     
     Available fields: YEAR, MONTH, TOTAL_MATTERS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, 
     COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, WIP, BILLED_AMOUNT, COLLECTED_AMOUNT, CREDITS_ISSUED
@@ -33,6 +34,9 @@ def get_billed_vs_collected_by_user(filters: str = '', state: Annotated[dict, In
     Billed vs. Collection by User provides an overview of the total amount billed and the amount collected for each timekeeper or attorney. 
     It helps assess individual performance in terms of revenue generation and collection efficiency. 
     This metric is key to identifying gaps between billing and actual cash inflow.
+    Key highlights: Shows monthly billing activity (time and expense entries) versus actual collections 
+    received, tracks both time and expense categories separately, and provides comprehensive 
+    attorney-level metrics including responsible and originating attorney details.
     
     Available fields: DATES, YEAR, MONTH, TYPE, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
     ATTORNEY_NAME, CUSTOMER_NAME, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, PRACTICE_AREA, 
@@ -56,11 +60,16 @@ def get_attorney_utilization_rate_report(filters: str = '', state: Annotated[dic
     A higher utilization rate typically indicates better productivity and profitability.
     NONBILLABLE_HOURS : is target hours for non-billable hours.
     BILLABLE_HOURS : is target hours for billable hours.
+
+    Key highlights: Shows daily utilization metrics with weekly and monthly breakdowns, 
+    tracks both billable and non-billable hours separately, and provides comprehensive 
+    attorney-level productivity analysis including working hours and activity counts.
     
     Available fields: CUST_DATE, YEAR, MNT, QUARTER, PERIOD, WEEK, ISO_WEEK, DAY_NAME, 
     WORKING_HOURS, NONBILLABLE_HOURS, BILLABLE_HOURS, ATTORNEY_ID, ATTORNEY_NAME, 
     WEEK_COUNT, WEEKLY_HOURS, ACTIVITY_COUNT, BILLABLE_HRS, NON_BILLABLE_HRS, 
     BILLABLE_PER, NON_BILLABLE_PER, SOURCE
+
     calculated fields:
     Billable Utilization Rate = (Actual Billable Hrs/ Target Billable Hrs) * 100
     Non-Billable Utilization Rate = (Actual Non-Billable Hrs/ Target Non-Billable Hrs) * 100
@@ -75,8 +84,13 @@ def get_monthly_revenue_performance_by_practice_area(filters: str = '', state: A
     """
     Return rows from the Monthly Revenue Performance by Practice Area report with optional filters.
     
-    Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time.
+    Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. 
+    It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time.
     
+    Key highlights: Shows monthly revenue performance by practice area with billed amounts versus actual 
+    collections, tracks both responsible and originating attorney contributions, and provides matter-level
+    details for comprehensive practice area analysis.
+
     Available fields: DATES, YEAR, MONTH, TYPE, MATTER_STATUS, PRACTICE_AREA, 
     RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ATTORNEY_NAME, CUSTOMER_NAME, 
     MATTER_ID, BILLING_METHOD, MATTER_NUMBER, INVOICE_NUMBER, TOTAL, BILLED_AMOUNT, 
@@ -92,8 +106,13 @@ def get_wip_matters_report(filters: str = '', state: Annotated[dict, InjectedSta
     """
     Return rows from the WIP Matters report with optional filters.
     
-    WIP Matters report provides detailed insights into Work-in-Progress (WIP) amounts for each matter. It highlights matters where billable work has been recorded but not yet invoiced. This helps identify areas with high unbilled time or expenses, enabling teams to prioritize billing actions. Monitoring WIP is crucial for improving cash flow and converting effort into revenue promptly.
-    
+    WIP Matters report provides detailed insights into Work-in-Progress (WIP) amounts for each matter. 
+    It highlights matters where billable work has been recorded but not yet invoiced. 
+    This helps identify areas with high unbilled time or expenses, enabling teams to prioritize billing 
+    actions. Monitoring WIP is crucial for improving cash flow and converting effort into revenue promptly.
+    Key highlights: Shows unbilled and draft time entries with detailed matter information, excludes 
+    flat fee and contingency matters, filters out Real Estate Closing practice area, and provides 
+    comprehensive activity-level details for billing prioritization.
     Available fields: ACTIVITY_YEAR, ACTIVITY_MONTH, MATTER_ID, MATTER_NUMBER, 
     MATTER_DESCRIPTION, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
     ACTIVITY_DATE, DESCRIPTION, CUSTOMER_NAME, ROUND_QTY_HRS, RATE, FLAT_RATE, 
@@ -111,7 +130,7 @@ def get_avg_case_value_by_practice_area(filters: str = '', state: Annotated[dict
     Return rows from the Average Case Value by Practice Area report with optional filters.
     
     Average Case Value by Practice Area shows the average amount collected per closed matter within each practice area. It helps assess the financial performance of different practice areas and identify which types of cases generate higher revenue. This metric is useful for strategic planning and resource allocation.
-    
+    Key highlights: Shows closed matters only with their collection amounts and case duration in months, calculates average case value by practice area, and provides case count and originating attorney details for comprehensive practice area analysis.
     Available fields: MATTER_ID, MATTER_NUMBER, ORIGINATING_ATTORNEY, MATTER_OPEN_DATE, 
     MATTER_CLOSE_DATE, PRACTICE_AREA, COLLECTION_TIME_AMOUNT, CASE_OPEN_MNT, CASE_CNT
     calculated fields: 
@@ -173,6 +192,9 @@ def get_yoy_billed_and_collected_report(filters: str = '', state: Annotated[dict
     Return rows from the YOY Billed and Collected report with optional filters.
     
     Enables year-over-year (YOY) comparison of billing and collections to uncover trends and evaluate financial growth.    
+    Key highlights: Shows monthly billing activity versus collections with year-over-year 
+    comparison capabilities, tracks both time and expense categories separately, 
+    and provides comprehensive matter-level details for trend analysis. 
     Available fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,CUSTOMER_NAME,matter_id,
     MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,
     BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,

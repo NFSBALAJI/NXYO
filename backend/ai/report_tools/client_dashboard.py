@@ -11,6 +11,11 @@ def get_client_overview_report(filters: str = '', state: Annotated[dict, Injecte
     The Client Overview tile report shows the overall number of open and closed matters, 
     along with total billed amount, WIP amount, collected amount, credit amount, 
     accounts receivable, and realization rate across all clients.
+    highlights: Shows open vs closed matter counts, tracks billed amounts versus actual 
+    collections, monitors work-in-progress and outstanding receivables, and 
+    provides firm-wide client profitability analysis. this report has aggregated data for all clients.
+    Business value: Enables strategic client relationship management, 
+    identifies collection efficiency gaps, and supports revenue forecasting for annual business reviews.
     
     Available fields: YEAR, CLIENT_NAME, OPEN_MATTER, CLOSED_MATTER, BILLED_TIME_AMOUNT, 
     BILLED_EXPENSE_AMOUNT, BILLED_AMOUNT, COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, 

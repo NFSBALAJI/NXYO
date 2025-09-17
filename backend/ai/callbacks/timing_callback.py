@@ -100,6 +100,14 @@ class TimingCallbackHandler(BaseCallbackHandler):
     def on_tool_error(self, error: Union[Exception, KeyboardInterrupt], **kwargs: Any) -> Any:
         """Run when tool errors."""
         if self.current_tool_name:
+            # Check if this is an expected interrupt (not a real error)
+            is_interrupt = (
+                "GraphInterrupt" in str(type(error)) or 
+                "interrupt" in str(type(error)).lower() or
+                "interrupt" in str(error).lower() or
+                self.current_tool_name == "human_clarification_tool"
+            )
+            
             # Still count the time even if there was an error
             elapsed_ms = 0
             if self.current_tool_start_time and self.current_tool_name in self.tool_details:
@@ -107,14 +115,26 @@ class TimingCallbackHandler(BaseCallbackHandler):
                 elapsed_ms = int(elapsed * 1000)
                 self.tool_details[self.current_tool_name]['total_time'] += elapsed
                 self.tool_details[self.current_tool_name]['call_count'] += 1
-                
-            self.logger.error("Tool execution failed", extra={
-                "workflow_step": "tool_error",
-                "thread_id": self.thread_id,
-                "tool_name": self.current_tool_name,
-                "execution_time_ms": elapsed_ms,
-                "error": str(error)
-            })
+            
+            if is_interrupt:
+                # Log as info for expected interrupts
+                self.logger.info("Tool interrupt (expected)", extra={
+                    "workflow_step": "tool_interrupt",
+                    "thread_id": self.thread_id,
+                    "tool_name": self.current_tool_name,
+                    "execution_time_ms": elapsed_ms,
+                    "interrupt_type": str(type(error))
+                })
+            else:
+                # Log as error for actual failures
+                self.logger.error("Tool execution failed", extra={
+                    "workflow_step": "tool_error",
+                    "thread_id": self.thread_id,
+                    "tool_name": self.current_tool_name,
+                    "execution_time_ms": elapsed_ms,
+                    "error": str(error)
+                })
+            
             self.current_tool_start_time = None
             self.current_tool_name = None
 
