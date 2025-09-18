@@ -21,7 +21,10 @@ class ReportAnalysisLoggingCallback(BaseCallbackHandler):
     def on_tool_start(self, serialized, input_str, **kwargs):
         """Handle tool start events and send progress updates"""
         tool_name = serialized.get('name', 'unknown')
-        print(f"[REPORT_LOGGING_CALLBACK] Tool started: {tool_name} - Input: {input_str[:100]}...")
+        if tool_name == 'ls':
+            print(f"[REPORT_LOGGING_CALLBACK] LS TOOL - Input: {input_str}")
+        else:
+            print(f"[REPORT_LOGGING_CALLBACK] Tool started: {tool_name} - Input: {input_str[:100]}...")
         
         # Send progress updates based on tool type
         if self.progress_callback:

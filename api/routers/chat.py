@@ -191,14 +191,11 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
         logger.debug(f"Starting workflow stream after clarification for thread {thread_id}")
         
         # Stream the workflow to handle multiple interrupts
-        chunk_count = 0
         for chunk in workflow.stream(
             Command(resume=user_message),
             config=thread_config
         ):
-            chunk_count += 1
-            logger.info(f"[CHUNK {chunk_count}] Workflow chunk received for thread {thread_id}: {list(chunk.keys()) if chunk else 'empty'}")
-            logger.debug(f"[CHUNK {chunk_count}] Full chunk content: {chunk}")
+            logger.debug(f"Workflow chunk received for thread {thread_id}: {chunk}")
             
             # Check if this chunk contains an interrupt
             if '__interrupt__' in chunk:
@@ -233,37 +230,17 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
                     return
                 else:
                     logger.warning(f"Unknown interrupt type during clarification handling for thread {thread_id}: {interrupt_data}")
-            
-            # Log which nodes are executing
-            if chunk:
-                node_names = [key for key in chunk.keys() if key != '__interrupt__']
-                if node_names:
-                    logger.info(f"[CHUNK {chunk_count}] Executing nodes: {node_names}")
-        
-        logger.info(f"Workflow stream completed for thread {thread_id}. Total chunks processed: {chunk_count}")
         
         # If we get here, the workflow completed without additional interrupts
         logger.debug(f"Workflow stream completed for thread {thread_id}")
         
         # Get the final state after completion
         final_state = workflow.get_state(config=thread_config)
-        logger.info(f"Final workflow state after completion for thread {thread_id}:")
-        logger.info(f"  - Current node: {getattr(final_state, 'next', 'None')}")
-        logger.info(f"  - State values keys: {list(final_state.values.keys()) if final_state.values else 'None'}")
-        logger.info(f"  - complete_context length: {len(final_state.values.get('complete_context', '')) if final_state.values.get('complete_context') else 0}")
-        logger.info(f"  - answer length: {len(final_state.values.get('answer', '')) if final_state.values.get('answer') else 0}")
-        logger.info(f"  - graph present: {bool(final_state.values.get('graph'))}")
-        logger.info(f"  - further_questions present: {bool(final_state.values.get('further_questions'))}")
+        logger.debug(f"Final workflow state after completion: {final_state}")
         
         final_answer = final_state.values.get('answer', '')
         graph = final_state.values.get('graph', None)
         further_questions = final_state.values.get('further_questions', None)
-        complete_context = final_state.values.get('complete_context', '')
-        
-        # If we have complete_context but no answer, the workflow didn't complete the full flow
-        if complete_context and not final_answer:
-            logger.warning(f"Workflow stopped after report_based_answer_node. complete_context exists but no final answer generated.")
-            logger.info(f"This suggests the workflow didn't progress through: create_grpah_node -> final_answer_node_data_base -> further_questions_node")
         
         logger.info(f"Workflow completed successfully for thread {thread_id}")
         

@@ -75,7 +75,6 @@ class FilterBuilder:
         op = str(node.get('op', '=')).upper()
         value = node.get('value')
         
-        logger.info(f"Building leaf condition - field: {field}, op: {op}, value: {value}")
         logger.info(f"Allowed fields: {sorted(self.allowed_fields)}")
         
         if field not in self.allowed_fields:
@@ -287,7 +286,7 @@ def create_query_executor():
     
     def execute_query(filters: str, connection, logger, schema: str = '', query: str = '', 
                      allowed_fields: Set[str] = None, override_view_name: str = '', 
-                     as_markdown: bool = True, max_rows: int = 50000):
+                     as_markdown: bool = False, as_json: bool = True, max_rows: int = 50000):
         """
         Execute a query with optional filters on allowed fields.
         
@@ -300,7 +299,8 @@ def create_query_executor():
             allowed_fields: Set of allowed fields for filtering
             override_view_name: Optional view name for schema qualification
             as_markdown: Whether to return results as markdown table
-            max_rows: Maximum rows to return in markdown
+            as_json: Whether to return results as JSON array
+            max_rows: Maximum rows to return in output
             
         Returns:
             Query results or error message
@@ -330,12 +330,9 @@ def create_query_executor():
             final_query = base_query
             
             # Apply filters if provided and allowed_fields is available
-            logger.info(f"Filter application check - filters: {filters}, allowed_fields: {allowed_fields}")
             if filters and allowed_fields:
-                logger.info(f"Applying filters - filters: {filters}, allowed_fields: {allowed_fields}")
                 filter_builder = FilterBuilder(allowed_fields)
                 where_clause = filter_builder.build_where_clause(filters, params)
-                logger.info(f"Generated WHERE clause: {where_clause}")
                 
                 if where_clause:
                     # Insert WHERE/AND before GROUP BY / ORDER BY / HAVING if they exist
@@ -354,14 +351,21 @@ def create_query_executor():
             else:
                 logger.warning(f"Filters not applied - filters: {filters}, allowed_fields: {allowed_fields}")
             
-            logger.info(f"Executing query: {final_query}")
             result = connection.execute_query(final_query, tuple(params) if params else None)
             
             if isinstance(result, list):
                 logger.info(f"Query returned {len(result)} rows")
-                if as_markdown:
+                if as_json:
+                    try:
+                        json_result = json_from_rows(result, query=final_query, max_rows=max_rows)
+                        return json_result
+                    except Exception as e:
+                        logger.error(f"Failed to render JSON: {e}")
+                        return result
+                elif as_markdown:
                     try:
                         md = markdown_table_from_rows(result, query=final_query, max_rows=max_rows)
+                        logger.info(f"Markdown table generated: {md}")
                         return md
                     except Exception as e:
                         logger.error(f"Failed to render markdown table: {e}")
@@ -504,4 +508,135 @@ def markdown_table_from_rows(rows: List[Any], query: str, max_rows: int = None) 
     if emitted < len(rows):
         table += f"\n\n> Showing {emitted} of {len(rows)} rows."
     return table
+
+
+def json_from_rows(rows: List[Any], query: str, max_rows: int = None) -> str:
+    """
+    Convert database query output rows into a JSON array string.
+
+    Args:
+        rows: List of row records. Each row can be a tuple/list/dict-like.
+        query: The SQL query string used to fetch rows. Column headers are
+               derived from the SELECT list (aliases or expressions).
+        max_rows: Optional limit of rows to render. If provided and fewer than
+                  total rows, a trailing note will indicate truncation.
+
+    Returns:
+        JSON-formatted array string. Returns '[]' if rows is empty.
+    """
+    if not rows:
+        return "[]"
+
+    # Determine headers from the SELECT list of the query
+    def _extract_select_headers(sql: str, fallback_cols: int) -> List[str]:
+        # Find the SELECT ... FROM segment
+        m = re.search(r"(?is)\bselect\b(.*?)\bfrom\b", sql)
+        if not m:
+            return [f"C{i+1}" for i in range(fallback_cols)]
+        select_part = m.group(1)
+
+        # Split by commas, respecting parentheses and quotes
+        cols: List[str] = []
+        current = []
+        depth = 0
+        in_squote = False
+        in_dquote = False
+        i = 0
+        while i < len(select_part):
+            ch = select_part[i]
+            if ch == "'" and not in_dquote:
+                in_squote = not in_squote
+                current.append(ch)
+                i += 1
+                continue
+            if ch == '"' and not in_squote:
+                in_dquote = not in_dquote
+                current.append(ch)
+                i += 1
+                continue
+            if not in_squote and not in_dquote:
+                if ch == '(':
+                    depth += 1
+                elif ch == ')':
+                    depth = max(0, depth - 1)
+                elif ch == ',' and depth == 0:
+                    cols.append(''.join(current).strip())
+                    current = []
+                    i += 1
+                    continue
+            current.append(ch)
+            i += 1
+        if current:
+            cols.append(''.join(current).strip())
+
+        headers: List[str] = []
+        for col in cols:
+            # Prefer aliases: AS alias
+            m_as = re.search(r'(?is)\bas\s+("[^"]+"|\w+)\s*$', col)
+            if m_as:
+                alias = m_as.group(1)
+                headers.append(alias.strip('"'))
+                continue
+            # Otherwise, take last quoted identifier
+            m_quoted = re.findall(r'"([^"]+)"', col)
+            if m_quoted:
+                headers.append(m_quoted[-1])
+                continue
+            # Otherwise, take last bare word
+            tokens = re.findall(r"[A-Za-z0-9_]+", col)
+            headers.append(tokens[-1] if tokens else "COL")
+        # Fallback size alignment
+        if not headers:
+            return [f"C{i+1}" for i in range(fallback_cols)]
+        return headers
+
+    try:
+        first = rows[0]
+        try:
+            fallback_cols = len(first) if not isinstance(first, dict) else len(first.keys())
+        except Exception:
+            fallback_cols = 1
+        header_cells = _extract_select_headers(query, fallback_cols)
+        num_cols = len(header_cells)
+    except Exception:
+        # Robust fallback
+        try:
+            num_cols = len(rows[0])
+        except Exception:
+            num_cols = 1
+        header_cells = [f"C{i+1}" for i in range(num_cols)]
+
+    # Build JSON array
+    json_objects = []
+    limit = max_rows if isinstance(max_rows, int) and max_rows > 0 else len(rows)
+    emitted = 0
+    
+    for row in rows[:limit]:
+        if isinstance(row, dict):
+            # If row is already a dict, use it as is but ensure all headers are present
+            json_obj = {}
+            for col in header_cells:
+                json_obj[col] = row.get(col, "")
+        else:
+            try:
+                # Convert sequence-based row to dict
+                values = list(row)
+                json_obj = {}
+                for i, col in enumerate(header_cells):
+                    json_obj[col] = values[i] if i < len(values) else ""
+            except Exception:
+                # Single value case
+                json_obj = {header_cells[0]: row}
+        
+        json_objects.append(json_obj)
+        emitted += 1
+
+    # Convert to JSON string (compact format to save tokens)
+    json_str = json.dumps(json_objects, separators=(',', ':'), default=str)
+    
+    # Add truncation note if needed
+    if emitted < len(rows):
+        json_str += f" // Showing {emitted} of {len(rows)} rows."
+    
+    return json_str
 

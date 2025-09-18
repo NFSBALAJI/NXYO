@@ -34,8 +34,9 @@ def get_billed_vs_collected_by_user(filters: str = '', state: Annotated[dict, In
     Billed vs. Collection by User provides an overview of the total amount billed and the amount collected for each timekeeper or attorney. 
     It helps assess individual performance in terms of revenue generation and collection efficiency. 
     This metric is key to identifying gaps between billing and actual cash inflow.
+
     Key highlights: Shows monthly billing activity (time and expense entries) versus actual collections 
-    received, tracks both time and expense categories separately, and provides comprehensive 
+    received, tracks both time and expense categories separately, also tracks amount and hours separately and provides comprehensive 
     attorney-level metrics including responsible and originating attorney details.
     
     Available fields: DATES, YEAR, MONTH, TYPE, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
@@ -84,7 +85,7 @@ def get_monthly_revenue_performance_by_practice_area(filters: str = '', state: A
     """
     Return rows from the Monthly Revenue Performance by Practice Area report with optional filters.
     
-    Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts for each practice area. 
+    Monthly Revenue Performance by Practice Area provides a month-by-month breakdown of billed time amounts and collection time amounts for each practice area. 
     It helps track revenue trends, compare performance across different legal specialties, and identify growth or decline in specific areas over time.
     
     Key highlights: Shows monthly revenue performance by practice area with billed amounts versus actual 
@@ -172,21 +173,6 @@ def get_employee_head_count_report(filters: str = '', state: Annotated[dict, Inj
     return _execute_report_query("Employee Headcount Report", filters, state)
 
 @tool
-def biilled_and_collected_by_matters(filters: str = '', state: Annotated[dict, InjectedState]=None):
-    """
-    Return rows from the Billed and Collected by Matters report with optional filters.
-    
-    Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.
-    matter_number is same as case no.
-    Available fields: MATTER_ID, MATTER_NUMBER, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
-    MATTER_DESCRIPTION, CUSTOMER_NAME, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
-    ATTORNEY_NAME, BILLING_METHOD, INVOICE_NUMBER, INVOICE_DATE, TRANSACTION_DATE, QUANTITY, TOTAL, 
-    BILLED_AMOUNT, COLLECTION_AMOUNT, CREDITS_USED, BILLED_ORIGINATOR, ROUND_QTY_HRS
-    calculated fields: Avg Billed Rate = Billed_time_amount /Billed_time_Hrs
-    """
-    return _execute_report_query("Billed and Collected by Matters", filters, state)
-
-@tool
 def get_yoy_billed_and_collected_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the YOY Billed and Collected report with optional filters.
@@ -194,10 +180,30 @@ def get_yoy_billed_and_collected_report(filters: str = '', state: Annotated[dict
     Enables year-over-year (YOY) comparison of billing and collections to uncover trends and evaluate financial growth.    
     Key highlights: Shows monthly billing activity versus collections with year-over-year 
     comparison capabilities, tracks both time and expense categories separately, 
-    and provides comprehensive matter-level details for trend analysis. 
+    and provides comprehensive matter-level details for trend analysis.
+
     Available fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,CUSTOMER_NAME,matter_id,
     MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,
     BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,
     COLLECTION_EXPENSE_AMOUNT,CREDITS_ISSUED
     """
     return _execute_report_query("YOY Billed & Collection", filters, state)
+
+@tool
+def get_billed_and_collected_by_matters_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Return rows from the Billed and Collected by Matters report with optional filters.
+    
+    Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively.
+    Key highlights: Shows billed amounts versus actual collections with detailed matter information, 
+    tracks both time and expense categories separately, and provides comprehensive attorney and 
+    client details for matter-level analysis.
+
+    Available fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,
+    CUSTOMER_NAME,matter_id,MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,
+    INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,
+    BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,COLLECTION_EXPENSE_AMOUNT,CREDITS_ISSUED
+
+    calculated fields: Avg Billed Rate = Billed_time_amount /Billed_time_Hrs
+    """
+    return _execute_report_query("Billed & Collection by Matters", filters, state)

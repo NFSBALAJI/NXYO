@@ -5,6 +5,12 @@ from langgraph.prebuilt.chat_agent_executor import AgentState
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
+def complete_context_reducer(existing: str, new: str) -> str:
+    """Reducer for complete_context - takes the newest non-empty value"""
+    if new and new.strip():
+        return new
+    return existing or ""
+
 class Category(BaseModel):
     step: Literal["LAW_KPI","GENERAL"] = Field(description="The category of the query")
 
@@ -76,7 +82,7 @@ class State(AgentState):
     answer: str
     role: str
     sections: List[Section]
-    complete_context: str
+    complete_context: Annotated[str, complete_context_reducer]
     db_context: str
     db_data: str
     graph: str

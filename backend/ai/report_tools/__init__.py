@@ -92,7 +92,8 @@ __all__ = [
     'get_avg_case_value_by_practice_area',
     'get_rolling_avg_total_monthly_expenses_report',
     'get_employee_head_count_report',
-    
+    'get_yoy_billed_and_collected_report',
+    'get_billed_and_collected_by_matters_report',
     # Individual report tools - Employee Dashboard
     'get_employee_tiles_report',
     'get_average_rate_by_practice_area_report',

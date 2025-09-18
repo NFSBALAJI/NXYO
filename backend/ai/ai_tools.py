@@ -789,3 +789,73 @@ def markdown_table_operations_tool(table: str, filter: str = "", sort: str = "",
         
     except Exception as e:
         return f"Error processing table: {str(e)}"
+
+@tool
+def get_value_from_markdown_table_tool(table: str, column: str, row: int):
+    """
+    Extract a value from a markdown table by column name and row number.
+    
+    Args:
+        table (str): The markdown table as a string
+        column (str): The name of the column to extract from
+        row (int): The row number (1-indexed) to extract from
+        
+    Returns:
+        str: The value in format "column_name[row_num]: value" or error message
+    """
+    try:
+        # Split the table into lines and filter out empty lines
+        lines = [line.strip() for line in table.split('\n') if line.strip()]
+        
+        if len(lines) < 2:
+            return "Error: Table must have at least a header and one data row"
+        
+        # Find the header row (usually the first line with |)
+        header_line = None
+        header_index = 0
+        
+        for i, line in enumerate(lines):
+            if '|' in line and not line.startswith('|---'):
+                header_line = line
+                header_index = i
+                break
+        
+        if not header_line:
+            return "Error: No valid header row found in table"
+        
+        # Parse header to get column names and positions
+        header_cells = [cell.strip() for cell in header_line.split('|') if cell.strip()]
+        
+        # Find the column index
+        try:
+            column_index = header_cells.index(column)
+        except ValueError:
+            available_columns = ', '.join(header_cells)
+            return f"Error: Column '{column}' not found. Available columns: {available_columns}"
+        
+        # Calculate data row index (accounting for header and separator rows)
+        # Skip separator rows (lines that start with |---)
+        data_rows = []
+        for i in range(header_index + 1, len(lines)):
+            line = lines[i]
+            if '|' in line and not line.startswith('|---'):
+                data_rows.append(line)
+        
+        if row < 1 or row > len(data_rows):
+            return f"Error: Row number {row} is out of range. Table has {len(data_rows)} data rows"
+        
+        # Get the data row (convert to 0-indexed)
+        data_row = data_rows[row - 1]
+        data_cells = [cell.strip() for cell in data_row.split('|') if cell.strip()]
+        
+        if column_index >= len(data_cells):
+            return f"Error: Column index {column_index} is out of range for row {row}"
+        
+        # Extract the value
+        value = data_cells[column_index]
+        
+        # Return in the requested format
+        return f"{column}[{row}]: {value}"
+        
+    except Exception as e:
+        return f"Error processing table: {str(e)}"

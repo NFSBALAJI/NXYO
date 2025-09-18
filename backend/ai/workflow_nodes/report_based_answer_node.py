@@ -1,12 +1,12 @@
 import uuid
 import time
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import Annotated, List, Dict, Any, NotRequired
 from langchain.tools import BaseTool
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langgraph.prebuilt import create_react_agent
 from langgraph.prebuilt.chat_agent_executor import AgentState
-from backend.ai.ai_tools import InternalToolkit, MathsToolkit, edit_file, format_large_number_tool, ls, markdown_table_operations_tool, read_file, human_clarification_tool
+from backend.ai.ai_tools import InternalToolkit, MathsToolkit, edit_file, format_large_number_tool, get_value_from_markdown_table_tool, ls, markdown_table_operations_tool, read_file, human_clarification_tool
 from backend.ai.llm_model import GroqLLM
 from backend.ai.report_tools.reports_toolkit import ReportsToolkit, get_report_description
 from backend.ai.callbacks import DebugCallbackHandler, WebSocketProgressCallbackHandler, TimingCallbackHandler, TokenTrackingCallbackHandler, ReportAnalysisLoggingCallback
@@ -14,7 +14,7 @@ from backend.logging.logging_config import get_component_logger
 from backend.logging.logger_utils import log_error_with_context
 from backend.core.utils import retry_on_rate_limit
 from backend.ai.utils.token_utils import create_state_token_updater
-from backend.streaming.state import State
+from backend.streaming.state import State, file_reducer
 
 REPORTS_LIST = """
 **1. get_firm_overview_report** - Firm-wide financial and matters metrics
@@ -41,7 +41,7 @@ REPORTS_LIST = """
 **8. get_employee_head_count_report** - Workforce composition analysis
    Purpose: Employee Head Count shows the number of employees active each month, categorized by role such as attorneys, paralegals, and operational staff. This report helps track workforce composition and monitor staffing trends over time for resource planning and management.
 
-**9. biilled_and_collection_by_matters** - Billed and collected by matters analysis
+**9. get_billed_and_collected_by_matters_report** - Billed and collected by matters analysis
    Purpose: Billed & Collection by Matters displays the billed and collected details for each matter, helping you track financial performance at the matter level. Billing is calculated based on the invoice date, while collections are tracked using the payment date. This metric helps identify which matters are generating and recovering revenue effectively. here each matter level data can be fetched using matter_number. here each entry in report is a line item.
 
 **10. get_employee_tiles_report** - Employee KPI dashboard tiles
@@ -213,6 +213,7 @@ then you add all the monthly data to get the yearly data.
 - Include clear headings, tables, and bullet points
 - Provide data-driven insights and actionable recommendations
 
+
 ## 📊 AVAILABLE REPORTS
 
 {selected_report_tool_name_and_description}
@@ -224,8 +225,14 @@ Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
 ## MATHS TOOLS- add, subtract, multiply, divide, percent, average, add_all, max, min
 ** IMPORTANT** Use the provided math tools whenever possible as they are accurate and fast.
 
-## Markdown Table Operations Tools- markdown_table_operations_tool
-If there are any operations that you want to apply after getting data from report, use the markdown_table_operations_tool to apply the operations.
+## Numbers Formatting(to make it human readable):
+- Use the format_large_number_tool to format large numbers so that they are human readable.
+
+## Context offloading tools: (Use of these tools is mandatory as context is limited)
+- ls - use list files already stored in memory.
+- read_file - use to read files already stored in memory.
+- edit_file - use to edit files already stored in memory.
+- write_file - use to write files already stored in memory.
 
 ## 🔍 FILTERING SYNTAX
 
@@ -268,9 +275,6 @@ If there are any operations that you want to apply after getting data from repor
 
 **Available Operators:** =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
 
-**Numbers Formatting(to make it human readable):**
-- Use the format_large_number_tool to format large numbers so that they are human readable.
-
 
 ## 📝 OUTPUT FORMAT REQUIREMENTS
 
@@ -282,7 +286,8 @@ Your final response MUST be formatted in markdown with:
 **Recommendations:** Actionable next steps based on the data
 
 ## ⚠️ CRITICAL RULES
-
+1. even if steps are given above fetching data is not one way process. Understand the user intent check report decription and available fields try to 
+reason how the data needs to be fetched. Its very important to reason properly and understand thoroughly before fetching data as fetching data is db operation which is costly. 
 1. **NEVER provide answers without calling tools first** - Always fetch actual data
 2. **Use specific filters** - Apply relevant filters based on the user's question
 3. **Call multiple tools** when needed for comprehensive analysis
@@ -294,6 +299,7 @@ Your final response MUST be formatted in markdown with:
 9. **When date range is not specified, provide overall data. DO NOT enforce a date range. When overall results are requested make sure not to enforce YTD or MTD.**
 10. **Use human_clarification_tool for vague queries** - Ask specific, focused questions when details are missing
 11. Complete data should be provided to user do not try truncate or summerize unless user asks for it.
+12. Origination credit partner kpi tile report is not writeoff.
 
 ## 🔍 CLARIFICATION GUIDELINES
 
@@ -301,6 +307,9 @@ Your final response MUST be formatted in markdown with:
 - Ask specific, focused questions: "What time period should I analyze?" rather than "Can you provide more details?"
 - Don't proceed with generic answers when specific information is needed
 - If terms are ambiguous (e.g., "case value" could mean different things), ask for clarification
+- Understand the user is lawfirm stake holder so question should not include internal report column names. Instead formulate question in such a way that you will be able to deduce those things.
+- Only get clarification when you are absolutely sure do not bombard user with questions.
+
 ## 📋 EXAMPLE WORKFLOW
 
 Question: "What is the Billable Utilization Rate for Last week to Date?"
@@ -331,6 +340,7 @@ class reportAgentState(AgentState):
     user_id: str
     thread_id: str
     schema: str
+    files: Annotated[NotRequired[dict[str,str]], file_reducer]
 
 def report_based_answer_node(state: State) -> State:
     """
@@ -372,7 +382,7 @@ def report_based_answer_node(state: State) -> State:
         tools.extend([format_large_number_tool, ls, read_file, edit_file, human_clarification_tool])
         tools.extend(maths_toolkit.get_tools())
         tools.extend(internal_toolkit.get_tools())
-        tools.append(markdown_table_operations_tool)
+
         
         prompt = REPORT_BASED_ANSWER_PROMPT.format(selected_report_tool_name_and_description=selected_report_tool_name_and_description)
         
@@ -553,7 +563,18 @@ First understand the intent of the question.
 Your job is to select the reports from list which are most relevant to question and can fetch the data required to answer the question.
 The given reports are created to track differnt KPIs and SLAs of law firm. 
 Each report plays a specific role in this tracking. You must understand this when choosing the reports. 
+
 To make the decision you must fetch the description of the report using get_report_description tool. NEVER select report just from the name of the report.
+After fetching description make sure that selected report will be able to fetch relevant data. 
+If there are mutiple reports from which data can be fetched, which should not be that frequent occurance.
+Choose the report which will be able to provide more precise data. For example.
+example 1:
+for question I need billed time and collection time for each attorney for 2025.
+candidates : get_billed_vs_collected_by_user, get_employee_tiles_report
+but get_employee_tiles_report is for tracking individual attorney productvity and contribution metrics.
+while get_employee_tiles_report tracks both billed and collection time amount and hours for each attorney. Also purpose of the report is to track individual billind and collection performance across all matters and clients.
+Choice : get_billed_vs_collected_by_user
+
 Once you understand the description of report, then verify if it is sufficient to answer the question. If not select a different report.
 Available fields from report description play critical role as a report might not have all required fields.
 Also try to be precise when selecting reports only select mutiple reports if its necessary. 

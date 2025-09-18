@@ -55,7 +55,6 @@ def get_workflow(checkpointer=None):
     # workflow.add_edge("synthesizer_node", "final_answer_node")
     # workflow.add_edge("enhance_query_with_terminology", "database_node")
     workflow.add_edge("report_based_answer_report_selection_node", "report_based_answer_report_selection_reflection_node")
-    workflow.add_edge("report_based_answer_report_selection_reflection_node", "report_based_answer_node")
     workflow.add_conditional_edges("report_based_answer_report_selection_reflection_node", check_if_report_selection_is_valid, {"PASS": "report_based_answer_node", "FAIL": "report_based_answer_report_selection_node"})
     workflow.add_edge("report_based_answer_node","create_grpah_node")
     workflow.add_edge("create_grpah_node", "final_answer_node_data_base")

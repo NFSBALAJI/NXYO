@@ -12,6 +12,8 @@ def get_employee_tiles_report(filters: str = '', state: Annotated[dict, Injected
     Non Billable Hrs, Total Utilization, Realization, Collection, WIP, Billable Hrs Firm Contribution, 
     Collection Firm Contribution, Billed Amount, Matters Opened, Matters Closed, Production Target 
     (Billable Hours Target), Billable Amount allowing to filter by month.
+
+    Key highlights: Shows MTD and YTD metrics for billable hours, collections, matter counts, and firm contribution percentages, calculates utilization rates and production targets, and provides detailed attorney-level performance analysis with WIP tracking. 
     
     Available fields: YEAR, MONTH, ATTORNEY_NAME, MTD_BILLABLE_HOURS, YTD_BILLABLE_HOURS, 
     MTD_BILLABLE_AMOUNT, YTD_BILLABLE_AMOUNT, MTD_FLAT_CONTIN_HRS, YTD_FLAT_CONTIN_HRS, 

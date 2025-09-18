@@ -12,7 +12,10 @@ def get_firm_level_accounts_receivable_report(filters: str = '', state: Annotate
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    Key highlights: Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days), calculates due amounts and days overdue, and provides matter-level breakdown with responsible and originating attorney information. 
+
+    aging bucket does not signify that receivables are aging, actual aging receivables are in get_accounts_receivable_aging_report or in get_accounts_receivable_aging_details_report.
+
+    Key highlights: Shows invoice-level AR details with buckets (Current, 1-30, 31-60, 61-90, 91+ days), calculates due amounts and days overdue, and provides matter-level breakdown with responsible and originating attorney information. 
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -58,12 +61,14 @@ def get_outstanding_amount_by_clients_report(filters: str = '', state: Annotated
     """
     Return rows from the Outstanding Amount by Clients report with optional filters.
     
+    aging bucket does not signify that receivables are aging, actual aging receivables are in get_accounts_receivable_aging_report or in get_accounts_receivable_aging_details_report.
+
     This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: 
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
     matter, client, and practice area levels.
-    Shows invoice-level AR details with aging buckets (Current, 1-30, 31-60, 61-90, 91+ days) grouped by client, calculates due amounts and days overdue from invoice date, and provides comprehensive matter-level breakdown with attorney assignments.
-    data can be fetched by aging bucket as well.
+    Shows invoice-level AR details with buckets (Current, 1-30, 31-60, 61-90, 91+ days) grouped by client, calculates due amounts and days overdue from invoice date, and provides comprehensive matter-level breakdown with attorney assignments.
+    data can be fetched by bucket as well.
     Available fields: MATTER_ID, CUSTOMER_NAME, PRACTICE_AREA, MATTER_NAME, ORIGINATING_ATTORNEY, 
     RESPONSIBLE_ATTORNEY, INVOICE_NUMBER, INVOICE_TOTAL, INVOICE_MATTER_TOTAL, TAX_AMOUNT, DUE_DATE, 
     INVOICE_PAID, INVOICE_MATTER_PAID, CREDITS_ISSUED, DUE_AMOUNT, DUE_DAYS, TOTAL_DUE, DAYSCURRENT, 
@@ -85,6 +90,8 @@ def get_outstanding_amount_by_practice_area_report(filters: str = '', state: Ann
     """
     Return rows from the Outstanding Amount by Practice Area report with optional filters.
     
+    aging bucket does not signify that receivables are aging, actual aging receivables are in get_accounts_receivable_aging_report or in get_accounts_receivable_aging_details_report.
+
     This view provides a detailed analysis of Accounts Receivable, categorized by aging buckets: 
     Current, 1-30 days, 31-60 days, 61-90 days, and 91+ days, along with the total outstanding balance. 
     In addition, it tracks invoice amounts, payments received, and offers comprehensive details at the 
