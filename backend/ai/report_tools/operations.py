@@ -15,14 +15,6 @@ def get_firm_overview_report(filters: str = '', state: Annotated[dict, InjectedS
     Available fields: YEAR, MONTH, TOTAL_MATTERS, BILLED_TIME_AMOUNT, BILLED_EXPENSE_AMOUNT, 
     COLLECTION_TIME_AMOUNT, COLLECTION_EXPENSE_AMOUNT, WIP, BILLED_AMOUNT, COLLECTED_AMOUNT, CREDITS_ISSUED
     MONTH format is like "07 July","08 August".
-    Pass a JSON filter tree via `filters` supporting nested AND/OR, e.g.
-    {
-        "op": "and",
-        "conditions": [
-            {"field": "YEAR", "op": "=", "value": 2024},
-            {"field": "MONTH", "op": "=", "value": "07 July"}
-        ]
-    }
     """
     return _execute_report_query("Firm Overview", filters, state)
 
