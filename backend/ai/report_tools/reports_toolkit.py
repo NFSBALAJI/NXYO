@@ -54,9 +54,9 @@ from backend.ai.report_tools.firm_performance import (
 
 from backend.ai.report_tools.partner_dashboard import (
     get_partner_dashboard_kpi_tiles_report,
-    get_opened_pending_closed_matters_report,
+    get_partners_opened_pending_closed_matters_report,
     get_avg_rate_by_practice_area_partner_report,
-    get_revenue_by_top_clients_report,
+    get_revenue_by_top_clients_for_partner_report,
     get_employee_hours_matters_originated_by_partner_report,
     get_partner_accounts_receivable_aging_report
 )
@@ -74,8 +74,8 @@ from backend.ai.report_tools.flat_fee_reports import (
     get_percentage_allocation_of_flat_fees_report,
     get_flat_fee_profitability_across_matter_types_report,
     get_number_of_flat_fee_matters_closed_per_month_report,
-    get_matter_type_analysis_report,
-    get_matter_at_risk_report
+    get_flat_fee_matter_type_analysis_report,
+    get_flat_fee_matter_at_risk_report
 )
 
 
@@ -154,9 +154,9 @@ class ReportsToolkit(BaseToolkit):
             
             # Partner Dashboard Tools
             get_partner_dashboard_kpi_tiles_report,
-            get_opened_pending_closed_matters_report,
+            get_partners_opened_pending_closed_matters_report,
             get_avg_rate_by_practice_area_partner_report,
-            get_revenue_by_top_clients_report,
+            get_revenue_by_top_clients_for_partner_report,
             get_employee_hours_matters_originated_by_partner_report,
             get_partner_accounts_receivable_aging_report,
             
@@ -172,8 +172,8 @@ class ReportsToolkit(BaseToolkit):
             get_percentage_allocation_of_flat_fees_report,
             get_flat_fee_profitability_across_matter_types_report,
             get_number_of_flat_fee_matters_closed_per_month_report,
-            get_matter_type_analysis_report,
-            get_matter_at_risk_report,
+            get_flat_fee_matter_type_analysis_report,
+            get_flat_fee_matter_at_risk_report,
             
             # Utility Tools
             get_report_description

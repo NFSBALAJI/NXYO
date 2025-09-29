@@ -4,8 +4,6 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
 from langchain_core.agents import AgentAction, AgentFinish
 
-from backend.ai.report_tools.reports_toolkit import ReportsToolkit
-
 
 class WebSocketProgressCallbackHandler(BaseCallbackHandler):
     """Callback handler that sends real-time progress updates to WebSocket clients during database operations"""
@@ -124,11 +122,13 @@ class WebSocketProgressCallbackHandler(BaseCallbackHandler):
         self._send_progress(f"🎯 Analysis complete! Nyxo processed {self.tool_call_count} data operations in {total_elapsed:.1f}s") 
 
     def get_report_tool_name_and_description(self, tool_name: str) -> str:
+       from backend.ai.report_tools.reports_toolkit import ReportsToolkit
        toolkit = ReportsToolkit()
        tool = toolkit.get_tool_by_name(tool_name)
        return f"**{tool.name}** - {tool.description}"
     
     def check_if_report_tool(self, tool_name: str) -> bool:
+       from backend.ai.report_tools.reports_toolkit import ReportsToolkit
        toolkit = ReportsToolkit()
        tool = toolkit.get_tool_by_name(tool_name)
        return tool is not None

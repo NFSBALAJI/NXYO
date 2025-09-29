@@ -18,6 +18,7 @@ from backend.ai.Prompts import (
     PLAN_AND_ANSWER_PROMPT, CREATE_REPORT_SECTIONS_PROMPT, 
     PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6, PLAN_AND_ANSWER_PROMPT_V7
 )
+from backend.ai.constants import REPORTS_LIST
 from backend.core.utils import get_description_from_role_json
 from backend.user_management.user_pool_utils import UserPoolUtils
 import logging
@@ -85,7 +86,8 @@ class UserAgentPool:
                     tools=tools,
                     prompt=prompt_template.format(
                         role = custom_role_key,
-                        description=role_description
+                        description=role_description,
+                        Report_tools_description=REPORTS_LIST
                     ),
                     state_schema=state_schema
                 )
