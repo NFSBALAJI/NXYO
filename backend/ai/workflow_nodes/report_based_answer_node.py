@@ -15,7 +15,7 @@ from backend.logging.logger_utils import log_error_with_context
 from backend.core.utils import retry_on_rate_limit
 from backend.ai.utils.token_utils import create_state_token_updater
 from backend.streaming.state import State, file_reducer
-from backend.ai.constants import REPORTS_LIST
+from backend.ai.constants import DETAILED_REPORTS_LIST, REPORTS_LIST, SUMMARY_REPORTS_LIST
 
 
 REPORT_BASED_ANSWER_PROMPT = """
@@ -31,7 +31,7 @@ Once you understand the user intent, understand available reports and the filter
 **STEP 1: ANALYZE QUESTION**
 - Understand what data the user needs, understand the question in lawfirm perspective. case and matter are same thing. So Case no. and Matter no. are same thing.
 - Identify time periods, attorneys, practice areas, customers or other filters mentioned
-- **CRITICAL**: If the query is vague, ambiguous, or missing critical details (like time periods, specific practice areas, attorney names, etc.), use the `human_clarification_tool` to ask for clarification before proceeding
+- **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding
 - Determine which report(s) contain the relevant data
 
 **STEP 2: SELECT REPORT(S)**
@@ -422,7 +422,6 @@ def report_based_answer_node(state: State) -> State:
 REPORT_SELECTION_PROMPT = """ You are data analyst for a law firm. You have access to list of reports and their descriptions.
 First understand the intent of the question.
 Your job is to select the reports from list which are most relevant to question and can fetch the data required to answer the question.
-DO NOT select report based on the name of the report. If any report seems plausible check its description first.
 It is critical to understand user intent before choosing the reports. If you dont understnad user intent you will choose incorrect reports.
 For example 
 1. question : Show me billable and non billable hours per attorney for 2025 question: Can you break down billable and non-billable hours by attorney?. Have same user intent.
@@ -430,36 +429,32 @@ In both the cases user wants to break down billable hours and non billable hours
 2. question : what is the total outstanding amount as of date? question : Tell me the total outstanding amount. Have same user intent.
 In both the cases user wants to know the total outstanding amount as of date. So correct report to get values from is get_accounts_receivable_aging_report.
 
-The given reports are created to track differnt KPIs and SLAs of law firm. 
+The given reports are created to track differnt KPIs and SLAs of law firm. They are categoriesed under dashboards. 
+Each dashboard has reports for specific purpose. Also For each dashbaord there is a summary report. Then there are detailed reports.
+When user does not need granular data use summary report. When use needs granualar data use detailed reports.
+
+For exmaple: 
+1. Give me Billable hours and non billable hours for each attorney for 2025. - Choose a detailed report like (get_attorney_utilization_rate_report) as it will have attorney specific data.
+2. Show me total WIP amount for 2025 - Choose a summary report like (get_firm_overview_report) as it will give total WIP amount directly without calculation.
 Each report plays a specific role in this tracking. You must understand this when choosing the reports. 
 
-To make the decision you must fetch the description of the report using get_report_description tool. NEVER select report just from the name of the report.
+To make the decision you must fetch the description of the report using get_report_description tool. Descritption will give you important details like purpose,
+key features, key characteristics, filter fields, report fields etc. Which will help you to understand the report in detail.
+NEVER select report just from the name of the report.
 After fetching description make sure that selected report will be able to fetch relevant data. 
-If there are mutiple reports from which data can be fetched, which should not be that frequent occurance.
-Choose the report which will be able to provide more precise data. For example.
-Rules to follow:
-1. Think thouroughly before choosing the report. Choose the report which gives the information most easily. 
-for example : 
-   1. for total outstanding amount without its easier to fetch from firm overview report as it has that specific data. instead of get_accounts_receivable_aging_report. get_accounts_receivable_aging_report can be used when granular information is needed.
-   2. for total billable hours its easier to fetch from get_attorney_utilization_rate_report as it has that specific data. instead of get_firm_performance_by_activity_type_report.
-2. If two report have overlapping purpose or ambigous info detailed description must be checked.
-3. If a report is probable before making final decision its mandatory to check the description of the report.
-4. Understand user query properly for example billed hours is not same as billable hours is not same as billed time hours.
-example 1:
-for question I need billed time and collection time for each attorney for 2025.
-candidates : get_billed_vs_collected_by_user, get_employee_tiles_report
-but get_employee_tiles_report is for tracking individual attorney productvity and contribution metrics.
-while get_employee_tiles_report tracks both billed and collection time amount and hours for each attorney. Also purpose of the report is to track individual billind and collection performance across all matters and clients.
-Choice : get_billed_vs_collected_by_user
-5. Its very important to get report that fetches data precisely for what user asked for. 
-For exmaple: when asked about WIP amount user get_firm_overview report instead of employee dashboard report as firm overview report give WIP amount directly without calculation. because Employee tiles report groups by employees and should only be used if employee specific question is asked.
-Once you understand the description of report, then verify if it is sufficient to answer the question. If not select a different report.
-Available fields from report description play critical role as a report might not have all required fields.
-Also try to be precise when selecting reports only select mutiple reports if its necessary. 
-Try and establish relationship between reports if the data is not directly available in the report.
+If there are mutiple reports from which data can be fetched, which should not be that frequent occurance. Choose the report which is most close to the query.
 
-**Reports:**
-{reports}
+Rules to follow:
+1. Get description of the report using get_report_description tool. Once descritption is fetched understand the report, filter fields and report fields.
+   Once you understand the report, check its columns given by report fields. Based of this decide if the report is suitable to answer the question.
+2. Selecting detailed report without a filter is very costly so use detailed reports only and only when user asks for granualar data.
+3. When there is 
+
+**Summary Reports:**
+{summary_reports}
+
+**Detailed Reports:**
+{detailed_reports}
 
 **Response:**
 Your response MUST be a list of report names. DO NOT INCLUDE ANY OTHER TEXT.
@@ -479,7 +474,7 @@ def report_based_answer_report_selection_node(state: State) -> State:
     
     llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
     tools = [get_report_description]
-    prompt = REPORT_SELECTION_PROMPT.format(reports=REPORTS_LIST)
+    prompt = REPORT_SELECTION_PROMPT.format(summary_reports=SUMMARY_REPORTS_LIST, detailed_reports=DETAILED_REPORTS_LIST)
     
     # Initialize callback handlers for token tracking
     timing_callback = TimingCallbackHandler(thread_id=thread_id)

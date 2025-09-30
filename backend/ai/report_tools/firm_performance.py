@@ -8,30 +8,31 @@ def get_firm_performance_key_kpis_report(filters: str = '', state: Annotated[dic
     """
     Return rows from the Firm performance Key KPIs report with optional filters.
     
-    Purpose: Give a single-row snapshot of firm performance and cash positions with YTD billed/collection vs targets and current Trust/Operating balances and AR outstanding.
+    Purpose: Summarize firm performance as a single rollup of billable hours, cost, profitability, and matter activity for any filtered slice.
     Key features
-    - Single snapshot totals; no grouping.
-    - YTD targets and actuals for billing and collections.
-    - Current Trust, Operating, and AR Outstanding balances.
+    - Single-row totals without grouping.
+    - Billable hours only; flat‑rate time excluded.
+    - Employee cost derived from hours × year-matched employee rate.
+    - Duplicate gross profit column mirrors gross profit exactly.
     Key characteristics
-    - Point-in-time snapshot; values come from the latest weekly snapshot/YTD selection.
-    - No filters or breakdowns are supported by the underlying view.
-    - Totals are single values; summations in the output equal the same single values (fixed).
+    - Billable Hours equals Time Hours from the view (billable types only; flat‑rate = 0; time entries only).
+    - Employee Cost = Billable Hours × Employee Rate (matched by calendar year).
+    - Gross Profit = Billable Amount − Employee Cost.
+    - Gross Profit (Duplicate) is fixed to be identical to Gross Profit.
+    - Matter Count is a summed count from pre-aggregated rows (may overcount across filters).
     
-    Available fields: ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, 
+    filter fields: ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, 
     ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, 
     ACTIVITY_CATEGORY, BILLABLE_AMOUNT, TIME_HOURS, EMPLOYEE_RATE, EMPLOYEE_COST, 
     GROSS_PROFIT, MATTER_COUNT
     calculated fields: Price of menu Item = Gross Profit / Matter Count
     
     Report fields
-    - Billed Target (YTD): Target amount billed year to date.
-    - Billed Amount (YTD): Actual billed amount year to date.
-    - Operating Balance: Current operating account balance.
-    - Collection Amount (YTD): Actual collections year to date.
-    - Collection Target (YTD): Target collections year to date.
-    - Trust Balance: Current trust account balance.
-    - AR Outstanding: Current total outstanding accounts receivable.
+    - Billable Hours: Total billable time-entry hours (flat‑rate excluded).
+    - Employee Cost: Total cost from billable hours × employee rate.
+    - Gross Profit: Profit after deducting employee cost from billable amount.
+    - Gross Profit (Duplicate): Fixed duplicate of Gross Profit.
+    - Matter Count: Sum of distinct-matter counts from view rows (not a unique firm-wide count).
     """
     return _execute_report_query("Key KPIs", filters, state)
 
@@ -39,30 +40,34 @@ def get_firm_performance_key_kpis_report(filters: str = '', state: Annotated[dic
 def get_firm_performance_as_of_date_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the As of Date report with optional filters.
-    Purpose: Provide a KPI snapshot across time horizons (As of Date, Last Week, Month to Date, Year to Date), showing metric name, value, target, and target achievement percentage, with appropriate currency/number formatting.
-    Key features
-    - Displays period label with correct date range per row.
-    - Shows both formatted and raw numeric fields for value and target.
-    - Calculates target achievement %; returns 0 when target is 0.
-    - Applies currency formatting for monetary metrics; integer formatting otherwise.
-    Key characteristics
-    - Period label formatting:
-    - As of Date: uses end date only.
-    - Other horizons: uses start date to end date.
-    - Currency formatting applied when NAME contains “Amount” or is one of: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress.
-    - Non-currency metrics are rounded to whole numbers for the formatted columns.
-    - Output is row-per-metric within the selected horizon(s).
-    Available fields: TRUST, OPERATING, AR_OUSTANDING, BILLED_AMT, BILLED_TARGET, 
+    Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding. This single-row summary delivers executive-level key performance indicators for overall firm financial health monitoring.
+    Key Features:
+    - Fixed to Last Week time horizon only
+    - One row per KPI/metric with value, target, and achievement percentage
+    - Automatic currency formatting for financial metrics
+    - Automatic number formatting for count/hour metrics
+    - Target achievement percentage calculation (value/target * 100)
+    - Both formatted display values and raw numeric values included
+    - Week period date range display in header
+
+    Key Characteristics:
+    - Returns multiple rows (one per metric/KPI)
+    - Fixed attribute filter: 'Last Week' only
+    - Provides both formatted strings and raw numbers for flexibility
+    - No dimensional breakdowns (no grouping by client, matter, attorney, practice area)
+    - Point-in-time weekly snapshot based on current filters
+    - Currency fields automatically formatted: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress, and any field containing "Amount"
+    filter fields: TRUST, OPERATING, AR_OUSTANDING, BILLED_AMT, BILLED_TARGET, 
     COLLECTION_AMT, COLLECTION_TARGET
     Report fields
-    - Period Label: Text label combining the horizon and its date range.
-    - ID: Identifier for the metric row.
-    - Name: Metric name (e.g., Trust, Operating, AR Outstanding, …).
-    - Value (Formatted): Display-formatted value (currency for monetary metrics; otherwise rounded number).
-    - Target (Formatted): Display-formatted target (currency for monetary metrics; otherwise rounded number).
-    - Value (Raw): Unformatted numeric value.
-    - Target (Raw): Unformatted numeric target.
-    - Target Achievement %: 0 when target is 0; otherwise (Value / Target) × 100.
+    - Period Label (C1) - Formatted display showing "Last Week : [start_date] to [end_date]"
+    - ID (C2) - Unique identifier for the metric
+    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Hours, Work In Progress)
+    - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
+    - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
+    - Raw Value (C6) - The actual metric value as a numeric value without formatting
+    - Raw Target (C7) - The target goal as a numeric value without formatting
+    - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
     """
     return _execute_report_query("As of Date", filters, state)
 
@@ -71,28 +76,34 @@ def get_firm_performance_last_week_to_date_report(filters: str = '', state: Anno
     """
     Return rows from the Firm performance Last Week to Date report with optional filters.
     
-    Purpose: Show a Last Week KPI snapshot with metric name, value, target, and achievement %, with proper currency/number formatting.
-    Key features
-    - Only Last Week horizon (fixed); period label shows start–end dates.
-    - Both formatted and raw numeric fields for value/target.
-    - Target achievement % computed; returns 0 when target is 0.
-    Key characteristics
-    - Period label includes HTML centering tags and uses Start Date to End Date for Last Week.
-    - Currency formatting applied when the metric name contains “Amount” or is one of: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress.
-    - Non-currency metrics are rounded to whole numbers in formatted columns.
-    - Output is row-per-metric within Last Week only.
+    Purpose: Provides a Last Week key performance indicator snapshot showing metric names, actual values, targets, and target achievement percentages for the most recent week period. Displays firm-wide KPIs with appropriate currency or number formatting to enable weekly performance monitoring and goal tracking.
+    Key Features:
+    - Fixed to Last Week time horizon only
+    - One row per KPI/metric with value, target, and achievement percentage
+    - Automatic currency formatting for financial metrics
+    - Automatic number formatting for count/hour metrics
+    - Target achievement percentage calculation (value/target * 100)
+    - Both formatted display values and raw numeric values included
+    - Week period date range display in header
+    Key Characteristics:
+    - Returns multiple rows (one per metric/KPI)
+    - Fixed attribute filter: 'Last Week' only
+    - Provides both formatted strings and raw numbers for flexibility
+    - No dimensional breakdowns (no grouping by client, matter, attorney, practice area)
+    - Point-in-time weekly snapshot based on current filters
+    - Currency fields automatically formatted: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress, and any field containing "Amount"
     
-    Available fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
+    filter fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
     calculated fields: Utilization Rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
     Report fields
-    - Period Label: Text/HTML label: “Last Week: <Start Date> to <End Date>”.
-    - ID: Identifier for the metric row.
-    - Name: KPI name (e.g., Trust, Operating, AR Outstanding, etc.).
-    - Value (Formatted): Display-formatted value (currency or rounded integer).
-    - Target (Formatted): Display-formatted target (currency or rounded integer).
-    - Value (Raw): Unformatted numeric value.
-    - Target (Raw): Unformatted numeric target.
-    - Target Achievement %: 0 if Target is 0; else (Value / Target) × 100.
+    - Period Label (C1) - Formatted display showing "Last Week : [start_date] to [end_date]"
+    - ID (C2) - Unique identifier for the metric
+    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Hours, Work In Progress)
+    - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
+    - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
+    - Raw Value (C6) - The actual metric value as a numeric value without formatting
+    - Raw Target (C7) - The target goal as a numeric value without formatting
+    - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
     """
     return _execute_report_query("Last Week to Date", filters, state)
 
@@ -100,28 +111,33 @@ def get_firm_performance_last_week_to_date_report(filters: str = '', state: Anno
 def get_firm_performance_month_to_date_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm performance Month to Date report with optional filters.
-    Purpose : Present a Month to Date KPI snapshot with metric name, value, target, and achievement %, using appropriate currency/number formatting.
-    Key features
-    - Fixed to Month to Date; period label shows start–end dates for the month.
-    - Shows both formatted and raw numeric value/target.
-    - Computes achievement %; returns 0 when target is 0.
-    Key characteristics
-    - Period label: “Month to Date: <Start Date> to <End Date>”.
-    - Currency formatting when the metric name contains “Amount” or is one of: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress.
-    - Non-currency metrics are rounded in formatted columns.
-    - One row per KPI within Month to Date.
+    Purpose : Provides a Month to Date key performance indicator snapshot showing metric names, actual values, targets, and target achievement percentages for the current month period. Displays firm-wide KPIs with appropriate currency or number formatting to enable monthly performance monitoring and goal tracking.
+    Key Features:
+    - Fixed to Month to Date time horizon only
+    - One row per KPI/metric with value, target, and achievement percentage
+    - Automatic currency formatting for financial metrics
+    - Automatic number formatting for count/hour metrics
+    - Target achievement percentage calculation (value/target * 100)
+    - Both formatted display values and raw numeric values included
+    Key Characteristics:
+    - Returns multiple rows (one per metric/KPI)
+    - Fixed attribute filter: 'Month to Date' only
+    - Month period runs from first day of current month to current date
+    - Provides both formatted strings and raw numbers for flexibility
+    - No dimensional breakdowns (no grouping by client, matter, attorney, practice area)
+    - Currency fields automatically formatted: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress, and any field containing "Amount"
     
-    Available fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
+    filter fields: ATTRIBUTE, ID, NAME, START_DATE, END_DATE, VALUE, TARGET
     calculated fields: Utilization Rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
     Report fields
-    - Period Label: Text/HTML label combining horizon and date range.
-    - ID: Identifier for the KPI row.
-    - Name: KPI name (e.g., Work In Progress, Total Billed Amount, Total Collection Amount, Billable/Non-Billable/Total Activity Hours, Leads, Leads by Referral, Realization Rate, Billable Utilization Rate).
-    - Value (Formatted): Display-formatted value (currency for monetary metrics; rounded integer otherwise).
-    - Target (Formatted): Display-formatted target (currency for monetary metrics; rounded integer otherwise).
-    - Value (Raw): Unformatted numeric value.
-    - Target (Raw): Unformatted numeric target.
-    - Target Achievement %: 0 if Target is 0; else (Value / Target) × 100.
+    - Period Label (C1) - Formatted display showing "Month to Date : [start_date] to [end_date]"
+    - ID (C2) - Unique identifier for the metric
+    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Activity Hours, Open Matters, Leads, Realization Rate, Billable Utilization Rate)
+    - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
+    - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
+    - Raw Value (C6) - The actual metric value as a numeric value without formatting
+    - Raw Target (C7) - The target goal as a numeric value without formatting
+    - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
     """
     return _execute_report_query("Month to Date", filters, state)
 
@@ -130,18 +146,21 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     """
     Return rows from the Firm performance YTD Productive Hours by User report with optional filters.
     
-    Purpose: Provide attorney-wise workload totals, splitting billable vs non-billable hours, plus a derived total, adjustable by filters from the activity view.
-    Key features
-    - Groups by attorney; one row per ATTORNEY_NAME.
-    - Sums billable hours, non-billable hours, and a derived total (billable + non-billable).
-    - Respects filters on activity/matter/attorney/time attributes from the view.
-    Key characteristics
-    - Billable hours exclude flat-rate time and include only billable work types 1.
-    - Non-billable hours include hours marked as non-billable (time entries only).
-    - Expense quantities are not part of hours.
-    - “Total Hours” is a fixed derivation: always equals Billable + Non‑Billable.
+    Purpose: Provides attorney-level workload summary showing billable hours, non-billable hours, and total hours worked for each attorney. Enables productivity analysis and attorney capacity assessment based on time entry data.
+    Key Features:
+    - One row per attorney with hours breakdown
+    - Billable hours exclude flat-rate activities
+    - Total hours calculated as billable + non-billable
+    - Adjustable by filters from the activity view
+    - Attorney-level grouping only
+    Key Characteristics:
+    - Groups exclusively by attorney name
+    - Billable hours exclude flat_rate time entries (flat_rate = 1)
+    - Only includes time entries (excludes expense entry quantities)
+    - Non-billable hours include TYPE = 'NON-BILLABLE' time entries
+    - No multi-dimensional pivots beyond attorney grouping
     
-    Available fields: ATTORNEY_NAME, ATTORNEY_ID, YEAR, ACTIVITY_DATE, MATTER_ID, MATTER_NUMBER, 
+    filter fields: ATTORNEY_NAME, ATTORNEY_ID, YEAR, ACTIVITY_DATE, MATTER_ID, MATTER_NUMBER, 
     ACTIVITY_ID, MATTER_DESCRIPTION, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
     DESCRIPTION, CUSTOMER_NAME, ACTIVITY_CATEGORY, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
     MATTER_BILLING_METHOD, PRACTICE_AREA, TYPE, RATE, TOTAL_HRS, TIME_ENTRY_HOURS, 
@@ -149,10 +168,10 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     WIP_HRS, NON_BILLABLE_AMT, NON_BILLABLE_HRS, BILLED_AMT, BILLED_HRS
     
     Report fields
-    - Attorney Name: Grouping key.
-    - Billable Hours: Sum of billable time-entry hours (excludes flat-rate) 1.
-    - Non-Billable Hours: Sum of non-billable time-entry hours.
-    - Total Hours: Fixed as Billable Hours + Non‑Billable Hours.
+    - Attorney Name (C1) - Name of the attorney
+    - Billable Hours - Sum of billable hours worked 
+    - Non-Billable Hours - Sum of non-billable hours worked 
+    - Total Hours - Sum of billable and non-billable hours
     """
     return _execute_report_query("YTD Productive Hours by User", filters, state)
 
@@ -161,17 +180,20 @@ def get_firm_performance_by_activity_type_report(filters: str = '', state: Annot
     """
     Return rows from the Firm Performance by Activity Type report with optional filters.
     
-    Summarize activity economics by billing class, showing totals before/after discounts and time-entry hours (excluding flat-rate), grouped by billing status.
-    Key features
-    - Groups rows by a derived billing class: BILLABLE (BILLED/UNBILLED/DRAFT) vs NON-BILLABLE, and by detailed TYPE.
-    - Sums monetary totals both before discounts and after discounts.
-    - Sums time-entry hours excluding flat-rate entries.
-    Key characteristics
-    - BILLABLE class is fixed: TYPE in (BILLED, UNBILLED, DRAFT) → BILLABLE; all other TYPE → NON-BILLABLE.
-    - Totals reflect current filters from the view; no additional grouping beyond billing class and TYPE.
-    - Time hours include only ENTRY_CATEGORY = 'TimeEntry' with FLAT_RATE = 0 (flat-rate time is excluded).
-    - Monetary values are summed in report currency.
-    Available fields: INVOICE_YEAR, INVOICE_MONTH, TYPE, INVOICE_TYPE, ACTIVITY_ID, 
+    Purpose : Summarizes activity economics by billing classification and billing status, showing totals before and after discounts along with non-flat-rate time entry hours. Groups financial and hours data by billing class (Billable/Non-Billable) and type (BILLED, UNBILLED, DRAFT, NON-BILLABLE) to analyze activity-based performance.
+    Key Features:
+    - Two-level grouping: billing class and billing status type
+    - Pre-discount and post-discount amount comparison
+    - Time entry hours calculation (excludes flat-rate activities)
+    - Billable vs non-billable activity segmentation
+    - Activity economics summary by billing status
+    Key Characteristics:
+    - Groups by billing class (BILLABLE or NON-BILLABLE) and TYPE
+    - Billable classification: TYPE IN ('BILLED', 'UNBILLED', 'DRAFT')
+    - Non-billable classification: all other types
+    - Hours column excludes flat-rate time (flat_rate = 0) and expense quantities
+    - Only time entry hours counted (entry_category = 'TimeEntry')
+    filter fields: INVOICE_YEAR, INVOICE_MONTH, TYPE, INVOICE_TYPE, ACTIVITY_ID, 
     INVOICE_NUMBER, INVOICE_LINE_NUMBER, MATTER_ID, MATTER_NUMBER, MATTER_DESCRIPTION, 
     STATUS, MATTER_STATUS, MATTER_BILLING_METHOD, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
     INVOICE_DATE, ACTIVITY_DATE, ACTIVITY_DATE2, DESCRIPTION, CUSTOMER_ID, CUSTOMER_NAME, 
@@ -182,11 +204,11 @@ def get_firm_performance_by_activity_type_report(filters: str = '', state: Annot
     RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, SOURCE, ACTIVITY_CATEGORY, CATEGORY_TYPE, EXCLUDE_FLAG
     
     Report fields
-    - Billing Class: Fixed derivation from TYPE (BILLABLE if TYPE in BILLED/UNBILLED/DRAFT; else NON-BILLABLE).
-    - Type: Detailed billing status (e.g., BILLED, UNBILLED, DRAFT, NON-BILLABLE).
-    - Total (Pre-Discount): Sum of totals before discounts.
-    - Total (After Discount): Sum of totals after discounts are applied.
-    - Time Hours (Non‑Flat): Sum of ROUND_QTY_HRS where ENTRY_CATEGORY = 'TimeEntry' and FLAT_RATE = 0.
+    - Billing Class - Derived classification: 'BILLABLE' (for BILLED/UNBILLED/DRAFT) or 'NON-BILLABLE' (for all others)
+    - Type (C1) - Billing status: BILLED, UNBILLED, DRAFT, or NON-BILLABLE
+    - Pre-Discount Total - Sum of total amounts before discounts applied (TOTAL_WITHOUT_DISCOUNT)
+    - After-Discount Total - Sum of total amounts after discounts applied (TOTAL)
+    - Time Hours (Non-Flat) - Sum of time entry hours excluding flat-rate activities (only TimeEntry where flat_rate = 0)
     """
     return _execute_report_query("Firm Performance by Activity Type", filters, state)
 
@@ -195,23 +217,27 @@ def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str 
     """
     Return rows from the Average Hours Spend on Each Matter report with optional filters.
     
-    Purpose: Matter-level workload summary showing total billable hours, billed hours, and a derived hours ratio per matter number.
-    Key features
-    - One row per matter number.
-    - Sums billable time-entry hours (excludes flat‑rate) and billed time-entry hours.
-    - Derived Hours Ratio = Billable Hours ÷ Billed Hours; if billed hours = 0, returns Billable Hours instead.
-    Key characteristics
-    - Billable Hours include only billable types (BILLED/UNBILLED/DRAFT) and exclude flat‑rate time; non‑time entries are excluded 1.
-    - Billed Hours include only time-entry hours with TYPE = BILLED.
-    - Filters from the view (e.g., dates, attorneys, practice area, status, matter number) adjust the aggregated hours.
-    - Open/closed counts exist in the view but are not reported here.
-    Available fields: YEAR, MONTH, DATES, MATTER_NUMBER, ORIGINATING_ATTORNEY, PRACTICE_AREA, 
+    Purpose: Provides matter-level hours analysis showing billable hours, billed hours, and a calculated hours ratio for each matter. Enables matter-level workload and billing conversion tracking.
+    Key Features:
+    - One row per matter with hours breakdown
+    - Billable hours include BILLED, UNBILLED, and DRAFT statuses
+    - Billed hours include only BILLED status
+    - Hours ratio calculation for billing efficiency
+    - Excludes flat-rate activities and non-billable work
+    - Only time entry hours (no expense quantities)
+    Key Characteristics:
+    - Groups exclusively by matter number
+    - Flat-rate time excluded (flat_rate = 0)
+    - Only TimeEntry category included (entry_category = 'TimeEntry')
+    - Non-billable activities excluded from calculations
+    - Ratio handles division by zero (returns billable hours if billed hours = 0)
+    filter fields: YEAR, MONTH, DATES, MATTER_NUMBER, ORIGINATING_ATTORNEY, PRACTICE_AREA, 
     STATUS, OPEN_CNT, CLOSE_CNT, BILLABLE_HOURS, BILLED_HOURS
     
     Report fields
-    - Matter Number: Identifier used for grouping.
-    - Billable Hours: Sum of billable time-entry hours, excluding flat‑rate 1.
-    - Billed Hours: Sum of time-entry hours that were billed.
-    - Hours Ratio: Billable Hours ÷ Billed Hours; if Billed Hours = 0, equals Billable Hours.
+    - Matter Number (C1) - Unique identifier for the matter
+    - Billable Hours - Sum of billable hours (TYPE IN BILLED, UNBILLED, DRAFT; excludes flat-rate and non-billable)
+    - Billed Hours - Sum of billed hours (TYPE = BILLED only; excludes flat-rate and non-billable)
+    - Hours Ratio - Calculated ratio: Billable Hours / Billed Hours (or Billable Hours if Billed Hours = 0)
     """
     return _execute_report_query("Average Hours Spend on Each Matter", filters, state)

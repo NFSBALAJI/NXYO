@@ -14,6 +14,11 @@ class DebugCallbackHandler(BaseCallbackHandler):
             "workflow_step": "debug_callback_init",
             "thread_id": self.thread_id
         })
+    def on_text(self, text, **kwargs):
+        self.logger.info(f"DEBUG: Thought output: {text}", extra={
+            "workflow_step": "debug_text",
+            "thread_id": self.thread_id
+        })
     
     def on_llm_start(self, serialized: Dict[str, Any], prompts: List[str], **kwargs: Any) -> Any:
         self.logger.info("DEBUG: LLM start called", extra={

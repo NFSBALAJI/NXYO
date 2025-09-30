@@ -936,6 +936,7 @@ EXAMPLES:
 - "What is our revenue FTE per employee" → "What is our revenue Full-Time Equivalent (FTE - total hours worked by full-time employee / number of available hours per month) per employee"
 - Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
 - Show me YOY comparison by month for 2024 and 2025 for billed hrs -> Show me YOY (YOY - Year Over Year) comparison by month for 2024 and 2025 for billed hrs
+- Provide me the YTD total Billable hours -> Provide me the Year to Date (YTD - Year to Date) total Billable hours
 
 NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
 - "List revenue by attorney last month" → "List revenue by attorney last month"
