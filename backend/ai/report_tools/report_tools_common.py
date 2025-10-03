@@ -62,17 +62,18 @@ def _get_default_query_for_report(report_name: str) -> str:
         return ''
 
 
-def _execute_report_query(report_name: str, filters: str, state: Annotated[dict, InjectedState]):
+def _execute_report_query(report_name: str, filters: str, state: Annotated[dict, InjectedState], aggregation_instructions: str = ""):
     """
-    Generic helper function to execute any report query with filters.
+    Generic helper function to execute any report query with filters and optional aggregation.
     
     Args:
         report_name: Name of the report as defined in the catalog
         filters: JSON filter string
         state: Injected state containing user context
+        aggregation_instructions: JSON string with aggregation instructions (optional)
         
     Returns:
-        Query results or error message
+        Query results (raw or aggregated) or error message
     """
     logger = get_component_logger(f"execute_report_{report_name.lower().replace(' ', '_')}")
     
@@ -126,9 +127,63 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
             override_view_name=view_name
         )
         
-        if isinstance(result, list):
+        # Parse JSON string result to list for processing
+        if isinstance(result, str):
+            try:
+                import json
+                parsed_result = json.loads(result)
+                logger.info(f"Report {report_name} returned {len(parsed_result)} rows")
+                
+                # Apply aggregation if instructions provided
+                if aggregation_instructions and aggregation_instructions.strip():
+                    try:
+                        from backend.ai.report_tools.data_aggregation_utils import aggregate_report_data
+                        logger.info(f"Applying aggregation to {len(parsed_result)} rows: {aggregation_instructions}")
+                        aggregated_result = aggregate_report_data(parsed_result, aggregation_instructions, report_name)
+                        
+                        if isinstance(aggregated_result, list):
+                            logger.info(f"Aggregation reduced data to after aggregation : {aggregated_result} ")
+                            return aggregated_result  # Return raw JSON data for LLM processing
+                        else:
+                            # Error in aggregation
+                            logger.error(f"Aggregation failed: {aggregated_result}")
+                            return f"Aggregation error: {aggregated_result}"
+                            
+                    except Exception as e:
+                        logger.error(f"Error during aggregation: {e}")
+                        # Fall back to original result
+                        return parsed_result  # Return raw JSON data for LLM processing
+                
+                return parsed_result  # Return raw JSON data for LLM processing
+                
+            except json.JSONDecodeError as e:
+                logger.error(f"Failed to parse JSON result: {e}")
+                return result  # Return original string if JSON parsing fails
+        elif isinstance(result, list):
             logger.info(f"Report {report_name} returned {len(result)} rows")
-            return _format_result_as_markdown_table(result, report_name)
+            
+            # Apply aggregation if instructions provided
+            if aggregation_instructions and aggregation_instructions.strip():
+                try:
+                    from backend.ai.report_tools.data_aggregation_utils import aggregate_report_data
+                    logger.info(f"Applying aggregation to {len(result)} rows: {aggregation_instructions}")
+                    aggregated_result = aggregate_report_data(result, aggregation_instructions, report_name)
+                    
+                    if isinstance(aggregated_result, list):
+                        logger.info(f"Aggregation reduced data to after aggregation : {aggregated_result} ")
+                        return aggregated_result  # Return raw JSON data for LLM processing
+                    else:
+                        # Error in aggregation
+                        logger.error(f"Aggregation failed: {aggregated_result}")
+                        return f"Aggregation error: {aggregated_result}"
+                        
+                except Exception as e:
+                    logger.error(f"Error during aggregation: {e}")
+                    # Fall back to original result
+                    return result  # Return raw JSON data for LLM processing
+            
+            return result  # Return raw JSON data for LLM processing
+        
         return result
         
     except Exception as e:

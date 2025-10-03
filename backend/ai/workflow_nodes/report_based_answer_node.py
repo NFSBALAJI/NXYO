@@ -53,6 +53,10 @@ Once you understand the user intent, understand available reports and the filter
 
 **STEP 5: FETCH DATA (ONLY WHEN Step 2 and Step 3 are successful)**
 - MANDATORY: Always call the relevant report tool(s) to get actual data
+- **CRITICAL**: Decide if you need aggregated or raw data:
+  * If user asks for totals, sums, counts, averages (e.g., "total WIP amount", "how many matters"), use aggregation_instructions parameter
+  * If report might return many rows (>50) but user only needs summary, use aggregation_instructions parameter
+  * If user needs individual records/details, don't use aggregation
 - Never provide answers without fetching data first
 - Call multiple tools if needed for comprehensive analysis
 - Do not apply date range if user has specified overall data / not specified date range.
@@ -136,6 +140,52 @@ Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
 
 **Available Operators:** =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
 
+## 🔄 AGGREGATION SYNTAX
+
+**CRITICAL**: Use aggregation_instructions parameter when you need totals/sums instead of individual rows to save context window:
+Aggregation can be done on only report columns and not filter columns.
+**Total Sum (all values):**
+```json
+{{"operation": "total_sum", "columns": ["TOTAL_AMOUNT", "WIP"]}}
+```
+
+**Sum with Group By:**
+```json
+{{
+  "operation": "sum",
+  "columns": ["TOTAL_AMOUNT"],
+  "group_by": ["PRACTICE_AREA"]
+}}
+```
+
+**Count Operations:**
+```json
+{{"operation": "count", "distinct_column": "MATTER_NUMBER"}}
+```
+
+**Average with Grouping:**
+```json
+{{
+  "operation": "average",
+  "columns": ["TOTAL_AMOUNT"],
+  "group_by": ["ATTORNEY_NAME"]
+}}
+```
+
+**Max/Min Values:**
+```json
+{{"operation": "max", "columns": ["TOTAL_AMOUNT"]}}
+```
+
+**Available Operations:** total_sum, sum, count, average, max, min
+
+**When to Use Aggregation:**
+- User asks for totals: "total WIP amount", "sum of collections"
+- User asks for counts: "how many matters", "number of clients"  
+- User asks for averages: "average case value", "mean hours per matter"
+- Report returns >50 rows but user needs summary data
+- User needs grouped data: "by practice area", "by attorney"
+
 
 ## 📝 OUTPUT FORMAT REQUIREMENTS
 
@@ -160,9 +210,8 @@ reason how the data needs to be fetched. Its very important to reason properly a
 8. **Client means customer not Attorney. User means timekeeper or attorney.**
 9. **When date range is not specified, provide overall data. DO NOT enforce a date range. When overall results are requested make sure not to enforce YTD or MTD.**
 10. Complete data should be provided to user do not try truncate or summerize unless user asks for it.
-11. Origination credit partner kpi tile report is not writeoff.
 12. When matter specfic data is needed question will mention matter number or matter id. for example collection amount for matter Terzian, Nelson v Titus, Richard [Case No.23-CA-000023-P] here 'Terzian, Nelson v Titus, Richard [Case No.23-CA-000023-P]' is matter number. What is collection amount for matter 'WC2025644822' this year? here WC2025644822 is matter number.
-
+13. The numbers should not be rounded to nearest integer.
 ## 🔍 CLARIFICATION GUIDELINES
 
 - Use `human_clarification_tool` for queries like "analyze performance" (needs time period), "show data" (needs specific metrics), "help with something" (needs topic specification)
@@ -354,7 +403,10 @@ def report_based_answer_node(state: State) -> State:
         if 'messages' in output:
             logger.info(f"🔧 DEBUG: Number of messages in output: {len(output['messages'])}")
             for i, msg in enumerate(output['messages']):
-                logger.info(f"🔧 DEBUG: Message {i}: {type(msg)} - {getattr(msg, 'content', 'No content')[:100]}...")
+                msg_type = type(msg).__name__
+                tool_name = getattr(msg, 'name', None)
+                tool_info = f" (Tool: {tool_name})" if tool_name else ""
+                logger.info(f"🔧 DEBUG: Message {i}: {msg_type}{tool_info} - {getattr(msg, 'content', 'No content')[:100]}...")
         
         send_report_progress("📈 Nyxo is processing report data and generating insights...")
         
@@ -538,6 +590,15 @@ Rules to follow:
 2. The selected report should be such that it would give precise data for what user asked for.
 They might be need to be used in combination if so make sure that relationship between reports is established.
 {selected_reports}
+
+exmaple:
+Question : Work in Progress amount for all open matters for the year 2025
+selected reports : get_firm_overview_report
+output : FAIL: get_firm_overview_report does not gurantee to provide data for open matters only.
+
+Question : Work in Progress amount for all open matters for the year 2025
+selected reports : get_wip_matters_report
+output : PASS
 
 Output Format:
 If reports are sufficient to answer the question return "PASS" else return "FAIL: <reason>" 
@@ -728,6 +789,52 @@ Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
 ```
 
 **Available Operators:** =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
+
+## 🔄 AGGREGATION SYNTAX
+
+**CRITICAL**: Use aggregation_instructions parameter when you need totals/sums instead of individual rows to save context window:
+
+**Total Sum (all values):**
+```json
+{{"operation": "total_sum", "columns": ["TOTAL_AMOUNT", "WIP"]}}
+```
+
+**Sum with Group By:**
+```json
+{{
+  "operation": "sum",
+  "columns": ["TOTAL_AMOUNT"],
+  "group_by": ["PRACTICE_AREA"]
+}}
+```
+
+**Count Operations:**
+```json
+{{"operation": "count", "distinct_column": "MATTER_NUMBER"}}
+```
+
+**Average with Grouping:**
+```json
+{{
+  "operation": "average",
+  "columns": ["TOTAL_AMOUNT"],
+  "group_by": ["ATTORNEY_NAME"]
+}}
+```
+
+**Max/Min Values:**
+```json
+{{"operation": "max", "columns": ["TOTAL_AMOUNT"]}}
+```
+
+**Available Operations:** total_sum, sum, count, average, max, min
+
+**When to Use Aggregation:**
+- User asks for totals: "total WIP amount", "sum of collections"
+- User asks for counts: "how many matters", "number of clients"  
+- User asks for averages: "average case value", "mean hours per matter"
+- Report returns >50 rows but user needs summary data
+- User needs grouped data: "by practice area", "by attorney"
 
 
 ## 📝 OUTPUT FORMAT REQUIREMENTS

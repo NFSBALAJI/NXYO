@@ -4,9 +4,10 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_firm_overview_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_overview_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to the Firm overview report.
+    
     Purpose: Provides a high-level financial summary of the entire law firm, showing key performance indicators and operational metrics in a single aggregated view.
     Key Features:
     - Firm-wide Summary: Aggregates all monthly data into total firm metrics
@@ -45,10 +46,10 @@ def get_firm_overview_report(filters: str = '', state: Annotated[dict, InjectedS
     - Detailed financial breakdowns
 
     """
-    return _execute_report_query("Firm Overview", filters, state)
+    return _execute_report_query("Firm Overview", filters, state, aggregation_instructions)
 
 @tool
-def get_billed_vs_collected_by_user(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_vs_collected_by_user(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to the Billed vs Collection by User (Attorney) report. This report tracks billing and collection by attorney.
     Purpose: Provides attorney-level performance summary showing total billing and collection metrics for each attorney across all time periods.
@@ -93,11 +94,11 @@ def get_billed_vs_collected_by_user(filters: str = '', state: Annotated[dict, In
     - Detailed activity tracking
     - Client-specific analysis (use client reports)
     """
-    return _execute_report_query("Billed vs Collection by User", filters, state)
+    return _execute_report_query("Billed vs Collection by User", filters, state, aggregation_instructions)
 
 
 @tool
-def get_attorney_utilization_rate_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_attorney_utilization_rate_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This report gives you access to attorney utilization rate report. 
     Purpose: Provides attorney-level productivity summary showing total billable and non-billable hours for each attorney across all time periods.
@@ -141,10 +142,10 @@ def get_attorney_utilization_rate_report(filters: str = '', state: Annotated[dic
     - Billing amount tracking
     
     """
-    return _execute_report_query("Attorney Utilization Rate", filters, state)
+    return _execute_report_query("Attorney Utilization Rate", filters, state, aggregation_instructions)
 
 @tool
-def get_monthly_revenue_performance_by_practice_area(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_monthly_revenue_performance_by_practice_area(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to report Monthly Revenue Performance by Practice Area. 
     Purpose: Provides monthly revenue performance summary by practice area, showing billed amounts for each practice area across all time periods.
@@ -161,9 +162,11 @@ def get_monthly_revenue_performance_by_practice_area(filters: str = '', state: A
     - Time Entry Only: Excludes expense entries
     Filter fields: DATES, YEAR, MONTH, TYPE, MATTER_STATUS, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, ATTORNEY_NAME, CUSTOMER_NAME, MATTER_ID, BILLING_METHOD, MATTER_NUMBER, INVOICE_NUMBER, TOTAL, BILLED_AMOUNT, COLLECTION_AMOUNT, CREDITS_USED, BILLED_ORIGINATOR, ROUND_QTY_HRS
     Report Fields (in output):
-    - MONTH - Month name (e.g., "January", "February")
-    - PRACTICE_AREA - Name of the practice area
-    - BILLED_AMOUNT - Sum of billed amount for the practice area
+    - Month Start Date (C1) - First day of the month (truncated date)
+    - Month Name (C2) - Full month name (e.g., "01 January", "02 February")
+    - Formatted Date (C3) - Short month and year format (e.g., "Jan,25", "Feb,25")
+    - Practice Area (C4) - Legal practice area/specialty
+    - Billed Amount - Sum of billed time amounts for the practice area in that month
     Use Cases:
     - Practice area revenue performance analysis
     - Monthly billing vs collection trends
@@ -171,12 +174,13 @@ def get_monthly_revenue_performance_by_practice_area(filters: str = '', state: A
     - Practice area profitability analysis
     - BILLED_ORIGINATOR : Revenue attributed to originating attorney
     """
-    return _execute_report_query("Monthly Revenue Performance by Practice Area", filters, state)
+    return _execute_report_query("Monthly Revenue Performance by Practice Area", filters, state, aggregation_instructions)
 
 @tool
-def get_wip_matters_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_wip_matters_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to WIP Matters report.
+    
     Purpose: Provides matter-level work-in-progress summary showing unbilled work details for each matter, helping prioritize billing actions.
     Key Features:
     - Matter-focused: Groups all metrics by individual matter
@@ -189,6 +193,7 @@ def get_wip_matters_report(filters: str = '', state: Annotated[dict, InjectedSta
     - WIP Focus: Tracks unbilled work that needs to be invoiced
     - Attorney Attribution: Shows responsible and originating attorneys
     - Time Entry Only: Excludes expense entries
+    - Matter in specific date range can be selected by using MATTER_OPEN_DATE and MATTER_CLOSE_DATE filters.
     filter fields: ACTIVITY_YEAR, ACTIVITY_MONTH, MATTER_ID, MATTER_NUMBER, MATTER_DESCRIPTION, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, ACTIVITY_DATE, DESCRIPTION, CUSTOMER_NAME, ROUND_QTY_HRS, RATE, FLAT_RATE, TYPE, TOTAL, STATE, ATTORNEY_ID, ATTORNEY_NAME, ENTRY_CATEGORY, ENTRY_TYPE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY
     calculated fields: Avg WIP Rate /Hr =WIP Amount / WIP Hrs
     Report Fields (in output):
@@ -218,10 +223,10 @@ def get_wip_matters_report(filters: str = '', state: Annotated[dict, InjectedSta
     - Expense entry tracking
     - Flat fee matter analysis
     """
-    return _execute_report_query("WIP Matters", filters, state)
+    return _execute_report_query("WIP Matters", filters, state, aggregation_instructions)
 
 @tool
-def get_avg_case_value_by_practice_area(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_avg_case_value_by_practice_area(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Average Case Value by Practice Area report with optional filters.
     Purpose: Provides practice area-level performance summary showing average case value and duration for closed matters within each practice area.
@@ -262,10 +267,10 @@ def get_avg_case_value_by_practice_area(filters: str = '', state: Annotated[dict
     - Individual attorney utilization
 
     """
-    return _execute_report_query("Average Case Value by Practice Area", filters, state)
+    return _execute_report_query("Average Case Value by Practice Area", filters, state, aggregation_instructions)
 
 @tool
-def get_rolling_avg_total_monthly_expenses_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_rolling_avg_total_monthly_expenses_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Rolling Average Total Monthly Expenses report.
     Purpose: Provides monthly expense analysis with rolling average calculations to smooth out fluctuations and reveal spending trends over time.
@@ -301,10 +306,10 @@ def get_rolling_avg_total_monthly_expenses_report(filters: str = '', state: Anno
     - Collection tracking
     - Revenue analysis
     """
-    return _execute_report_query("Rolling Average Total Monthly Expenses", filters, state)
+    return _execute_report_query("Rolling Average Total Monthly Expenses", filters, state, aggregation_instructions)
 
 @tool
-def get_employee_head_count_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_employee_head_count_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Employee Headcount Report with optional filters.
     Purpose: Provides monthly employee headcount summary showing workforce composition by role (attorneys, paralegals, operational staff) across all time periods.
@@ -343,54 +348,41 @@ def get_employee_head_count_report(filters: str = '', state: Annotated[dict, Inj
     - Matter-level details
     - Attorney productivity analysis
     """
-    return _execute_report_query("Employee Headcount Report", filters, state)
+    return _execute_report_query("Employee Headcount Report", filters, state, aggregation_instructions)
 
 @tool
-def get_yoy_billed_and_collected_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_yoy_billed_and_collected_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to YOY Billed and Collected report with optional filters.
-    Purpose: Provides monthly billing and collection summary enabling year-over-year comparison of financial performance across all time periods.
+    Purpose: Provides monthly billing and collection performance summary showing billed time hours, billed time amounts, collection time amounts, and expense amounts for both billing and collection. Enables year-over-year financial trend analysis and monthly revenue performance tracking.
     Key Features:
-    - Monthly Granularity: Shows billing and collection data by month and year
-    - YOY Analysis: Enables year-over-year comparison capabilities
-    - Dual Categories: Separates time and expense billing/collections
-    - Trend Analysis: Helps identify financial growth patterns
-    - Flexible Time Periods: Can be filtered by various time dimensions
+    - Monthly grouping with year and month breakdown
+    - Separate tracking of time vs expense amounts
+    - Billed vs collected comparison by month
+    - Year-over-year trend analysis support
+    - Includes only non-trust invoices with awaiting_payment or paid status
     Key Characteristics:
-    - Monthly Grouping: One row per month with billing and collection totals
-    - Time vs Expense: Tracks both time and expense categories separately
-    - YOY Ready: Structured for year-over-year trend analysis
-    - Comprehensive Coverage: Includes all attorneys and all time periods
+    - Groups by year and month
+    - Billed data based on invoice_date
+    - Collection data based on transaction_date
+    - Time entries and expense entries tracked separately
+    - Excludes trust invoices and deleted/void invoices
+    - Credits issued included in collection totals
     filter fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,CUSTOMER_NAME,matter_id,MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,COLLECTION_EXPENSE_AMOUNT,CREDITS_ISSUED
     Report Fields (in output):
-    - MONTH - Month name
-    - YEAR - Year
-    - BILLED_TIME_HRS - Sum of billed time hours
-    - BILLED_TIME_AMOUNT - Sum of billed time amount
-    - COLLECTION_TIME_AMOUNT - Sum of collected time amount
-    - BILLED_EXPENSE_AMOUNT - Sum of billed expense amount
-    - COLLECTION_EXPENSE_AMOUNT - Sum of collected expense amount
-    Use Cases:
-    - Year-over-year financial trend analysis
-    - Monthly billing vs collection performance
-    - Revenue growth tracking
-    - Financial trend identification
-    - Performance comparison across years
-    - Budget planning and forecasting
-    - Time period comparisons (with YEAR/MONTH filters)
-    - Practice area analysis (with PRACTICE_AREA filters)
-    - Attorney performance trends (with ATTORNEY_NAME filters)
-    NOT FOR:
-    - Individual attorney performance details
-    - Matter-level analysis
-    - Client-specific analysis
-    - Real-time metrics
-    - WIP monitoring
+    - Month (C1) - Month name (e.g., "01 January", "02 February")
+    - Date (C2) - First day of the month as a date value
+    - Year (C3) - Year value
+    - Billed Time Hours - Sum of billed time entry hours
+    - Billed Time Amount - Sum of billed time entry amounts
+    - Collection Time Amount - Sum of collected time entry amounts
+    - Billed Expense Amount - Sum of billed expense entry amounts
+    - Collection Expense Amount - Sum of collected expense entry amounts
     """
-    return _execute_report_query("YOY Billed & Collection", filters, state)
+    return _execute_report_query("YOY Billed & Collection", filters, state, aggregation_instructions)
 
 @tool
-def get_billed_and_collected_by_matters_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_and_collected_by_matters_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     this tool give you access to report Billed and Collected by Matters report with optional filters.
     Purpose: Provides matter-level financial performance summary showing billed and collected details for each matter, helping track financial performance at the matter level.
@@ -439,4 +431,4 @@ def get_billed_and_collected_by_matters_report(filters: str = '', state: Annotat
     - Practice area summaries
     - Time period trend analysis
     """
-    return _execute_report_query("Billed & Collection by Matters", filters, state)
+    return _execute_report_query("Billed & Collection by Matters", filters, state, aggregation_instructions)

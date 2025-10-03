@@ -339,28 +339,22 @@ def write_todos(todos: list[Todo], tool_call_id: Annotated[str,InjectedToolCallI
     )
 
 @tool
-def ls(state: Annotated[State, InjectedState]) -> list[str]:
+def ls(state: Annotated[dict, InjectedState]) -> list[str]:
     """List all files"""
     try:
-        print(f"DEBUG: LS TOOL - State type: {type(state)}")
-        print(f"DEBUG: LS TOOL - State keys: {list(state.keys()) if hasattr(state, 'keys') else 'No keys method'}")
-        
         if hasattr(state, 'get'):
             files = state.get("files", {})
-            print(f"DEBUG: LS TOOL - Files from state: {files}")
             return list(files.keys())
         else:
-            print(f"DEBUG: LS TOOL - State is not dict-like, returning empty list")
             return []
     except Exception as e:
-        print(f"DEBUG: LS TOOL - Error: {str(e)}")
         return []
 
 
 @tool(description=READ_FILE_TOOL_DESCRIPTION)
 def read_file(
     file_path: str,
-    state: Annotated[State, InjectedState],
+    state: Annotated[dict, InjectedState],
     offset: int = 0,
     limit: int = 2000,
 ) -> str:
@@ -406,7 +400,7 @@ def read_file(
 def write_file(
     file_path: str,
     content: str,
-    state: Annotated[State, InjectedState],
+    state: Annotated[dict, InjectedState],
     tool_call_id: Annotated[str, InjectedToolCallId],
 ) -> Command:
     """Write to a file."""
@@ -427,7 +421,7 @@ def edit_file(
     file_path: str,
     old_string: str,
     new_string: str,
-    state: Annotated[State, InjectedState],
+    state: Annotated[dict, InjectedState],
     tool_call_id: Annotated[str, InjectedToolCallId],
     replace_all: bool = False,
 ) -> str:

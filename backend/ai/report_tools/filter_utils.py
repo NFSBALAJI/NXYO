@@ -358,7 +358,6 @@ def create_query_executor():
                 if as_json:
                     try:
                         json_result = json_from_rows(result, query=final_query, max_rows=max_rows)
-                        logger.info(f"JSON result: {json_result}")
                         return json_result
                     except Exception as e:
                         logger.error(f"Failed to render JSON: {e}")
