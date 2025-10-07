@@ -8,18 +8,21 @@ def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instruct
     """
     Return rows from the Firm performance Key KPIs report with optional filters.
     
-    Purpose: Summarize firm performance as a single rollup of billable hours, cost, profitability, and matter activity for any filtered slice.
-    Key features
-    - Single-row totals without grouping.
-    - Billable hours only; flat‑rate time excluded.
-    - Employee cost derived from hours × year-matched employee rate.
-    - Duplicate gross profit column mirrors gross profit exactly.
-    Key characteristics
-    - Billable Hours equals Time Hours from the view (billable types only; flat‑rate = 0; time entries only).
-    - Employee Cost = Billable Hours × Employee Rate (matched by calendar year).
-    - Gross Profit = Billable Amount − Employee Cost.
-    - Gross Profit (Duplicate) is fixed to be identical to Gross Profit.
-    - Matter Count is a summed count from pre-aggregated rows (may overcount across filters).
+    Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding.
+    Key Features:
+    - Single-row aggregated firm-wide financial metrics
+    - Year-to-date billing and collection performance tracking
+    - Target vs actual comparison for billing and collection goals
+    - Real-time cash position visibility (Trust and Operating balances)
+    - Outstanding accounts receivable monitoring
+    - Executive dashboard ready metrics
+    Key Characteristics:
+    - Returns exactly 7 aggregated financial values in a single row
+    - No dimensional breakdowns (client, matter, attorney, practice area)
+    - Fixed to firm-wide totals only
+    - Provides both target and actual values for performance assessment
+    - Combines operational metrics (Trust, Operating, AR) with performance metrics (Billed, Collection)
+    - Year-to-date focus for billing and collection metrics
     
     filter fields: ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, 
     ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, 
@@ -27,12 +30,14 @@ def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instruct
     GROSS_PROFIT, MATTER_COUNT
     calculated fields: Price of menu Item = Gross Profit / Matter Count
     
-    Report fields
-    - Billable Hours: Total billable time-entry hours (flat‑rate excluded).
-    - Employee Cost: Total cost from billable hours × employee rate.
-    - Gross Profit: Profit after deducting employee cost from billable amount.
-    - Gross Profit (Duplicate): Fixed duplicate of Gross Profit.
-    - Matter Count: Sum of distinct-matter counts from view rows (not a unique firm-wide count).
+    Report Fields:
+    - BILLED_TARGET - The year-to-date target amount for billing set for the firm
+    - BILLED_AMT - The actual total amount billed by the firm year-to-date
+    - OPERATING - Current balance in the firm's operating account
+    - COLLECTION_AMT - The actual total amount collected by the firm year-to-date
+    - COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
+    - TRUST - Current balance in the firm's trust account
+    - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
     """
     return _execute_report_query("Key KPIs", filters, state, aggregation_instructions)
 
@@ -42,32 +47,29 @@ def get_firm_performance_as_of_date_report(filters: str = '', aggregation_instru
     Return rows from the As of Date report with optional filters.
     Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding. This single-row summary delivers executive-level key performance indicators for overall firm financial health monitoring.
     Key Features:
-    - Fixed to Last Week time horizon only
-    - One row per KPI/metric with value, target, and achievement percentage
-    - Automatic currency formatting for financial metrics
-    - Automatic number formatting for count/hour metrics
-    - Target achievement percentage calculation (value/target * 100)
-    - Both formatted display values and raw numeric values included
-    - Week period date range display in header
-
+    - Single-row aggregated firm-wide financial metrics
+    - Year-to-date billing and collection performance tracking
+    - Target vs actual comparison for billing and collection goals
+    - Real-time cash position visibility (Trust and Operating balances)
+    - Outstanding accounts receivable monitoring
+    - Executive dashboard ready metrics
     Key Characteristics:
-    - Returns multiple rows (one per metric/KPI)
-    - Fixed attribute filter: 'Last Week' only
-    - Provides both formatted strings and raw numbers for flexibility
-    - No dimensional breakdowns (no grouping by client, matter, attorney, practice area)
-    - Point-in-time weekly snapshot based on current filters
-    - Currency fields automatically formatted: Trust Deposit, Average Fees, Trust, Operating, AR Outstanding, Work In Progress, and any field containing "Amount"
+    - Returns exactly 7 aggregated financial values in a single row
+    - No dimensional breakdowns (client, matter, attorney, practice area)
+    - Fixed to firm-wide totals only
+    - Provides both target and actual values for performance assessment
+    - Combines operational metrics (Trust, Operating, AR) with performance metrics (Billed, Collection)
+    - Year-to-date focus for billing and collection metrics
     filter fields: TRUST, OPERATING, AR_OUSTANDING, BILLED_AMT, BILLED_TARGET, 
     COLLECTION_AMT, COLLECTION_TARGET
-    Report fields
-    - Period Label (C1) - Formatted display showing "Last Week : [start_date] to [end_date]"
-    - ID (C2) - Unique identifier for the metric
-    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Hours, Work In Progress)
-    - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
-    - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
-    - Raw Value (C6) - The actual metric value as a numeric value without formatting
-    - Raw Target (C7) - The target goal as a numeric value without formatting
-    - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
+    Report Fields:
+    BILLED_TARGET - The year-to-date target amount for billing set for the firm
+    BILLED_AMT - The actual total amount billed by the firm year-to-date
+    OPERATING - Current balance in the firm's operating account
+    COLLECTION_AMT - The actual total amount collected by the firm year-to-date
+    COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
+    TRUST - Current balance in the firm's trust account
+    AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
     """
     return _execute_report_query("As of Date", filters, state, aggregation_instructions)
 
@@ -98,7 +100,7 @@ def get_firm_performance_last_week_to_date_report(filters: str = '', aggregation
     Report fields
     - Period Label (C1) - Formatted display showing "Last Week : [start_date] to [end_date]"
     - ID (C2) - Unique identifier for the metric
-    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Hours, Work In Progress)
+    - Name (C3) - The name of the KPI metric (Total Activity Hours,Billable Utilization Rate,Billable Activity Hours,Non-Billable Activity Hours,Total Billed Amount,Closed Matters,Work In Progress,Total Collection Amount,Realization Rate,Open Matters)
     - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
     - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
     - Raw Value (C6) - The actual metric value as a numeric value without formatting
@@ -132,7 +134,7 @@ def get_firm_performance_month_to_date_report(filters: str = '', aggregation_ins
     Report fields
     - Period Label (C1) - Formatted display showing "Month to Date : [start_date] to [end_date]"
     - ID (C2) - Unique identifier for the metric
-    - Name (C3) - The name of the KPI metric (e.g., Total Billed Amount, Billable Activity Hours, Open Matters, Leads, Realization Rate, Billable Utilization Rate)
+    - Name (C3) - The name of the KPI metric (Total Activity Hours,Billable Utilization Rate,Billable Activity Hours,Non-Billable Activity Hours,Total Billed Amount,Closed Matters,Work In Progress,Total Collection Amount,Realization Rate,Open Matters)
     - Formatted Value (C4) - The actual metric value formatted as currency ($999,999,999) or rounded number
     - Formatted Target (C5) - The target goal formatted as currency ($999,999,999) or rounded number
     - Raw Value (C6) - The actual metric value as a numeric value without formatting
@@ -241,3 +243,34 @@ def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str 
     - Hours Ratio - Calculated ratio: Billable Hours / Billed Hours (or Billable Hours if Billed Hours = 0)
     """
     return _execute_report_query("Average Hours Spend on Each Matter", filters, state, aggregation_instructions)
+
+@tool
+def get_firm_performance_employee_cost_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+    """
+    Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding. This single-row summary delivers executive-level key performance indicators for overall firm financial health monitoring.
+    Key Features:
+    - Single-row aggregated firm-wide financial metrics
+    - Year-to-date billing and collection performance tracking
+    - Target vs actual comparison for billing and collection goals
+    - Real-time cash position visibility (Trust and Operating balances)
+    - Outstanding accounts receivable monitoring
+    - Executive dashboard ready metrics
+    Key Characteristics:
+    - Returns exactly 7 aggregated financial values in a single row
+    - No dimensional breakdowns (client, matter, attorney, practice area)
+    - Fixed to firm-wide totals only
+    - Provides both target and actual values for performance assessment
+    - Combines operational metrics (Trust, Operating, AR) with performance metrics (Billed, Collection)
+    - Year-to-date focus for billing and collection metrics
+    filter fields: ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, ACTIVITY_CATEGORY, BILLABLE_AMOUNT, TIME_HOURS, EMPLOYEE_RATE, EMPLOYEE_COST, GROSS_PROFIT, MATTER_COUNT
+
+    Report Fields:
+    - BILLED_TARGET - The year-to-date target amount for billing set for the firm
+    - BILLED_AMT - The actual total amount billed by the firm year-to-date
+    - OPERATING - Current balance in the firm's operating account
+    - COLLECTION_AMT - The actual total amount collected by the firm year-to-date
+    - COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
+    - TRUST - Current balance in the firm's trust account
+    - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
+    """
+    return _execute_report_query("Employee Cost", filters, state, aggregation_instructions)

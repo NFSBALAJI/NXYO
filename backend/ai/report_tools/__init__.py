@@ -44,7 +44,8 @@ from .firm_performance import (
     get_firm_performance_month_to_date_report,
     get_firm_performance_ytd_productive_hours_by_user_report,
     get_firm_performance_by_activity_type_report,
-    get_firm_performance_average_hours_spend_on_each_matter_report
+    get_firm_performance_average_hours_spend_on_each_matter_report,
+    get_firm_performance_employee_cost_report
 )
 
 from .partner_dashboard import (
@@ -116,6 +117,7 @@ __all__ = [
     'get_firm_performance_ytd_productive_hours_by_user_report',
     'get_firm_performance_by_activity_type_report',
     'get_firm_performance_average_hours_spend_on_each_matter_report',
+    'get_firm_performance_employee_cost_report',
     
     # Individual report tools - Partner Dashboard
     'get_partner_dashboard_kpi_tiles_report',

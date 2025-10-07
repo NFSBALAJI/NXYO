@@ -43,6 +43,7 @@ from backend.ai.report_tools.firm_outstanding import (
 )
 
 from backend.ai.report_tools.firm_performance import (
+    get_firm_performance_employee_cost_report,
     get_firm_performance_key_kpis_report,
     get_firm_performance_as_of_date_report,
     get_firm_performance_last_week_to_date_report,
@@ -151,7 +152,7 @@ class ReportsToolkit(BaseToolkit):
             get_firm_performance_ytd_productive_hours_by_user_report,
             get_firm_performance_by_activity_type_report,
             get_firm_performance_average_hours_spend_on_each_matter_report,
-            
+            get_firm_performance_employee_cost_report,
             # Partner Dashboard Tools
             get_partner_dashboard_kpi_tiles_report,
             get_partners_opened_pending_closed_matters_report,
