@@ -181,7 +181,7 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)
             raise HTTPException(status_code=404, detail="User not found")
         
         # Don't allow deleting yourself
-        current_user_id = str(current_user[0])  # current_user is a sqlite3.Row, id is first column
+        current_user_id = str(current_user['id'])  # current_user is a sqlite3.Row, access by column name
         if user_id == current_user_id:
             logger.warning(f"Admin attempted to delete their own account: {user_id}")
             raise HTTPException(status_code=400, detail="Cannot delete your own account")
