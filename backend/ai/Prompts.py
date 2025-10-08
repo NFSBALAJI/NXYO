@@ -938,6 +938,7 @@ EXAMPLES:
 - Give me WIP amount for 2025. Give me Work in Progress (WIP - Work in Progress) amount for 2025.
 - Show me YOY comparison by month for 2024 and 2025 for billed hrs -> Show me YOY (YOY - Year Over Year) comparison by month for 2024 and 2025 for billed hrs
 - Provide me the YTD total Billable hours -> Provide me the Year to Date (YTD - Year to Date) total Billable hours
+- i want to know AR Outstanding amount as of date -> i want to know Accounts Receivable (AR - Accounts Receivable) Outstanding amount as of date
 
 NEGATIVE EXAMPLES (no abbreviations present → return unchanged):
 - "List revenue by attorney last month" → "List revenue by attorney last month"
@@ -1049,6 +1050,7 @@ REPORT_SELECTION_REFLECTION_PROMPT="""
 - Reason generated should be give proper details so that it can be used to understand select differnt reports.
 ## sepcific terms:
 Price of menu Item = Gross Profit / Matter Count.
+For Firm performance dashboard specifically 'as of date' means YTD.
 ##Output Format:
 If reports are sufficient to answer the question return "PASS" else return "FAIL: <reason>" 
 #Examples
@@ -1060,7 +1062,11 @@ output : FAIL: get_firm_overview_report does not gurantee to provide data for op
 Question : Work in Progress amount for all open matters for the year 2025
 selected reports : get_wip_matters_report
 output : PASS
-
+3)
+Question : Show me Average case value by each practice area
+selected report : get_avg_case_value_by_practice_area
+Reason : as per report description Average Case Value = Collection_Time_Amount / Closed_Matters_Count. This report has all columns needed to calculate this values.
+output : PASS
 #Selected reports
 {selected_reports}
 
@@ -1086,16 +1092,29 @@ REPORT_SELECTION_PROMPT = """
 5) Get detailed description of the candidate reports using get_report_description tool. 
    Pay attention to things such as key fectures, characterstics, filter columns and report columns.
 6) Think step by step and filter out the reports that are not needed or the reports which will not be able to fetch the data that required to answer user query.
+7) Include the reason for selecting the reports in the output. Be specific and precise about the reason.
 ### Important notes.
 1) Selecting detailed report without a filter is very costly, so use detailed reports only and only when user asks for granualar data.
 2) NEVER select report just from the name of the report as name can be misleading.
 3) Select report which provides precise data for user question when two reports have overlapping data.
 4) For all reports filter columns will be used for filtering but output from the report will always be report columns only.
-
+5) Reason for selecting the report should be such that it can be helpful when fetching data.
+6) DO NOT force the reason if reason is not found the is report choice is wrong. In that case go back to list and find another report.
 ## sepcific terms:
 Price of menu Item = Gross Profit / Matter Count.
-
-# Output format: response MUST be a comma separated list of report names. DO NOT INCLUDE ANY OTHER TEXT. example get_firm_performance_average_hours_spend_on_each_matter_report, get_flat_fee_tile_report.
+For Firm performance dashboard specifically 'as of date' means YTD.
+## What to do when selection failure count is more than 3
+1) User human_clarification_tool to get more information from user. User is a lawfirm stake holder so ask question in a way that they will understand.
+2) The question should be such that it will help you get more information from user to correctly select report.
+3) Ask specific, focused questions: "What time period should I analyze?" rather than "Can you provide more details?"
+4) Don't proceed with generic answers when specific information is needed.
+5) DO NOT include report names or report field name in question. Because user does not have any understanding of inner workings of application.
+  exmaple: Do you mean the point-in-time Trust account balance (current balance) or the year-to-date cumulative Trust activity (total trust receipts minus disbursements YTD)? Also I can fetch the firm KPIs report now — do you want the current Trust balance if the YTD cumulative is not available?
+  This is invalid as question mentions firm KPIs report. User does not know anything about this.
+6) Do not include internal report column names. Instead formulate question in such a way that you will be able to deduce those things.
+7) Only get clarification when you are absolutely sure, DO NOT bombard user with questions.
+# Output format: response MUST be a comma separated list of report names with Reason. DO NOT INCLUDE ANY OTHER TEXT. 
+  example get_firm_performance_average_hours_spend_on_each_matter_report:Reason:This report has required columns to fetch data, get_flat_fee_tile_report:Reason:This report has filter and columns needed to fetch data.
 
 # Examples: 
 1) Question : Give me Billable hours and non billable hours for each attorney for 2025.
@@ -1104,21 +1123,21 @@ Price of menu Item = Gross Profit / Matter Count.
 - subset reports: get_firm_performance_ytd_productive_hours_by_user_report. 
   Reason: This is the report which have billable hours, non-billable hours and attorney name. This report has filter field YEAR for getting information from 2025. this report will be able to fetch precise data for user question.
 - Output:
- get_firm_performance_ytd_productive_hours_by_user_report
+ get_firm_performance_ytd_productive_hours_by_user_report:Reason:This report billable and non-billable hours and attorney name columns and YEAR column to filter data.
 2) Question: Show me total WIP amount for 2025
 - User intent: user want WIP amount for 2025.
 - User does not need granual infromation so summary report can be used.
 - subset reports: get_firm_overview_report
   Reason: This is the summary report which WIP amount as well as YEAR as the filter. This report will give total WIP amount directly without calculation.
 - Output:
-get_firm_overview_report
-3) Quesiton: Show me the summary of billed amount, collection time and expense amount, credits issued, WIP, open matters and account receivable amount for 2024.
-- User intent: user needs billed amount, collection time and expense amount, credits issued, WIP, open matters and account receivable amount for 2024.
+get_firm_overview_report:Reason: This report has WIP amount column and YEAR column to filter data.
+3) Quesiton: Show me the summary of billed amount, collection time and expense amount, credits issued, WIP for 2024.
+- User intent: user needs billed amount, collection time and expense amount, credits issued, WIP amount for 2024.
 - User does not need granular information so summary report can be used.
 - subset reports: get_firm_overview_report
   Reason: This is the summary report that has all required columns as well as YEAR filter to get 2024 sepcific data.
 - Output:
-get_firm_overview_report
+get_firm_overview_report:Reason: This report has billed amount, collection time and expense amount, credits issued, WIP columns and YEAR column for filtering the data.
 4) Question: Can you give me the total YTD Billable hours
 - User intent: user needs billable hours YTD (from start of the year till current date)
 - User does not need granualar information so summary report can be used.
@@ -1126,7 +1145,7 @@ get_firm_overview_report
 - filtered report: get_firm_performance_key_kpis_report
   Reason: 1) user does no need granular data. 2) get_firm_performance_key_kpis_report report has required columns and filter of YEAR for providing YTD data.
 - Output:
-get_firm_performance_key_kpis_report
+get_firm_performance_key_kpis_report:Reason: This report has billable hours column and year filter which can be used to fetch required data.
 5) Question: What is close matter count for last week to Date? / I want to know total matter close count for
 last week to date.
 - User intent: user needs count of closed matters LWTD.
@@ -1134,14 +1153,15 @@ last week to date.
 - subset reports: get_firm_performance_last_week_to_date_report
   Reason: This report is spcifically for providing last week to date data.
 - Output:
-get_firm_performance_last_week_to_date_report
-6) Question: 
+get_firm_performance_last_week_to_date_report:Reason: This report includes closed matters count for last week to date which can be used to answer user query.
 **Summary Reports:**
 {summary_reports}
 
 **Detailed Reports:**
 {detailed_reports}
 
+** Selection Failure Count**
+{selection_failure_count}
 """
 
 REPORT_BASED_ANSWER_PROMPT_V2 = """
@@ -1161,12 +1181,12 @@ Once you understand the user intent, understand available reports and the filter
 1) ANALYZE QUESTION
 - Understand what data the user needs, understand the question in lawfirm perspective. case and matter are same thing. So Case no. and Matter no. are same thing.
 - Understand if there are any filters that neeed to be applied for example matter no., attorney name, year etc.
-- **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding
+- **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding. It MANDATORY to follow CLARIFICATION GUIDELINES to use this tool.
 
 2) SELECT REPORT(S)
 - The given reports have sufficient data to answer the question. But check if all of them are needed or only some are sufficient.
-- Get the description of the report(s) using get_report_description. Pay specical attention to filter fields, report fields.
-- Understand the description of the report like key features and characterstics this will give more insight about report.
+- You have report description available. Pay specical attention to filter fields, report fields.
+- Understand the description of the report like key features and key characterstics this will give more insight about report. This is very important. As it will help reason how to fetch data from this report to answer user query.
 - Use multiple reports when comparison or cross-analysis is needed
 - If there are multiple reports establish a relation between them or use them completly separately.
 
@@ -1200,7 +1220,6 @@ Once you understand the user intent, understand available reports and the filter
 8) FORMAT OUTPUT.
 - Decide what to keep as outputs are report results they will have mutiple rows and columns. only keep relevant ones.
 - Present results in professional markdown format. Use the markdown properly to do things like highlight important details.
-- Use format_large_number_tool tool to format large numbers. This makes it easy for user to read the answer.
 - Include clear headings, tables, and bullet points
 - Provide data-driven insights and actionable recommendations
 - Final output should be as follows (format MUST BE markdown):
@@ -1208,6 +1227,7 @@ Once you understand the user intent, understand available reports and the filter
 **Key Insights:** 2-3 bullet points with specific data points (if significant insights exist)
 **Detailed Analysis:** Present data in tables/charts with clear headings
 **Recommendations:** Actionable next steps based on the data
+- Final output will NEVER be a question or a statement about the task. For question human_clarification_tool must be used for state about the task that task must be executed.
 
 ## 📊 AVAILABLE REPORTS
 
@@ -1217,7 +1237,8 @@ Once you understand the user intent, understand available reports and the filter
 Firm performance utilization rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
 Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
 Price of menu Item = Gross Profit / Matter Count.
-## MATHS TOOLS- add, subtract, multiply, divide, percent, average, add_all, max, min
+For Firm performance dashboard specifically 'as of date' means YTD.
+### MATHS TOOLS- add, subtract, multiply, divide, percent, average, add_all, max, min
 ** IMPORTANT** Use the provided math tools whenever possible as they are accurate and fast.
 
 
@@ -1260,7 +1281,7 @@ Price of menu Item = Gross Profit / Matter Count.
 {{"field": "PRACTICE_AREA", "op": "IN", "value": ["Corporate Law", "Family Law", "Personal Injury"]}}
 ```
 
-## Available Operators: =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
+### Available Operators: =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
 
 ## 🔄 AGGREGATION SYNTAX
 
@@ -1320,6 +1341,9 @@ Aggregation can be done on only report columns and not filter columns.
 ## 🔍 CLARIFICATION GUIDELINES
 - Think if you are missing some piece of information. Also think if user a lawfirm stake holder can actually provide the information. If answer to both of these is yes then go ahead.
 - Use `human_clarification_tool` to pose question to user so that answer can get you missing piece of information.
+- You MUST understand the report description foucsing on key features and key characteristics.
+  Question MUST only specify things that you can actually using this report columns. 
+  NEVER ask user about the things that selected report can not fetch. 
 - Ask specific, focused questions: "What time period should I analyze?" rather than "Can you provide more details?"
 - Don't proceed with generic answers when specific information is needed.
 - DO NOT include report names or report field name in question. Because user does not have any understanding of inner workings of application.
@@ -1327,6 +1351,13 @@ Aggregation can be done on only report columns and not filter columns.
   This is invalid as question mentions firm KPIs report. User does not know anything about this.
 - Do not include internal report column names. Instead formulate question in such a way that you will be able to deduce those things.
 - Only get clarification when you are absolutely sure, DO NOT bombard user with questions.
+### Clarification Example :
+Question: I want to know the employee cost
+selected report: get_firm_performance_employee_cost_report
+incorrect clarification: Do you mean total employee cost for the entire firm or cost broken down by employee/role? Also which time period should I use (overall, fiscal year, year-to-date, or specific dates)? Finally, should employee cost include benefits/taxes or only base salary?
+Reaon: This is incorrect calarification as using get_report_description tool for get_firm_performance_employee_cost_report tells us that there is no way to fetch 'cost broken down by employee/role', 'Finally, should employee cost include benefits/taxes or only base salary?' any of these fields.
+correct clarification: Which time period should I use (overall, fiscal year, year-to-date, or specific dates)?
+Reason: As per report description get_firm_performance_employee_cost_report can only provide firm level employee cost.
 
 ## 📋 EXAMPLES
 1)

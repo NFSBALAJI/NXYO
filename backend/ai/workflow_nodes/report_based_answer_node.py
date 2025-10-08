@@ -3,7 +3,7 @@ import time
 from datetime import datetime
 from typing import Annotated, List, Dict, Any, NotRequired
 from langchain.tools import BaseTool
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage, human
 from langgraph.prebuilt import create_react_agent
 from langgraph.prebuilt.chat_agent_executor import AgentState
 from backend.ai.Prompts import REPORT_BASED_ANSWER_PROMPT, REPORT_BASED_ANSWER_PROMPT_V2, REPORT_SELECTION_PROMPT, REPORT_SELECTION_REFLECTION_PROMPT
@@ -56,20 +56,20 @@ def report_based_answer_node(state: State) -> State:
         selected_reports_tools = []
         for tool in toolkit.get_tools():
          for report_name in selected_reports:
-            if tool.name == report_name:
+            new_tool_name = report_name.split(":Reason:")[0]
+            if tool.name == new_tool_name:
                 selected_reports_tools.append(tool)
         selected_report_tool_name_and_description = construct_selected_report_tool_name_and_description(selected_reports_tools)
         internal_toolkit = InternalToolkit()
         maths_toolkit = MathsToolkit()
         tools = selected_reports_tools
-        tools.extend([format_large_number_tool, ls, read_file, edit_file, human_clarification_tool])
+        tools.extend([ ls, read_file, edit_file, human_clarification_tool,get_report_description])
         tools.extend(maths_toolkit.get_tools())
         tools.extend(internal_toolkit.get_tools())
 
         
         prompt = REPORT_BASED_ANSWER_PROMPT_V2.format(selected_report_tool_name_and_description=selected_report_tool_name_and_description)
         
-        llm = GroqLLM().get_o4mini_ai_model()
         llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
         
         # Initialize callback handlers for streaming and progress updates
@@ -254,10 +254,13 @@ def report_based_answer_report_selection_node(state: State) -> State:
     # Get thread_id and user_id for token tracking
     thread_id = state.get('thread_id')
     user_id = state.get('user_id')
-    
+    selection_failure_count = state.get('selection_failure_count')
+    if not selection_failure_count:
+        selection_failure_count = 0
+
     llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
-    tools = [get_report_description]
-    prompt = REPORT_SELECTION_PROMPT.format(summary_reports=SUMMARY_REPORTS_LIST, detailed_reports=DETAILED_REPORTS_LIST)
+    tools = [get_report_description, human_clarification_tool]
+    prompt = REPORT_SELECTION_PROMPT.format(summary_reports=SUMMARY_REPORTS_LIST, detailed_reports=DETAILED_REPORTS_LIST, selection_failure_count=selection_failure_count)
     
     # Initialize callback handlers for token tracking
     timing_callback = TimingCallbackHandler(thread_id=thread_id)
@@ -297,6 +300,7 @@ def report_based_answer_report_selection_node(state: State) -> State:
     else:
         selected_reports = content.split(",")
     state['selected_reports'] = selected_reports
+    state['selection_failure_count'] = selection_failure_count
     logger.info(f"Report based answer report selection node state: {state['selected_reports']}", extra={
         "workflow_step": "report_based_answer_report_selection_node_state",
         "thread_id": state['thread_id'],
@@ -318,7 +322,7 @@ def report_based_answer_report_selection_reflection_node(state: State) -> State:
     # Get thread_id and user_id for token tracking
     thread_id = state.get('thread_id')
     user_id = state.get('user_id')
-    
+    selection_failure_count = state.get('selection_failure_count')
     llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
     tools = [get_report_description]
     prompt = REPORT_SELECTION_REFLECTION_PROMPT.format(selected_reports=selected_reports)
@@ -356,7 +360,8 @@ def report_based_answer_report_selection_reflection_node(state: State) -> State:
       state['selected_reports'] = selected_reports
 
     else:
-      state['critique_on_report_selection'] = content.split(":")[1]
+        state['selection_failure_count'] = selection_failure_count + 1
+        state['critique_on_report_selection'] = content.split(":")[1]
       
 
     logger.info(f"Report based answer reflection node state: {state['critique_on_report_selection']}", extra={
@@ -383,6 +388,87 @@ def check_if_report_selection_is_valid(state: State):
 def construct_selected_report_tool_name_and_description(selected_reports_tools: list[BaseTool]):
    report_tool_name_and_description = ""
    for tool in selected_reports_tools:
-      report_tool_name_and_description += f"**{tool.name}** - {tool.description}\n"
+      report_tool_name_and_description += f"Name **{tool.name}** - Description \n{tool.description}\n"
    return report_tool_name_and_description
 
+
+def report_tool_node(state: State) -> State:
+    """
+    Report tool node that processes ToolMessage inputs from LLM for reports tool
+    and returns tool output. This node handles individual report tool execution
+    without being part of the main workflow.
+    """
+    # Get thread_id and user_id for logging correlation
+    thread_id = getattr(state, '_thread_id', None) or state.get('thread_id') or str(uuid.uuid4())
+    user_id = state.get('user_id')
+    logger = get_component_logger("report_tool_node", thread_id=thread_id, user_id=user_id)
+    
+    logger.info("Entering report tool node", extra={
+        "workflow_step": "report_tool_node_start",
+        "thread_id": thread_id,
+        "user_id": user_id
+    })
+    
+    if not user_id:
+        logger.error("No user_id found in state")
+        return {"complete_context": "Error: User authentication required for report access"}
+    
+    try:
+        # Initialize the reports toolkit
+        toolkit = ReportsToolkit()
+        available_tools = toolkit.get_tools()
+        
+        # Get the tool message from state
+        tool_message = state.get('tool_message')
+        if not tool_message or not isinstance(tool_message, ToolMessage):
+            logger.error("No valid ToolMessage found in state")
+            return {"complete_context": "Error: No valid tool message provided"}
+        
+        # Extract tool name and arguments from the ToolMessage
+        tool_name = tool_message.name
+        tool_args = tool_message.content if isinstance(tool_message.content, dict) else {}
+        
+        logger.info(f"Processing report tool: {tool_name}", extra={
+            "workflow_step": "report_tool_execution",
+            "thread_id": thread_id,
+            "tool_name": tool_name,
+            "tool_args": tool_args
+        })
+        
+        # Find the matching tool in the toolkit
+        target_tool = None
+        for tool in available_tools:
+            if tool.name == tool_name:
+                target_tool = tool
+                break
+        
+        if not target_tool:
+            logger.error(f"Report tool not found: {tool_name}")
+            return {"complete_context": f"Error: Report tool '{tool_name}' not found"}
+        
+        # Execute the tool with the provided arguments
+        logger.info(f"Executing report tool: {tool_name}")
+        tool_output = target_tool.invoke(tool_args)
+        
+        logger.info(f"Report tool execution completed: {tool_name}", extra={
+            "workflow_step": "report_tool_complete",
+            "thread_id": thread_id,
+            "tool_name": tool_name,
+            "output_length": len(str(tool_output)) if tool_output else 0
+        })
+        
+        # Return the tool output
+        return {
+            "complete_context": str(tool_output),
+            "tool_output": tool_output,
+            "tool_name": tool_name,
+            "execution_successful": True
+        }
+        
+    except Exception as e:
+        logger.error(f"Error in report tool node: {str(e)}", exc_info=True)
+        return {
+            "complete_context": f"Error executing report tool: {str(e)}",
+            "execution_successful": False,
+            "error": str(e)
+        }

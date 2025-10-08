@@ -116,3 +116,4 @@ class State(AgentState):
     lawfirm_rules: NotRequired[dict]
     selected_reports: NotRequired[list[str]]
     critique_on_report_selection: NotRequired[str]
+    selection_failure_count: int

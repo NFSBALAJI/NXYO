@@ -247,10 +247,11 @@ def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str 
 @tool
 def get_firm_performance_employee_cost_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
-    Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding. This single-row summary delivers executive-level key performance indicators for overall firm financial health monitoring.
+    Purpose: This report provides a high-level financial summary of law firm profitability by aggregating time hours, employee costs, and gross profit across all matters and activities. It serves as a key performance indicator for overall firm financial health and operational efficiency.
+
     Key Features:
     - Single-row aggregated firm-wide financial metrics
-    - Year-to-date billing and collection performance tracking
+    - Multi-period billing and collection performance tracking (YTD, MTD, LWTD)
     - Target vs actual comparison for billing and collection goals
     - Real-time cash position visibility (Trust and Operating balances)
     - Outstanding accounts receivable monitoring
@@ -261,16 +262,15 @@ def get_firm_performance_employee_cost_report(filters: str = '', aggregation_ins
     - Fixed to firm-wide totals only
     - Provides both target and actual values for performance assessment
     - Combines operational metrics (Trust, Operating, AR) with performance metrics (Billed, Collection)
-    - Year-to-date focus for billing and collection metrics
+    - Supports multiple time periods: Year-to-Date, Month-to-Date, Last Week-to-Date
+
     filter fields: ACTIVITY_DATE, YEAR, MONTH, MATTER_ID, MATTER_NUMBER, MATTER_STATUS, ATTORNEY_NAME, ORIGINATING_ATTORNEY, RESPONSIBLE_ATTORNEY, PRACTICE_AREA, TYPE, ACTIVITY_CATEGORY, BILLABLE_AMOUNT, TIME_HOURS, EMPLOYEE_RATE, EMPLOYEE_COST, GROSS_PROFIT, MATTER_COUNT
 
     Report Fields:
-    - BILLED_TARGET - The year-to-date target amount for billing set for the firm
-    - BILLED_AMT - The actual total amount billed by the firm year-to-date
-    - OPERATING - Current balance in the firm's operating account
-    - COLLECTION_AMT - The actual total amount collected by the firm year-to-date
-    - COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
-    - TRUST - Current balance in the firm's trust account
-    - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
+    - Total Time Hours: Sum of all billable time hours across matters and activities
+    - Total Employee Cost: Sum of all calculated employee costs (time hours × billable rate)
+    - Total Gross Profit: Sum of all calculated gross profit amounts (billable amount - employee cost)
+    - Total Gross Profit (Duplicate): Same as above - appears to be a duplicate field in the query
+    - Total Matter Count: Sum of distinct matter counts across all activities
     """
     return _execute_report_query("Employee Cost", filters, state, aggregation_instructions)
