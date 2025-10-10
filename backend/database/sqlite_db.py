@@ -298,6 +298,86 @@ class SQLiteDB:
         except sqlite3.Error as e:
             raise Exception(f"Error updating user lawfirm: {str(e)}")
     
+    def update_user_details(self, user_id: int, email: str = None, username: str = None, 
+                           schema: str = None, role: str = None, lawfirm_id: int = None):
+        """Update user details (admin only)"""
+        if not self.connection:
+            self.connect()
+        
+        # Check if user exists
+        user = self.get_user_by_id(user_id)
+        if not user:
+            raise Exception(f"User with ID {user_id} does not exist")
+        
+        # Build dynamic update query
+        update_fields = []
+        update_values = []
+        
+        if email is not None:
+            update_fields.append("email = ?")
+            update_values.append(email)
+        
+        if username is not None:
+            update_fields.append("username = ?")
+            update_values.append(username)
+        
+        if schema is not None:
+            update_fields.append("schema = ?")
+            update_values.append(schema)
+        
+        if role is not None:
+            update_fields.append("role = ?")
+            update_values.append(role)
+        
+        if lawfirm_id is not None:
+            # Verify lawfirm exists if provided
+            if lawfirm_id > 0:  # 0 or None means no lawfirm
+                lawfirm = self.get_lawfirm_by_id(lawfirm_id)
+                if not lawfirm:
+                    raise Exception(f"Lawfirm with ID {lawfirm_id} does not exist")
+            update_fields.append("lawfirm_id = ?")
+            update_values.append(lawfirm_id)
+        
+        if not update_fields:
+            raise Exception("No fields to update")
+        
+        update_values.append(user_id)
+        update_sql = f"UPDATE users SET {', '.join(update_fields)} WHERE id = ?"
+        
+        try:
+            with self.connection:
+                self.connection.execute(update_sql, update_values)
+        except sqlite3.Error as e:
+            if "UNIQUE constraint failed" in str(e):
+                if "email" in str(e):
+                    raise Exception("Email already exists")
+                elif "username" in str(e):
+                    raise Exception("Username already exists")
+            raise Exception(f"Error updating user details: {str(e)}")
+    
+    def reset_user_password(self, user_id: int, new_password_hash: str):
+        """Reset a user's password (admin only)"""
+        if not self.connection:
+            self.connect()
+        
+        # Check if user exists
+        user = self.get_user_by_id(user_id)
+        if not user:
+            raise Exception(f"User with ID {user_id} does not exist")
+        
+        # Add must_change_password column if not present
+        try:
+            self.connection.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER DEFAULT 1")
+        except Exception:
+            pass  # Ignore if already exists
+        
+        update_sql = "UPDATE users SET password_hash = ?, must_change_password = 1 WHERE id = ?"
+        try:
+            with self.connection:
+                self.connection.execute(update_sql, (new_password_hash, user_id))
+        except sqlite3.Error as e:
+            raise Exception(f"Error resetting user password: {str(e)}")
+    
     def get_user_with_lawfirm(self, user_id: int):
         """Get a user with their lawfirm information"""
         if not self.connection:

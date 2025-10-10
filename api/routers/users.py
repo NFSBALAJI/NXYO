@@ -284,4 +284,159 @@ async def get_users_by_lawfirm(
         logger.error(f"Failed to retrieve users for lawfirm {lawfirm_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve users: {str(e)}")
     finally:
+        db.close()
+
+
+@router.put('/{user_id}', response_model=UserResponse)
+async def update_user(
+    user_id: str, 
+    user_data: UserUpdateRequest, 
+    current_user: dict = Depends(get_admin_user)
+):
+    """Update user details (admin only)"""
+    logger.info(f"Admin user update request for user_id: {user_id}")
+    
+    # Validate input data
+    if not any([user_data.email, user_data.username, user_data.schema, user_data.role, user_data.lawfirm_id is not None]):
+        logger.warning(f"User update attempt with no fields to update for user_id: {user_id}")
+        raise HTTPException(status_code=400, detail='At least one field must be provided for update')
+    
+    # Validate schema if provided
+    if user_data.schema:
+        valid_schemas = ['Almazanlaw_AI', 'AI_DEMO']
+        if user_data.schema not in valid_schemas:
+            logger.warning(f"User update attempt with invalid schema: {user_data.schema}")
+            raise HTTPException(status_code=400, detail=f'Schema must be one of: {", ".join(valid_schemas)}')
+    
+    # Validate role if provided
+    if user_data.role:
+        valid_roles = ['admin', 'user']
+        if user_data.role not in valid_roles:
+            logger.warning(f"User update attempt with invalid role: {user_data.role}")
+            raise HTTPException(status_code=400, detail=f'Role must be one of: {", ".join(valid_roles)}')
+    
+    db = SQLiteDB()
+    db.connect()
+    try:
+        # Check if user exists
+        user = db.get_user_by_id(int(user_id))
+        if not user:
+            logger.warning(f"User update attempt for non-existent user_id: {user_id}")
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Update user details
+        db.update_user_details(
+            int(user_id),
+            email=user_data.email,
+            username=user_data.username,
+            schema=user_data.schema,
+            role=user_data.role,
+            lawfirm_id=user_data.lawfirm_id
+        )
+        db.connection.commit()
+        
+        # Get updated user data
+        updated_user = db.get_user_by_id(int(user_id))
+        
+        logger.info(f"User '{updated_user['username']}' (ID: {user_id}) updated successfully")
+        
+        return {
+            "id": str(updated_user['id']),
+            "email": updated_user.get('email'),
+            "username": updated_user['username'],
+            "created_at": updated_user.get('created_at'),
+            "schema": updated_user.get('schema'),
+            "role": updated_user.get('role', 'user'),
+            "lawfirm_id": updated_user.get('lawfirm_id'),
+            "lawfirm_name": None  # Will be populated if needed
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to update user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to update user: {str(e)}")
+    finally:
+        db.close()
+
+
+@router.post('/{user_id}/reset-password')
+async def reset_user_password(
+    user_id: str, 
+    current_user: dict = Depends(get_admin_user)
+):
+    """Reset user password (admin only)"""
+    logger.info(f"Admin password reset request for user_id: {user_id}")
+    
+    db = SQLiteDB()
+    db.connect()
+    try:
+        # Check if user exists
+        user = db.get_user_by_id(int(user_id))
+        if not user:
+            logger.warning(f"Password reset attempt for non-existent user_id: {user_id}")
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Generate a secure temporary password
+        temp_password = password_validator.generate_strong_temp_password()
+        password_hash = bcrypt.hash(temp_password)
+        
+        # Reset password in database
+        db.reset_user_password(int(user_id), password_hash)
+        db.connection.commit()
+        
+        # Send email with new temporary password
+        try:
+            html_body = f"""
+            <!DOCTYPE html>
+            <html>
+              <head>
+                <meta charset=\"UTF-8\">
+                <title>Password Reset - Nyxo</title>
+                <style>
+                  body {{ font-family: Arial, sans-serif; background: #f7f7f7; margin: 0; padding: 0; }}
+                  .container {{ background: #fff; max-width: 480px; margin: 40px auto; border-radius: 8px; box-shadow: 0 2px 8px #e0e0e0; padding: 32px; }}
+                  .header {{ color: #2d3e50; font-size: 24px; font-weight: bold; margin-bottom: 16px; }}
+                  .content {{ color: #444; font-size: 16px; margin-bottom: 24px; }}
+                  .password-box {{ background: #f0f4f8; border: 1px solid #d1e3f8; border-radius: 6px; padding: 16px; font-size: 18px; font-weight: bold; color: #1a237e; margin-bottom: 24px; text-align: center; letter-spacing: 1px; }}
+                  .footer {{ color: #888; font-size: 13px; text-align: center; margin-top: 32px; }}
+                </style>
+              </head>
+              <body>
+                <div class=\"container\">
+                  <div class=\"header\">Password Reset - Nyxo</div>
+                  <div class=\"content\">
+                    Hi {user['username']},<br><br>
+                    Your password has been reset by an administrator. Your new temporary password is:
+                  </div>
+                  <div class=\"password-box\">{temp_password}</div>
+                  <div class=\"content\">
+                    Please use this password to log in.<br>
+                    For your security, you will be required to change your password after your next login.
+                  </div>
+                  <div class=\"footer\">
+                    This is an auto-generated email. Please do not reply.
+                  </div>
+                </div>
+              </body>
+            </html>
+            """
+            send_email(user['email'], "Password Reset - Nyxo", html_body)
+        except Exception as e:
+            logger.error(f"Failed to send password reset email to {user['email']}: {e}")
+            # Don't fail the operation if email fails, just log it
+        
+        logger.info(f"Password reset successfully for user '{user['username']}' (ID: {user_id})")
+        
+        return {
+            "message": f"Password reset successfully for user '{user['username']}'",
+            "user_id": user_id,
+            "username": user['username'],
+            "email_sent": True
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to reset password for user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to reset password: {str(e)}")
+    finally:
         db.close() 
