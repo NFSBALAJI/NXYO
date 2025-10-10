@@ -30,11 +30,6 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
         logger.warning(f"User creation attempt with missing fields for username: {user_data.username}")
         raise HTTPException(status_code=400, detail='Email and username are required.')
     
-    valid_schemas = ['Almazanlaw_AI', 'AI_DEMO']
-    if user_data.schema and user_data.schema not in valid_schemas:
-        logger.warning(f"User creation attempt with invalid schema: {user_data.schema}")
-        raise HTTPException(status_code=400, detail=f'Schema must be one of: {", ".join(valid_schemas)}')
-    
     valid_roles = ['admin', 'user']
     if user_data.role not in valid_roles:
         logger.warning(f"User creation attempt with invalid role: {user_data.role}")
@@ -300,13 +295,6 @@ async def update_user(
     if not any([user_data.email, user_data.username, user_data.schema, user_data.role, user_data.lawfirm_id is not None]):
         logger.warning(f"User update attempt with no fields to update for user_id: {user_id}")
         raise HTTPException(status_code=400, detail='At least one field must be provided for update')
-    
-    # Validate schema if provided
-    if user_data.schema:
-        valid_schemas = ['Almazanlaw_AI', 'AI_DEMO']
-        if user_data.schema not in valid_schemas:
-            logger.warning(f"User update attempt with invalid schema: {user_data.schema}")
-            raise HTTPException(status_code=400, detail=f'Schema must be one of: {", ".join(valid_schemas)}')
     
     # Validate role if provided
     if user_data.role:
