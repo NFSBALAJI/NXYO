@@ -9,7 +9,7 @@ def final_answer_node_data_base(state: State) -> dict:
     llm = GroqLLM().get_model()
     prompt = PromptTemplate(
         template=FINAL_ANSWER_DATABASE_PROMPT,
-        input_variables=["context","question", "role", "description"],
+        input_variables=["text"],
     )
     chain = prompt | llm
     
@@ -18,5 +18,5 @@ def final_answer_node_data_base(state: State) -> dict:
     if not role:
         return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first."}
     
-    response = chain.invoke({"question": state['query'],"context": state['complete_context'],"role": role, "description": get_description_from_role_json(role)})
+    response = chain.invoke({"text": state['complete_context']})
     return {"answer": response.content} 

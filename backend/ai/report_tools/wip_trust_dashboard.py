@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_trust_overview_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_trust_overview_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Trust Overview report with optional filters.
     
@@ -27,10 +27,10 @@ def get_trust_overview_report(filters: str = '', state: Annotated[dict, Injected
     - Unallocated Funds: Fixed 0 (not calculated in this view).
     - Trust WIP: Fixed 0 (not calculated in this view).
     """
-    return _execute_report_query("Trust Overview", filters, state)
+    return _execute_report_query("Trust Overview", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_trust_shortfall_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_trust_shortfall_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Trust Shortfall report with optional filters.
     
@@ -59,10 +59,10 @@ def get_trust_shortfall_report(filters: str = '', state: Annotated[dict, Injecte
     - Matter Trust Balance: Sum of trust balances for the group.
     - Trust Coverage: Trust Balance − Outstanding AR − WIP.
     """
-    return _execute_report_query("Trust Shortfall", filters, state)
+    return _execute_report_query("Trust Shortfall", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_trust_aging_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_trust_aging_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Trust Aging Report with optional filters.
     
@@ -95,4 +95,4 @@ def get_trust_aging_report(filters: str = '', state: Annotated[dict, InjectedSta
     - 91+ Days Due Amount: Sum where > 90 days past due.
     - Total Due Amount: Sum of all outstanding amounts for the group.
     """
-    return _execute_report_query("Trust Aging Report", filters, state)
+    return _execute_report_query("Trust Aging Report", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

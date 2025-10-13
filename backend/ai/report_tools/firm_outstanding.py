@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_firm_level_accounts_receivable_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_level_accounts_receivable_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm Level Accounts Receivable report with optional filters.
     
@@ -42,10 +42,10 @@ def get_firm_level_accounts_receivable_report(filters: str = '', state: Annotate
     - DAYS91PLUS: Total outstanding aged 91+ days.
     - TOTAL_OUTSTANDING: Grand total = DAYSCURRENT + DAYS1_30 + DAYS31_60 + DAYS61_90 + DAYS91PLUS (fixed calculation).
     """
-    return _execute_report_query("Firm Level Accounts Receivable", filters, state)
+    return _execute_report_query("Firm Level Accounts Receivable", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_accounts_receivable_aging_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_accounts_receivable_aging_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Accounts Receivable Aging report with optional filters.
     Purpose:Provide customer-wise AR aging totals, aggregating outstanding amounts into standard aging buckets for each customer based on applied filters.
@@ -72,10 +72,10 @@ def get_accounts_receivable_aging_report(filters: str = '', state: Annotated[dic
     - 91+ Days Due Amount: Sum where aging days > 90 for the customer.
     - Total Outstanding AR: Fixed as the sum of Current, 1-30, 31-60, 61-90, and 91+ for the customer.
     """
-    return _execute_report_query("Accounts Receivable Aging", filters, state)
+    return _execute_report_query("Accounts Receivable Aging", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_outstanding_amount_by_clients_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_outstanding_amount_by_clients_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Outstanding Amount by Clients report with optional filters.
     
@@ -100,10 +100,10 @@ def get_outstanding_amount_by_clients_report(filters: str = '', state: Annotated
     - Total Paid: Sum of payments applied to those invoices.
     - Total Due: Sum of outstanding amounts (invoiced minus paid) for the customer.
     """
-    return _execute_report_query("Outstanding Amount by Clients", filters, state)
+    return _execute_report_query("Outstanding Amount by Clients", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_outstanding_amount_by_practice_area_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_outstanding_amount_by_practice_area_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Outstanding Amount by Practice Area report with optional filters.
     
@@ -132,10 +132,10 @@ def get_outstanding_amount_by_practice_area_report(filters: str = '', state: Ann
     - Total Paid: Sum of payments applied within the group.
     - Total Due: Sum of outstanding amounts for the group.
     """
-    return _execute_report_query("Outstanding Amount by Practice Area", filters, state)
+    return _execute_report_query("Outstanding Amount by Practice Area", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_accounts_receivable_aging_details_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_accounts_receivable_aging_details_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Accounts Receivable Aging Details report with optional filters.
     Purpose: Invoice-level AR aging breakdown by customer, matter, and attorneys, showing aging bucket amounts and total outstanding for each invoice that is still awaiting payment.
@@ -169,4 +169,4 @@ def get_accounts_receivable_aging_details_report(filters: str = '', state: Annot
     - 91+ Days Due Amount: Sum where aging days > 90.
     - Total Outstanding AR: Fixed as the sum of the five bucket columns above.
     """
-    return _execute_report_query("Accounts Receivable Aging Details", filters, state)
+    return _execute_report_query("Accounts Receivable Aging Details", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

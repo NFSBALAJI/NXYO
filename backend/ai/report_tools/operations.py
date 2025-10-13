@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_firm_overview_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_overview_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to the Firm overview report.
     
@@ -46,10 +46,10 @@ def get_firm_overview_report(filters: str = '', aggregation_instructions: str = 
     - Detailed financial breakdowns
 
     """
-    return _execute_report_query("Firm Overview", filters, state, aggregation_instructions)
+    return _execute_report_query("Firm Overview", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_billed_vs_collected_by_user(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_vs_collected_by_user(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to the Billed vs Collection by User (Attorney) report. This report tracks billing and collection by attorney.
     Purpose: Provides attorney-level performance summary showing total billing and collection metrics for each attorney across all time periods.
@@ -94,11 +94,11 @@ def get_billed_vs_collected_by_user(filters: str = '', aggregation_instructions:
     - Detailed activity tracking
     - Client-specific analysis (use client reports)
     """
-    return _execute_report_query("Billed vs Collection by User", filters, state, aggregation_instructions)
+    return _execute_report_query("Billed vs Collection by User", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 
 @tool
-def get_attorney_utilization_rate_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_attorney_utilization_rate_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This report gives you access to attorney utilization rate report. 
     Purpose: Provides attorney-level productivity summary showing total billable and non-billable hours for each attorney across all time periods.
@@ -142,10 +142,10 @@ def get_attorney_utilization_rate_report(filters: str = '', aggregation_instruct
     - Billing amount tracking
     
     """
-    return _execute_report_query("Attorney Utilization Rate", filters, state, aggregation_instructions)
+    return _execute_report_query("Attorney Utilization Rate", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_monthly_revenue_performance_by_practice_area(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_monthly_revenue_performance_by_practice_area(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to report Monthly Revenue Performance by Practice Area. 
     Purpose: Provides monthly revenue performance summary by practice area, showing billed amounts for each practice area across all time periods.
@@ -174,10 +174,10 @@ def get_monthly_revenue_performance_by_practice_area(filters: str = '', aggregat
     - Practice area profitability analysis
     - BILLED_ORIGINATOR : Revenue attributed to originating attorney
     """
-    return _execute_report_query("Monthly Revenue Performance by Practice Area", filters, state, aggregation_instructions)
+    return _execute_report_query("Monthly Revenue Performance by Practice Area", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_wip_matters_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_wip_matters_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to WIP Matters report.
     
@@ -223,10 +223,10 @@ def get_wip_matters_report(filters: str = '', aggregation_instructions: str = ''
     - Expense entry tracking
     - Flat fee matter analysis
     """
-    return _execute_report_query("WIP Matters", filters, state, aggregation_instructions)
+    return _execute_report_query("WIP Matters", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_avg_case_value_by_practice_area(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_avg_case_value_by_practice_area(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Average Case Value by Practice Area report with optional filters.
     Purpose: Provides practice area-level performance summary showing average case value and duration for closed matters within each practice area.
@@ -267,10 +267,10 @@ def get_avg_case_value_by_practice_area(filters: str = '', aggregation_instructi
     - Individual attorney utilization
 
     """
-    return _execute_report_query("Average Case Value by Practice Area", filters, state, aggregation_instructions)
+    return _execute_report_query("Average Case Value by Practice Area", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_rolling_avg_total_monthly_expenses_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_rolling_avg_total_monthly_expenses_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Rolling Average Total Monthly Expenses report.
     Purpose: Provides monthly expense analysis with rolling average calculations to smooth out fluctuations and reveal spending trends over time.
@@ -306,10 +306,10 @@ def get_rolling_avg_total_monthly_expenses_report(filters: str = '', aggregation
     - Collection tracking
     - Revenue analysis
     """
-    return _execute_report_query("Rolling Average Total Monthly Expenses", filters, state, aggregation_instructions)
+    return _execute_report_query("Rolling Average Total Monthly Expenses", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_employee_head_count_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_employee_head_count_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Employee Headcount Report with optional filters.
     Purpose: Provides monthly employee headcount summary showing workforce composition by role (attorneys, paralegals, operational staff) across all time periods.
@@ -348,10 +348,10 @@ def get_employee_head_count_report(filters: str = '', aggregation_instructions: 
     - Matter-level details
     - Attorney productivity analysis
     """
-    return _execute_report_query("Employee Headcount Report", filters, state, aggregation_instructions)
+    return _execute_report_query("Employee Headcount Report", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_yoy_billed_and_collected_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_yoy_billed_and_collected_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to YOY Billed and Collected report with optional filters.
     Purpose: Provides monthly billing and collection performance summary showing billed time hours, billed time amounts, collection time amounts, and expense amounts for both billing and collection. Enables year-over-year financial trend analysis and monthly revenue performance tracking.
@@ -379,10 +379,10 @@ def get_yoy_billed_and_collected_report(filters: str = '', aggregation_instructi
     - Billed Expense Amount - Sum of billed expense entry amounts
     - Collection Expense Amount - Sum of collected expense entry amounts
     """
-    return _execute_report_query("YOY Billed & Collection", filters, state, aggregation_instructions)
+    return _execute_report_query("YOY Billed & Collection", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_billed_and_collected_by_matters_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_and_collected_by_matters_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     this tool give you access to report Billed and Collected by Matters report with optional filters.
     Purpose: Provides matter-level financial performance summary showing billed and collected details for each matter, helping track financial performance at the matter level.
@@ -431,4 +431,4 @@ def get_billed_and_collected_by_matters_report(filters: str = '', aggregation_in
     - Practice area summaries
     - Time period trend analysis
     """
-    return _execute_report_query("Billed & Collection by Matters", filters, state, aggregation_instructions)
+    return _execute_report_query("Billed & Collection by Matters", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_partner_dashboard_kpi_tiles_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_partner_dashboard_kpi_tiles_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Partner Dashboard KPI Tiles Report with optional filters.
     Purpose: Provides comprehensive partner-level performance dashboard showing Month-to-Date (MTD) and Year-to-Date (YTD) aggregated metrics for all partners including billable hours, targets, invoicing, collections, and financial performance across the firm.
@@ -53,10 +53,10 @@ def get_partner_dashboard_kpi_tiles_report(filters: str = '', state: Annotated[d
     - MTD_BILLABLE_AMOUNT - Sum of MTD billable amounts for all partners
     - YTD_BILLABLE_AMOUNT - Sum of YTD billable amounts for all partners
     """
-    return _execute_report_query("Partner Dashboard KPI Tiles Report", filters, state)
+    return _execute_report_query("Partner Dashboard KPI Tiles Report", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_partners_opened_pending_closed_matters_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_partners_opened_pending_closed_matters_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Partner Opened, Pending and Closed Matters report with optional filters.
     
@@ -83,10 +83,10 @@ def get_partners_opened_pending_closed_matters_report(filters: str = '', state: 
     - TOTAL_PENDING_MATTERS - Sum of matters pending per month by partners
     - TOTAL_CLOSED_MATTERS - Sum of matters closed per month by partners
     """
-    return _execute_report_query("Opened, Pending and Closed Matters", filters, state)
+    return _execute_report_query("Opened, Pending and Closed Matters", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_avg_rate_by_practice_area_partner_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_avg_rate_by_practice_area_partner_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     
     This report give you access to Avg. Rate by Practice Area report for Partner with optional filters.
@@ -111,10 +111,10 @@ def get_avg_rate_by_practice_area_partner_report(filters: str = '', state: Annot
     - PRACTICE_AREA - Practice area name
     - AVERAGE_PARTNER_RATE - Calculated average hourly rate per practice area for partners
     """
-    return _execute_report_query("Avg. Rate by Practice Area", filters, state)
+    return _execute_report_query("Avg. Rate by Practice Area", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_revenue_by_top_clients_for_partner_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_revenue_by_top_clients_for_partner_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Revenue by Top Clients for partner report with optional filters.
     Purpose: Provides client-level financial performance summary for partner billing activities, showing total billed amounts, matter counts, billable hours, and collection amounts for each client from partner work, enabling identification of top revenue-generating clients from partner activities.
@@ -142,10 +142,10 @@ def get_revenue_by_top_clients_for_partner_report(filters: str = '', state: Anno
     - TOTAL_BILLABLE_HOURS - Sum of billable hours per client from partners
     - TOTAL_COLLECTION_AMOUNT - Sum of total collection amount per client from partners
     """
-    return _execute_report_query("Revenue by Top Clients", filters, state)
+    return _execute_report_query("Revenue by Top Clients", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_employee_hours_matters_originated_by_partner_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_employee_hours_matters_originated_by_partner_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives yo uaccess to Employee and Hours on Matters Originated by Partner report with optional filters.
     Purpose: Provides attorney-level hours summary showing total billed, flat/contingency, non-billable, and WIP hours worked by each attorney on matters originated by partners, enabling tracking of employee workload and hour distribution on partner-generated business.
@@ -175,10 +175,10 @@ def get_employee_hours_matters_originated_by_partner_report(filters: str = '', s
     - TOTAL_WIP_HOURS - Sum of WIP hours per attorney on partner-originated matters
     - TOTAL_HOURS - Sum of all hours worked per attorney on partner-originated matters
     """
-    return _execute_report_query("Employee and Hours on Matters Originated by Partner", filters, state)
+    return _execute_report_query("Employee and Hours on Matters Originated by Partner", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_partner_accounts_receivable_aging_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_partner_accounts_receivable_aging_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Account Receivable Aging report with optional filters.
     Purpose: Provides client-level accounts receivable aging analysis for partner-originated matters, showing outstanding amounts categorized by aging periods (Current, 1-30 days, 31-60 days, 61-90 days, 91+ days) for each client on matters originated by partners.
@@ -209,4 +209,4 @@ def get_partner_accounts_receivable_aging_report(filters: str = '', state: Annot
     - TOTAL_DAYS91PLUS - Sum of 91+ days past due amounts per client
     - TOTAL_DUE_AMOUNT - Sum of total outstanding amounts per client
     """
-    return _execute_report_query("Account Receivable Aging", filters, state)
+    return _execute_report_query("Account Receivable Aging", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

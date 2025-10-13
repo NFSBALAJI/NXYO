@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_client_overview_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_client_overview_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool give you access to Client Overview report with optional filters.
     Purpose: Provides client-level financial performance summary showing total open/closed matters, billing, collections, WIP, and accounts receivable across all clients.
@@ -32,10 +32,10 @@ def get_client_overview_report(filters: str = '', state: Annotated[dict, Injecte
     - DUE_AMOUNT - Sum of total due amount
     - REALIZATION_RATE - Calculated realization rate percentage
     """
-    return _execute_report_query("Client Overview", filters, state)
+    return _execute_report_query("Client Overview", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_billed_and_collection_by_matters_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_billed_and_collection_by_matters_client_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Billed & Collection by Matters report with optional filters.
     
@@ -76,10 +76,10 @@ def get_billed_and_collection_by_matters_client_report(filters: str = '', state:
     - COLLECTION_EXPENSE_AMOUNT - Sum of collected expense amount
     - CREDITS_ISSUED - Sum of credits issued
     """
-    return _execute_report_query("Billed & Collection by Matters", filters, state)
+    return _execute_report_query("Billed & Collection by Matters", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_accounts_receivable_aging_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_accounts_receivable_aging_client_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Accounts Receivable Aging report with optional filters.
     Purpose: Provides client-level accounts receivable aging analysis showing outstanding amounts categorized by aging periods (Current, 1-30 days, 31-60 days, 61-90 days, 91+ days) for each client.
@@ -109,10 +109,10 @@ def get_accounts_receivable_aging_client_report(filters: str = '', state: Annota
     - DAYS91PLUS - Sum of 91+ days past due amounts
     - TOTAL_DUE - Sum of total outstanding amounts across all aging buckets
     """
-    return _execute_report_query("Accounts Receivable Aging", filters, state)
+    return _execute_report_query("Accounts Receivable Aging", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_hours_worked_by_employee_client_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_hours_worked_by_employee_client_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Hours Worked By Employee report with optional filters.
     Purpose: Provides attorney-level hours tracking summary showing total billable and non-billable hours worked by each attorney across all time periods.
@@ -134,5 +134,5 @@ def get_hours_worked_by_employee_client_report(filters: str = '', state: Annotat
     - NON_BILLABLE_HOURS - Sum of total non-billable hours
 
     """
-    return _execute_report_query("Hours Worked By Employee", filters, state)
+    return _execute_report_query("Hours Worked By Employee", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 

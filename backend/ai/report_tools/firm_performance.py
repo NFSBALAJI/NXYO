@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm performance Key KPIs report with optional filters.
     
@@ -39,10 +39,10 @@ def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instruct
     - TRUST - Current balance in the firm's trust account
     - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
     """
-    return _execute_report_query("Key KPIs", filters, state, aggregation_instructions)
+    return _execute_report_query("Key KPIs", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_as_of_date_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_as_of_date_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the As of Date report with optional filters.
     Purpose: Provides a firm-wide financial performance snapshot showing year-to-date billing and collection metrics against targets, along with current cash positions (Trust and Operating accounts) and total accounts receivable outstanding. This single-row summary delivers executive-level key performance indicators for overall firm financial health monitoring.
@@ -71,10 +71,10 @@ def get_firm_performance_as_of_date_report(filters: str = '', aggregation_instru
     TRUST - Current balance in the firm's trust account
     AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
     """
-    return _execute_report_query("As of Date", filters, state, aggregation_instructions)
+    return _execute_report_query("As of Date", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_last_week_to_date_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_last_week_to_date_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm performance Last Week to Date report with optional filters.
     
@@ -107,10 +107,10 @@ def get_firm_performance_last_week_to_date_report(filters: str = '', aggregation
     - Raw Target (C7) - The target goal as a numeric value without formatting
     - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
     """
-    return _execute_report_query("Last Week to Date", filters, state, aggregation_instructions)
+    return _execute_report_query("Last Week to Date", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_month_to_date_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_month_to_date_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm performance Month to Date report with optional filters.
     Purpose : Provides a Month to Date key performance indicator snapshot showing metric names, actual values, targets, and target achievement percentages for the current month period. Displays firm-wide KPIs with appropriate currency or number formatting to enable monthly performance monitoring and goal tracking.
@@ -141,10 +141,10 @@ def get_firm_performance_month_to_date_report(filters: str = '', aggregation_ins
     - Raw Target (C7) - The target goal as a numeric value without formatting
     - Achievement Percentage (C8) - Calculated percentage of value divided by target multiplied by 100 (returns 0 if target is 0)
     """
-    return _execute_report_query("Month to Date", filters, state, aggregation_instructions)
+    return _execute_report_query("Month to Date", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm performance YTD Productive Hours by User report with optional filters.
     
@@ -175,10 +175,10 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     - Non-Billable Hours - Sum of non-billable hours worked 
     - Total Hours - Sum of billable and non-billable hours
     """
-    return _execute_report_query("YTD Productive Hours by User", filters, state, aggregation_instructions)
+    return _execute_report_query("YTD Productive Hours by User", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_by_activity_type_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_by_activity_type_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Firm Performance by Activity Type report with optional filters.
     
@@ -212,10 +212,10 @@ def get_firm_performance_by_activity_type_report(filters: str = '', aggregation_
     - After-Discount Total - Sum of total amounts after discounts applied (TOTAL)
     - Time Hours (Non-Flat) - Sum of time entry hours excluding flat-rate activities (only TimeEntry where flat_rate = 0)
     """
-    return _execute_report_query("Firm Performance by Activity Type", filters, state, aggregation_instructions)
+    return _execute_report_query("Firm Performance by Activity Type", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Average Hours Spend on Each Matter report with optional filters.
     
@@ -242,10 +242,10 @@ def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str 
     - Billed Hours - Sum of billed hours (TYPE = BILLED only; excludes flat-rate and non-billable)
     - Hours Ratio - Calculated ratio: Billable Hours / Billed Hours (or Billable Hours if Billed Hours = 0)
     """
-    return _execute_report_query("Average Hours Spend on Each Matter", filters, state, aggregation_instructions)
+    return _execute_report_query("Average Hours Spend on Each Matter", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_firm_performance_employee_cost_report(filters: str = '', aggregation_instructions: str = '', state: Annotated[dict, InjectedState]=None):
+def get_firm_performance_employee_cost_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Purpose: This report provides a high-level financial summary of law firm profitability by aggregating time hours, employee costs, and gross profit across all matters and activities. It serves as a key performance indicator for overall firm financial health and operational efficiency.
 
@@ -273,4 +273,4 @@ def get_firm_performance_employee_cost_report(filters: str = '', aggregation_ins
     - Total Gross Profit (Duplicate): Same as above - appears to be a duplicate field in the query
     - Total Matter Count: Sum of distinct matter counts across all activities
     """
-    return _execute_report_query("Employee Cost", filters, state, aggregation_instructions)
+    return _execute_report_query("Employee Cost", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

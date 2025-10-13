@@ -62,7 +62,7 @@ def _get_default_query_for_report(report_name: str) -> str:
         return ''
 
 
-def _execute_report_query(report_name: str, filters: str, state: Annotated[dict, InjectedState], aggregation_instructions: str = ""):
+def _execute_report_query(report_name: str, filters: str, state: Annotated[dict, InjectedState], aggregation_instructions: str = "", ordering_instructions: str = "", limit_instructions: str = ""):
     """
     Generic helper function to execute any report query with filters and optional aggregation.
     
@@ -71,6 +71,8 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
         filters: JSON filter string
         state: Injected state containing user context
         aggregation_instructions: JSON string with aggregation instructions (optional)
+        ordering_instructions: JSON string with ordering instructions (optional)
+        limit_instructions: JSON string with limit instructions (optional)
         
     Returns:
         Query results (raw or aggregated) or error message
@@ -124,7 +126,9 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
             schema=schema,
             query=default_query,
             allowed_fields=available_fields,
-            override_view_name=view_name
+            override_view_name=view_name,
+            ordering_instructions=ordering_instructions,
+            limit_instructions=limit_instructions
         )
         
         # Parse JSON string result to list for processing

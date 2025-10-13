@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_employee_tiles_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_employee_tiles_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to report Employee Dashboard Tiles Report with optional filters.
     
@@ -52,10 +52,10 @@ def get_employee_tiles_report(filters: str = '', state: Annotated[dict, Injected
     - YTD_TOTAL_BILLED - Sum of YTD total billed amount
 
     """
-    return _execute_report_query("Tiles Report", filters, state)
+    return _execute_report_query("Tiles Report", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_average_rate_by_practice_area_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_average_rate_by_practice_area_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This report give you access to report Average Rate by Practice Area report with optional filters.
     
@@ -79,10 +79,10 @@ def get_average_rate_by_practice_area_report(filters: str = '', state: Annotated
     - PRACTICE_AREA - Name of the practice area
     - AVERAGE_RATE - Calculated average hourly rate per practice area
     """
-    return _execute_report_query("Average Rate by Practice Area", filters, state)
+    return _execute_report_query("Average Rate by Practice Area", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_top_5_billed_clients_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_top_5_billed_clients_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives access to report Top 5 Billed Clients report with optional filters.
     
@@ -111,10 +111,10 @@ def get_top_5_billed_clients_report(filters: str = '', state: Annotated[dict, In
     - TOTAL_BILLABLE_HOURS - Sum of billable hours per client
     - TOTAL_COLLECTION_AMOUNT - Sum of total collection amount per client
     """
-    return _execute_report_query("Top 5 Billed Clients", filters, state)
+    return _execute_report_query("Top 5 Billed Clients", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_monthly_revenue_performance_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_monthly_revenue_performance_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to report Monthly Revenue Performance report with optional filters.
     Purpose: Provides monthly revenue performance summary showing total billed amounts and collection amounts for each month, enabling month-by-month financial performance tracking and trend analysis across the firm.
@@ -143,10 +143,10 @@ def get_monthly_revenue_performance_report(filters: str = '', state: Annotated[d
     - TOTAL_BILLED_AMOUNT - Sum of total billed amount per month
     - TOTAL_COLLECTION_AMOUNT - Sum of total collection amount per month
     """
-    return _execute_report_query("Monthly Revenue Performance", filters, state)
+    return _execute_report_query("Monthly Revenue Performance", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_employee_task_tracker_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_employee_task_tracker_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to report Employee Task Tracker report with optional filters.
     Purpose: Provides employee-level task management summary showing pending, overdue, completed, and total task counts for each user, helping track individual workload and task completion performance across the firm.
@@ -173,4 +173,4 @@ def get_employee_task_tracker_report(filters: str = '', state: Annotated[dict, I
     - TOTAL_COMPLETED_TASKS - Sum of completed tasks per user
     - TOTAL_TASKS - Sum of total tasks per user
     """
-    return _execute_report_query("Employee Task Tracker", filters, state)
+    return _execute_report_query("Employee Task Tracker", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

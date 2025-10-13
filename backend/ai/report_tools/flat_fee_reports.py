@@ -4,7 +4,7 @@ from typing_extensions import Annotated
 from backend.ai.report_tools.report_tools_common import _execute_report_query
 
 @tool
-def get_flat_fee_tile_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_tile_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives access to Flat Fee Tile report with optional filters.
     Purpose: Provides comprehensive flat fee matter performance summary showing total matter counts, hours worked, fees collected, average metrics, and profitability analysis for all flat fee billing matters across the firm.
@@ -39,10 +39,10 @@ def get_flat_fee_tile_report(filters: str = '', state: Annotated[dict, InjectedS
     - AVERAGE_TURNAROUND_DAYS - Calculated average turnaround days for closed matters
     - TOTAL_PROFITABILITY - Sum of profitability across all flat fee matters
     """
-    return _execute_report_query("Flat Fee Tile", filters, state)
+    return _execute_report_query("Flat Fee Tile", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_flat_fee_allocation_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_allocation_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Flat Fee Allocation report with optional filters.
     Purpose: Provides detailed flat fee matter performance analysis showing average fees, hours, billing and collection amounts, along with attorney-specific non-billable hours and fee allocations for individual flat fee matters.This report shows the flat fee allocation for each attorney based on the non-billable hours worked by them (where the rate is 0).
@@ -77,10 +77,10 @@ def get_flat_fee_allocation_report(filters: str = '', state: Annotated[dict, Inj
     - TOTAL_NON_BILLABLE_AMT - Sum of non-billable amount per matter-attorney
     - TOTAL_FLAT_FEE_ALLOCATION - Sum of flat fee allocation per matter-attorney
     """
-    return _execute_report_query("Flat Fee Allocation", filters, state)
+    return _execute_report_query("Flat Fee Allocation", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_flat_fee_profitability_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_profitability_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you access to Flat Fee Profitability report with optional filters.
     Purpose: Provides detailed flat fee matter profitability analysis showing flat fees collected, hours worked, total charges, and calculated profitability for individual matters, enabling matter-level financial performance assessment and project management tracking.
@@ -116,10 +116,10 @@ def get_flat_fee_profitability_report(filters: str = '', state: Annotated[dict, 
     - TOTAL_CHARGE - Sum of total charges per matter
     - TOTAL_PROFITABILITY - Sum of profitability per matter
     """
-    return _execute_report_query("Flat Fee Profitability", filters, state)
+    return _execute_report_query("Flat Fee Profitability", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_percentage_allocation_of_flat_fees_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_percentage_allocation_of_flat_fees_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool gives you acces to Percentage Allocation of Flat Fees report with optional filters.
     Purpose: Provides matter stage-level flat fee analysis showing total flat fee amounts collected for each matter stage, enabling workflow and stage-based financial performance tracking for flat fee matters.
@@ -144,10 +144,10 @@ def get_percentage_allocation_of_flat_fees_report(filters: str = '', state: Anno
     - STAGE_NAME - Matter stage name
     - TOTAL_FLAT_FEE - Sum of flat fees per stage
     """
-    return _execute_report_query("Percentage Allocation of Flat Fees", filters, state)
+    return _execute_report_query("Percentage Allocation of Flat Fees", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_flat_fee_profitability_across_matter_types_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_profitability_across_matter_types_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This tool give you access to Flat Fee Profitability across different Matter types report with optional filters.
     Purpose: Provides practice area-level flat fee profitability analysis showing total flat fees, hours worked, charges, profitability amounts, and calculated profit margin percentages for each practice area, enabling practice area financial performance comparison and pricing strategy evaluation.
@@ -177,10 +177,10 @@ def get_flat_fee_profitability_across_matter_types_report(filters: str = '', sta
     - TOTAL_PROFITABILITY - Sum of profitability per practice area
     - PROFIT_MARGIN_PERCENTAGE - Calculated profit margin percentage
     """
-    return _execute_report_query("Flat Fee Profitability across different Matter types", filters, state)
+    return _execute_report_query("Flat Fee Profitability across different Matter types", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_number_of_flat_fee_matters_closed_per_month_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_number_of_flat_fee_matters_closed_per_month_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     Return rows from the Number of Flat Fee Matters Closed Per Month report with optional filters.
     Purpose: Provides monthly closed flat fee matter count analysis showing the number of flat fee matters closed each month, enabling monthly completion tracking and workflow performance monitoring for flat fee practice.
@@ -205,10 +205,10 @@ def get_number_of_flat_fee_matters_closed_per_month_report(filters: str = '', st
     - MONTH - Month name (e.g., "01 January")
     - TOTAL_CLOSED_MATTERS - Sum of closed flat fee matters per month
     """
-    return _execute_report_query("Number of Flat Fee Matters Closed Per Month", filters, state)
+    return _execute_report_query("Number of Flat Fee Matters Closed Per Month", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_flat_fee_matter_type_analysis_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_matter_type_analysis_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This report give you access to Matter Type Analysis report with optional filters.
     Purpose: Provides practice area-level flat fee matter analysis showing open and closed matter counts with calculated average fees per matter, average hours per matter, and average fee per hour for each practice area, enabling practice area efficiency and pricing
@@ -237,10 +237,10 @@ def get_flat_fee_matter_type_analysis_report(filters: str = '', state: Annotated
     - AVERAGE_HOURS_PER_CLOSED_MATTER - Calculated average hours per closed matter
     - AVERAGE_FEE_PER_HOUR - Calculated average fee per hour
     """
-    return _execute_report_query("Matter Type Analysis", filters, state)
+    return _execute_report_query("Matter Type Analysis", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
 @tool
-def get_flat_fee_matter_at_risk_report(filters: str = '', state: Annotated[dict, InjectedState]=None):
+def get_flat_fee_matter_at_risk_report(filters: str = '', aggregation_instructions: str = '', ordering_instructions: str = '', limit_instructions: str = '', state: Annotated[dict, InjectedState]=None):
     """
     This report gives you access to Matter At Risk report with optional filters.
     Purpose: Provides individual matter risk assessment showing flat fee amounts, fee thresholds, actual worked fees, over/under budget variances, and calculated risk levels for each matter, enabling proactive matter management and budget monitoring.
@@ -273,4 +273,4 @@ def get_flat_fee_matter_at_risk_report(filters: str = '', state: Annotated[dict,
     - TOTAL_PERCENT_COMPLETE - Sum of completion percentage per matter
     - RISK - Risk level (Low Risk or High Risk)
     """
-    return _execute_report_query("Matter At Risk", filters, state)
+    return _execute_report_query("Matter At Risk", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

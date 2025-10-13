@@ -6,6 +6,7 @@ Supports nested AND/OR conditions with safe parameter binding.
 import json
 import re
 from typing import Any, Dict, List, Tuple, Set, Optional
+from backend.ai.report_tools.ordering_utils import parse_ordering_instructions, parse_limit_instructions, apply_oracle_pagination
 
 
 def validate_filter_json(filters: str) -> Tuple[bool, Optional[str], Optional[Dict]]:
@@ -286,7 +287,8 @@ def create_query_executor():
     
     def execute_query(filters: str, connection, logger, schema: str = '', query: str = '', 
                      allowed_fields: Set[str] = None, override_view_name: str = '', 
-                     as_markdown: bool = False, as_json: bool = True, max_rows: int = 50000):
+                     as_markdown: bool = False, as_json: bool = True, max_rows: int = 50000,
+                     ordering_instructions: str = '', limit_instructions: str = ''):
         """
         Execute a query with optional filters on allowed fields.
         
@@ -301,6 +303,8 @@ def create_query_executor():
             as_markdown: Whether to return results as markdown table
             as_json: Whether to return results as JSON array
             max_rows: Maximum rows to return in output
+            ordering_instructions: JSON string with ordering instructions
+            limit_instructions: JSON string with limit instructions
             
         Returns:
             Query results or error message
@@ -344,12 +348,45 @@ def create_query_executor():
                     
                     has_where = re.search(r"\bWHERE\b", before, re.IGNORECASE) is not None
                     connector = " AND " if has_where else " WHERE "
-                    final_query = f"{before}{connector}{where_clause}{after}"
+                    final_query = f"{before}{connector}{where_clause} {after}"
                     logger.info(f"Final query with WHERE clause: {final_query}")
                 else:
                     logger.warning(f"WHERE clause is empty despite filters being provided")
             else:
                 logger.warning(f"Filters not applied - filters: {filters}, allowed_fields: {allowed_fields}")
+            
+            # Apply ordering if provided and allowed_fields is available
+            if ordering_instructions and allowed_fields:
+                order_clause = parse_ordering_instructions(ordering_instructions, allowed_fields)
+                if order_clause:
+                    # Check if ORDER BY already exists in the query
+                    existing_order_pattern = re.compile(r"\bORDER\s+BY\b", re.IGNORECASE)
+                    if existing_order_pattern.search(final_query):
+                        logger.warning("ORDER BY already exists in query, skipping ordering instructions")
+                    else:
+                        final_query = f"{final_query} {order_clause}"
+                        logger.info(f"Added ORDER BY clause: {order_clause}")
+                else:
+                    logger.warning(f"Failed to parse ordering instructions: {ordering_instructions}")
+            elif ordering_instructions:
+                logger.warning(f"Ordering instructions provided but no allowed_fields available: {allowed_fields}")
+            
+            # Apply limiting if provided (AFTER ordering for correct Oracle FETCH FIRST syntax)
+            if limit_instructions:
+                limit_clause = parse_limit_instructions(limit_instructions)
+                if limit_clause:
+                    # Check if FETCH FIRST already exists in the query
+                    existing_limit_pattern = re.compile(r"\bFETCH\s+FIRST\b", re.IGNORECASE)
+                    if existing_limit_pattern.search(final_query):
+                        logger.warning("FETCH FIRST already exists in query, skipping limit instructions")
+                    else:
+                        # Add FETCH FIRST clause at the end of the query
+                        final_query = f"{final_query} {limit_clause}"
+                        logger.info(f"Added Oracle FETCH FIRST clause: {limit_clause}")
+                else:
+                    logger.warning(f"Failed to parse limit instructions: {limit_instructions}")
+            
+            logger.info(f"Final query with ordering and limiting: {final_query}")
             
             result = connection.execute_query(final_query, tuple(params) if params else None)
             
@@ -639,4 +676,6 @@ def json_from_rows(rows: List[Any], query: str, max_rows: int = None) -> str:
         json_str += f" // Showing {emitted} of {len(rows)} rows."
     
     return json_str
+
+
 
