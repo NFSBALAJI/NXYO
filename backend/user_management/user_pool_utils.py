@@ -17,7 +17,7 @@ class UserPoolUtils:
     @staticmethod
     def get_user_info_from_db(user_id: str) -> Optional[Dict[str, Any]]:
         """
-        Get complete user information from database
+        Get complete user information from database including lawfirm schema
         
         Args:
             user_id (str): The user ID to lookup
@@ -30,31 +30,36 @@ class UserPoolUtils:
                 'id': user_id,
                 'email': user_email,
                 'username': username,
-                'schema': schema,
+                'schema': lawfirm_schema,  # Schema comes from lawfirm, not user
                 'role': role,
-                'created_at': created_at
+                'created_at': created_at,
+                'lawfirm_id': lawfirm_id,
+                'lawfirm_name': lawfirm_name
             }
         """
         try:
             db = SQLiteDB()
             db.connect()
             
-            user_row = db.get_user_by_id(user_id)
-            if not user_row:
+            # Get user with lawfirm information (includes lawfirm_schema)
+            user_with_lawfirm = db.get_user_with_lawfirm(int(user_id))
+            if not user_with_lawfirm:
                 logger.warning(f"User not found in database: {user_id}")
                 return None
 
-            # Use column names directly (sqlite3.Row supports dict-like access)
+            # Use lawfirm_schema instead of user schema
             user_info = {
-                'id': user_row['id'],
-                'email': user_row['email'],
-                'username': user_row['username'],
-                'schema': user_row['schema'],
-                'role': user_row['role'] if user_row['role'] is not None else 'user',
-                'created_at': user_row['created_at']
+                'id': user_with_lawfirm['id'],
+                'email': user_with_lawfirm['email'],
+                'username': user_with_lawfirm['username'],
+                'schema': user_with_lawfirm.get('lawfirm_schema'),  # Schema from lawfirm
+                'role': user_with_lawfirm['role'] if user_with_lawfirm['role'] is not None else 'user',
+                'created_at': user_with_lawfirm['created_at'],
+                'lawfirm_id': user_with_lawfirm.get('lawfirm_id'),
+                'lawfirm_name': user_with_lawfirm.get('lawfirm_name')
             }
 
-            logger.info(f"Retrieved user info from database: {user_id}")
+            logger.info(f"Retrieved user info from database: {user_id} with lawfirm schema: {user_info.get('schema')}")
             return user_info
             
         except Exception as e:
@@ -69,26 +74,31 @@ class UserPoolUtils:
     @staticmethod
     def get_user_schema(user_id: str) -> Optional[str]:
         """
-        Get user's database schema from database
+        Get user's database schema from their associated lawfirm
         
         Args:
             user_id (str): The user ID to lookup
             
         Returns:
-            Optional[str]: User's database schema or default schema if none set
+            Optional[str]: Lawfirm's database schema or None if user has no lawfirm
         """
         user_info = UserPoolUtils.get_user_info_from_db(user_id)
         if not user_info:
+            logger.error(f"User {user_id} not found in database")
             return None
         
+        # Schema now comes from lawfirm
         schema = user_info.get('schema')
         
-        # Apply default schema logic if no schema is set
         if not schema:
-            role = user_info.get('role', 'user')
-            schema = UserPoolUtils.get_default_schema_for_role(role)
-            logger.info(f"Using default schema for user {user_id} with role {role}: {schema}")
+            lawfirm_id = user_info.get('lawfirm_id')
+            if lawfirm_id:
+                logger.warning(f"User {user_id} has lawfirm {lawfirm_id} but no schema defined for that lawfirm")
+            else:
+                logger.warning(f"User {user_id} has no associated lawfirm")
+            return None
         
+        logger.info(f"Using schema from lawfirm for user {user_id}: {schema}")
         return schema
     
     @staticmethod
@@ -111,7 +121,8 @@ class UserPoolUtils:
     @staticmethod
     def get_default_schema_for_role(role: str) -> str:
         """
-        Get default database schema based on user role
+        DEPRECATED: Schema should come from lawfirm, not role.
+        This method is kept for backward compatibility but should not be used.
         
         Args:
             role (str): User role ('admin' or 'user')
@@ -119,6 +130,7 @@ class UserPoolUtils:
         Returns:
             str: Default schema name
         """
+        logger.warning("get_default_schema_for_role is deprecated. Schema should come from lawfirm.")
         if role == 'admin':
             return 'Almazanlaw_AI'
         else:
@@ -141,24 +153,24 @@ class UserPoolUtils:
     @staticmethod
     def get_user_schema_and_role(user_id: str) -> Tuple[Optional[str], Optional[str]]:
         """
-        Get both schema and role for a user in a single database call
+        Get both schema (from lawfirm) and role for a user in a single database call
         
         Args:
             user_id (str): The user ID to lookup
             
         Returns:
-            Tuple[Optional[str], Optional[str]]: (schema, role) or (None, None) if not found
+            Tuple[Optional[str], Optional[str]]: (lawfirm_schema, role) or (None, None) if not found
         """
         user_info = UserPoolUtils.get_user_info_from_db(user_id)
         if not user_info:
             return None, None
         
+        # Schema comes from lawfirm, not user
         schema = user_info.get('schema')
         role = user_info.get('role', 'user')
         
-        # Apply default schema logic if no schema is set
         if not schema:
-            schema = UserPoolUtils.get_default_schema_for_role(role)
+            logger.warning(f"User {user_id} has no lawfirm schema available")
         
         return schema, role
 

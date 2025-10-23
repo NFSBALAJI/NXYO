@@ -37,23 +37,14 @@ class ProgressStreamHandler:
             except Exception as e:
                 print(f"Error in progress callback: {e}")
     
+    # DEPRECATED: database_node removed from workflow
+    # Keeping method signature for backward compatibility but it's no longer used
     async def stream_database_node_with_progress(self, state: Dict[str, Any], thread_id: str) -> Dict[str, Any]:
         """
-        Execute database_node with progress streaming.
-        This replaces the direct database_node call in the workflow.
+        [DEPRECATED] database_node has been removed from the workflow.
+        This method is kept for backward compatibility but will be removed in future versions.
         """
-        from backend.ai.exploration import database_node
-        
-        final_result = None
-        
-        # Stream progress updates
-        async for update in database_node(state):
-            if 'progress' in update:
-                await self.emit_progress(thread_id, update['progress'])
-            elif 'complete_context' in update:
-                final_result = update['complete_context']
-        
-        return {'complete_context': final_result or "No result from database analysis"}
+        raise NotImplementedError("database_node has been removed. Use report_based_answer_node instead.")
     
     async def stream_planned_answer_node_with_progress(self, state: Dict[str, Any], thread_id: str) -> Dict[str, Any]:
         """

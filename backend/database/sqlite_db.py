@@ -41,8 +41,9 @@ class SQLiteDB:
         try:
             with self.connection:
                 self.connection.execute(create_table_sql)
-                # Also create the users table and lawfirm table
+                # Also create the users, schemas, and lawfirm tables
                 self.create_user_table()
+                self.create_schemas_table()
                 self.create_lawfirm_table()
         except sqlite3.Error as e:
             raise Exception(f"Error creating tables: {str(e)}")
@@ -145,6 +146,27 @@ class SQLiteDB:
         except sqlite3.Error as e:
             raise Exception(f"Error creating users table: {str(e)}")
 
+    def create_schemas_table(self):
+        """Create the schemas table if it doesn't exist"""
+        if not self.connection:
+            self.connect()
+        create_schemas_table_sql = """
+        CREATE TABLE IF NOT EXISTS schemas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            schema_name TEXT UNIQUE NOT NULL,
+            encrypted_password TEXT NOT NULL,
+            description TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        """
+        try:
+            with self.connection:
+                self.connection.execute(create_schemas_table_sql)
+                self.connection.execute("CREATE INDEX IF NOT EXISTS idx_schemas_name ON schemas(schema_name);")
+        except sqlite3.Error as e:
+            raise Exception(f"Error creating schemas table: {str(e)}")
+
     def create_lawfirm_table(self):
         """Create the lawfirm table if it doesn't exist"""
         if not self.connection:
@@ -158,8 +180,10 @@ class SQLiteDB:
             memories TEXT,
             pdf_design TEXT,
             schema TEXT,
+            schema_id INTEGER,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (schema_id) REFERENCES schemas(id) ON DELETE SET NULL
         );
         """
         try:
@@ -267,7 +291,7 @@ class SQLiteDB:
         if not self.connection:
             self.connect()
         select_sql = """
-        SELECT u.*, l.name as lawfirm_name 
+        SELECT u.*, l.name as lawfirm_name, l.schema as lawfirm_schema 
         FROM users u 
         JOIN lawfirm l ON u.lawfirm_id = l.id 
         WHERE u.lawfirm_id = ?
@@ -407,17 +431,17 @@ class SQLiteDB:
 
     # Lawfirm CRUD operations
     def add_lawfirm(self, name: str, logo_path: str = None, custom_rules: str = None, 
-                   memories: str = None, pdf_design: str = None, schema: str = None):
+                   memories: str = None, pdf_design: str = None, schema: str = None, schema_id: int = None):
         """Add a new lawfirm to the database"""
         if not self.connection:
             self.connect()
         insert_sql = """
-        INSERT INTO lawfirm (name, logo_path, custom_rules, memories, pdf_design, schema)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO lawfirm (name, logo_path, custom_rules, memories, pdf_design, schema, schema_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """
         try:
             with self.connection:
-                cursor = self.connection.execute(insert_sql, (name, logo_path, custom_rules, memories, pdf_design, schema))
+                cursor = self.connection.execute(insert_sql, (name, logo_path, custom_rules, memories, pdf_design, schema, schema_id))
                 return cursor.lastrowid
         except sqlite3.Error as e:
             raise Exception(f"Error adding lawfirm: {str(e)}")
@@ -454,7 +478,7 @@ class SQLiteDB:
 
     def update_lawfirm(self, lawfirm_id: int, name: str = None, logo_path: str = None, 
                       custom_rules: str = None, memories: str = None, 
-                      pdf_design: str = None, schema: str = None):
+                      pdf_design: str = None, schema: str = None, schema_id: int = None):
         """Update a lawfirm by ID"""
         if not self.connection:
             self.connect()
@@ -481,6 +505,9 @@ class SQLiteDB:
         if schema is not None:
             update_parts.append("schema = ?")
             params.append(schema)
+        if schema_id is not None:
+            update_parts.append("schema_id = ?")
+            params.append(schema_id)
         
         if not update_parts:
             raise Exception("No fields to update")
@@ -512,3 +539,127 @@ class SQLiteDB:
                 return True
         except sqlite3.Error as e:
             raise Exception(f"Error deleting lawfirm: {str(e)}")
+
+    # Schema CRUD operations
+    def add_schema(self, schema_name: str, encrypted_password: str, description: str = None):
+        """Add a new Oracle schema to the database"""
+        if not self.connection:
+            self.connect()
+        insert_sql = """
+        INSERT INTO schemas (schema_name, encrypted_password, description)
+        VALUES (?, ?, ?)
+        """
+        try:
+            with self.connection:
+                cursor = self.connection.execute(insert_sql, (schema_name, encrypted_password, description))
+                return cursor.lastrowid
+        except sqlite3.IntegrityError:
+            raise Exception(f"Schema '{schema_name}' already exists")
+        except sqlite3.Error as e:
+            raise Exception(f"Error adding schema: {str(e)}")
+
+    def get_schema_by_id(self, schema_id: int):
+        """Retrieve a schema by ID"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM schemas WHERE id = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (schema_id,))
+                row = cursor.fetchone()
+                if row:
+                    columns = [description[0] for description in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving schema: {str(e)}")
+
+    def get_schema_by_name(self, schema_name: str):
+        """Retrieve a schema by name"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM schemas WHERE schema_name = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql, (schema_name,))
+                row = cursor.fetchone()
+                if row:
+                    columns = [description[0] for description in cursor.description]
+                    return dict(zip(columns, row))
+                return None
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving schema: {str(e)}")
+
+    def get_all_schemas(self):
+        """Retrieve all schemas"""
+        if not self.connection:
+            self.connect()
+        select_sql = "SELECT * FROM schemas ORDER BY schema_name ASC"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(select_sql)
+                columns = [description[0] for description in cursor.description]
+                return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except sqlite3.Error as e:
+            raise Exception(f"Error retrieving schemas: {str(e)}")
+
+    def update_schema(self, schema_id: int, schema_name: str = None, 
+                     encrypted_password: str = None, description: str = None):
+        """Update a schema by ID"""
+        if not self.connection:
+            self.connect()
+        
+        # Build dynamic update query
+        update_parts = []
+        params = []
+        
+        if schema_name is not None:
+            update_parts.append("schema_name = ?")
+            params.append(schema_name)
+        if encrypted_password is not None:
+            update_parts.append("encrypted_password = ?")
+            params.append(encrypted_password)
+        if description is not None:
+            update_parts.append("description = ?")
+            params.append(description)
+        
+        if not update_parts:
+            raise Exception("No fields to update")
+        
+        update_parts.append("updated_at = CURRENT_TIMESTAMP")
+        params.append(schema_id)
+        
+        update_sql = f"UPDATE schemas SET {', '.join(update_parts)} WHERE id = ?"
+        
+        try:
+            with self.connection:
+                cursor = self.connection.execute(update_sql, params)
+                if cursor.rowcount == 0:
+                    raise Exception("Schema not found")
+                return True
+        except sqlite3.IntegrityError:
+            raise Exception(f"Schema name '{schema_name}' already exists")
+        except sqlite3.Error as e:
+            raise Exception(f"Error updating schema: {str(e)}")
+
+    def delete_schema(self, schema_id: int):
+        """Delete a schema by ID"""
+        if not self.connection:
+            self.connect()
+        
+        # Check if schema is being used by any lawfirms
+        check_sql = "SELECT COUNT(*) FROM lawfirm WHERE schema_id = ?"
+        try:
+            with self.connection:
+                cursor = self.connection.execute(check_sql, (schema_id,))
+                count = cursor.fetchone()[0]
+                if count > 0:
+                    raise Exception(f"Cannot delete schema: it is being used by {count} lawfirm(s)")
+                
+                delete_sql = "DELETE FROM schemas WHERE id = ?"
+                cursor = self.connection.execute(delete_sql, (schema_id,))
+                if cursor.rowcount == 0:
+                    raise Exception("Schema not found")
+                return True
+        except sqlite3.Error as e:
+            raise Exception(f"Error deleting schema: {str(e)}")

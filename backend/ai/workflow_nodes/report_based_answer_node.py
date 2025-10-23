@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMe
 from langgraph.prebuilt import create_react_agent
 from langgraph.prebuilt.chat_agent_executor import AgentState
 from backend.ai.Prompts import REPORT_BASED_ANSWER_PROMPT, REPORT_BASED_ANSWER_PROMPT_V2, REPORT_SELECTION_PROMPT, REPORT_SELECTION_REFLECTION_PROMPT
-from backend.ai.ai_tools import InternalToolkit, MathsToolkit, edit_file, format_large_number_tool, ls, read_file, human_clarification_tool
+from backend.ai.ai_tools import InternalToolkit, MathsToolkit, edit_file, format_large_number_tool, ls, read_file, human_clarification_tool, todays_date_tool
 from backend.ai.llm_model import GroqLLM
 from backend.ai.report_tools.reports_toolkit import ReportsToolkit, get_report_description
 from backend.ai.callbacks import DebugCallbackHandler, WebSocketProgressCallbackHandler, TimingCallbackHandler, TokenTrackingCallbackHandler, ReportAnalysisLoggingCallback
@@ -259,7 +259,7 @@ def report_based_answer_report_selection_node(state: State) -> State:
         selection_failure_count = 0
 
     llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
-    tools = [get_report_description, human_clarification_tool]
+    tools = [get_report_description, human_clarification_tool, todays_date_tool]
     prompt = REPORT_SELECTION_PROMPT.format(summary_reports=SUMMARY_REPORTS_LIST, detailed_reports=DETAILED_REPORTS_LIST, selection_failure_count=selection_failure_count)
     
     # Initialize callback handlers for token tracking
@@ -324,7 +324,7 @@ def report_based_answer_report_selection_reflection_node(state: State) -> State:
     user_id = state.get('user_id')
     selection_failure_count = state.get('selection_failure_count')
     llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
-    tools = [get_report_description]
+    tools = [get_report_description,todays_date_tool]
     prompt = REPORT_SELECTION_REFLECTION_PROMPT.format(selected_reports=selected_reports)
     
     # Initialize callback handlers for token tracking

@@ -37,6 +37,7 @@ async def create_lawfirm(
     memories: str = Form(None),
     pdf_design: str = Form(None),
     schema: str = Form(None),
+    schema_id: int = Form(None),
     current_user: dict = Depends(get_admin_user)
 ):
     """Create a new lawfirm (admin only)"""
@@ -73,13 +74,22 @@ async def create_lawfirm(
     db = SQLiteDB()
     try:
         db.connect()
+        
+        # Get schema name from schema_id if provided
+        schema_name = schema
+        if schema_id:
+            schema_record = db.get_schema_by_id(schema_id)
+            if schema_record:
+                schema_name = schema_record['schema_name']
+        
         lawfirm_id = db.add_lawfirm(
             name=name,
             logo_path=logo_path,
             custom_rules=custom_rules,
             memories=memories,
             pdf_design=pdf_design,
-            schema=schema
+            schema=schema_name,
+            schema_id=schema_id
         )
         
         # Get the created lawfirm
@@ -189,6 +199,7 @@ async def update_lawfirm(
     memories: str = Form(None),
     pdf_design: str = Form(None),
     schema: str = Form(None),
+    schema_id: int = Form(None),
     current_user: dict = Depends(get_admin_user)
 ):
     """Update a lawfirm by ID (admin only)"""
@@ -233,6 +244,13 @@ async def update_lawfirm(
                 logger.error(f"Error saving logo: {str(e)}")
                 raise HTTPException(status_code=500, detail=f"Error saving logo: {str(e)}")
         
+        # Get schema name from schema_id if provided
+        schema_name = schema
+        if schema_id:
+            schema_record = db.get_schema_by_id(schema_id)
+            if schema_record:
+                schema_name = schema_record['schema_name']
+        
         # Update lawfirm
         db.update_lawfirm(
             lawfirm_id=lawfirm_id,
@@ -241,7 +259,8 @@ async def update_lawfirm(
             custom_rules=custom_rules,
             memories=memories,
             pdf_design=pdf_design,
-            schema=schema
+            schema=schema_name,
+            schema_id=schema_id
         )
         
         # Get updated lawfirm

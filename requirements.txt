@@ -11,7 +11,6 @@ aiosqlite
 ipython
 setuptools
 oracledb
-sqlalchemy
 langchain_tavily
 transformers
 torch
@@ -32,3 +31,6 @@ numpy
 python-multipart
 openpyxl
 langgraph_bigtool
+deepeval
+pytest
+pytest-asyncio

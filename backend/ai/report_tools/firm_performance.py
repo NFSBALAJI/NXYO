@@ -31,13 +31,11 @@ def get_firm_performance_key_kpis_report(filters: str = '', aggregation_instruct
     calculated fields: Price of menu Item = Gross Profit / Matter Count
     
     Report Fields:
-    - BILLED_TARGET - The year-to-date target amount for billing set for the firm
-    - BILLED_AMT - The actual total amount billed by the firm year-to-date
-    - OPERATING - Current balance in the firm's operating account
-    - COLLECTION_AMT - The actual total amount collected by the firm year-to-date
-    - COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
-    - TRUST - Current balance in the firm's trust account
-    - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
+    - TIME_HOURS - Sum of all billable time hours across matters and activities
+    - EMPLOYEE_COST - Sum of all calculated employee costs (time hours × billable rate)
+    - GROSS_PROFIT - Sum of all calculated gross profit amounts (billable amount - employee cost)
+    - GROSS_PROFIT_2 - Sum of all calculated gross profit amounts (duplicate for calculation)
+    - MATTER_COUNT - Sum of distinct matter counts across all activities
     """
     return _execute_report_query("Key KPIs", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
@@ -63,13 +61,13 @@ def get_firm_performance_as_of_date_report(filters: str = '', aggregation_instru
     filter fields: TRUST, OPERATING, AR_OUSTANDING, BILLED_AMT, BILLED_TARGET, 
     COLLECTION_AMT, COLLECTION_TARGET
     Report Fields:
-    BILLED_TARGET - The year-to-date target amount for billing set for the firm
-    BILLED_AMT - The actual total amount billed by the firm year-to-date
-    OPERATING - Current balance in the firm's operating account
-    COLLECTION_AMT - The actual total amount collected by the firm year-to-date
-    COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
-    TRUST - Current balance in the firm's trust account
-    AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
+    - BILLED_TARGET - The year-to-date target amount for billing set for the firm
+    - BILLED_AMT - The actual total amount billed by the firm year-to-date
+    - OPERATING - Current balance in the firm's operating account
+    - COLLECTION_AMT - The actual total amount collected by the firm year-to-date
+    - COLLECTION_TARGET - The year-to-date target amount for collections set for the firm
+    - TRUST - Current balance in the firm's trust account
+    - AR_OUSTANDING - Total accounts receivable outstanding (unpaid invoices)
     """
     return _execute_report_query("As of Date", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
@@ -170,10 +168,10 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     WIP_HRS, NON_BILLABLE_AMT, NON_BILLABLE_HRS, BILLED_AMT, BILLED_HRS
     
     Report fields
-    - Attorney Name (C1) - Name of the attorney
-    - Billable Hours - Sum of billable hours worked 
-    - Non-Billable Hours - Sum of non-billable hours worked 
-    - Total Hours - Sum of billable and non-billable hours
+    - C1 (Attorney Name) - Name of the attorney
+    - BILLABLE_HOURS - Sum of billable hours worked 
+    - NON_BILLABLE_HRS - Sum of non-billable hours worked 
+    - TOTAL_HOURS - Sum of billable and non-billable hours
     """
     return _execute_report_query("YTD Productive Hours by User", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
@@ -206,11 +204,11 @@ def get_firm_performance_by_activity_type_report(filters: str = '', aggregation_
     RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, SOURCE, ACTIVITY_CATEGORY, CATEGORY_TYPE, EXCLUDE_FLAG
     
     Report fields
-    - Billing Class - Derived classification: 'BILLABLE' (for BILLED/UNBILLED/DRAFT) or 'NON-BILLABLE' (for all others)
-    - Type (C1) - Billing status: BILLED, UNBILLED, DRAFT, or NON-BILLABLE
-    - Pre-Discount Total - Sum of total amounts before discounts applied (TOTAL_WITHOUT_DISCOUNT)
-    - After-Discount Total - Sum of total amounts after discounts applied (TOTAL)
-    - Time Hours (Non-Flat) - Sum of time entry hours excluding flat-rate activities (only TimeEntry where flat_rate = 0)
+    - C1 (Billing Class) - Derived classification: 'BILLABLE' (for BILLED/UNBILLED/DRAFT) or 'NON-BILLABLE' (for all others)
+    - C2 (Type) - Billing status: BILLED, UNBILLED, DRAFT, or NON-BILLABLE
+    - TOTAL_WITHOUT_DISCOUNT - Sum of total amounts before discounts applied
+    - TOTAL - Sum of total amounts after discounts applied
+    - ROUND_QTY_HRS - Sum of time entry hours excluding flat-rate activities (only TimeEntry where flat_rate = 0)
     """
     return _execute_report_query("Firm Performance by Activity Type", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
@@ -237,10 +235,10 @@ def get_firm_performance_average_hours_spend_on_each_matter_report(filters: str 
     STATUS, OPEN_CNT, CLOSE_CNT, BILLABLE_HOURS, BILLED_HOURS
     
     Report fields
-    - Matter Number (C1) - Unique identifier for the matter
-    - Billable Hours - Sum of billable hours (TYPE IN BILLED, UNBILLED, DRAFT; excludes flat-rate and non-billable)
-    - Billed Hours - Sum of billed hours (TYPE = BILLED only; excludes flat-rate and non-billable)
-    - Hours Ratio - Calculated ratio: Billable Hours / Billed Hours (or Billable Hours if Billed Hours = 0)
+    - C1 (Matter Number) - Unique identifier for the matter
+    - BILLABLE_HOURS - Sum of billable hours (TYPE IN BILLED, UNBILLED, DRAFT; excludes flat-rate and non-billable)
+    - BILLED_HOURS - Sum of billed hours (TYPE = BILLED only; excludes flat-rate and non-billable)
+    - AVG_HOURS - Calculated ratio: Billable Hours / Billed Hours (or Billable Hours if Billed Hours = 0)
     """
     return _execute_report_query("Average Hours Spend on Each Matter", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 

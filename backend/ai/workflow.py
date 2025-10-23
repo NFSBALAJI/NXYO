@@ -2,7 +2,7 @@
 from langgraph.graph import StateGraph, START, END
 
 from backend.ai.category_decision import choose_role_to_answer_query, make_category_decision, make_query_type_decision, retrun_fall_back, validate_output_of_query
-from backend.ai.exploration import answer_query_with_search_context, create_grpah_node, create_planned_answer_node, database_node, final_answer_node_data_base, further_questions_node
+from backend.ai.exploration import answer_query_with_search_context, create_grpah_node, create_planned_answer_node, final_answer_node_data_base, further_questions_node
 from backend.ai.workflow_nodes.report_based_answer_node import check_if_report_selection_is_valid, report_based_answer_node, report_based_answer_report_selection_node, report_based_answer_report_selection_reflection_node
 from backend.streaming.state import State
 from backend.core.utils import check_if_data_or_analysis, check_if_general_or_law, check_if_is_valid
@@ -29,7 +29,7 @@ def get_workflow(checkpointer=None):
     workflow.add_node("general_query_answer", answer_query_with_search_context)
     workflow.add_node("choose_role_to_answer_query", choose_role_to_answer_query)
     workflow.add_node("final_answer_node_data_base", final_answer_node_data_base)
-    workflow.add_node("database_node", database_node)
+    # database_node removed - no longer used, replaced by report_based_answer_node
     workflow.add_node("choose_query_type", make_query_type_decision)
     workflow.add_node("create_grpah_node", create_grpah_node)
     workflow.add_node("create_planned_answer_node", create_planned_answer_node)

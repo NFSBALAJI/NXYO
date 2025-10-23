@@ -2,7 +2,6 @@ import os
 from typing import Optional
 import oracledb
 from dotenv import load_dotenv
-import json
 from ..core.password_encryption import PasswordEncryption
 
 
@@ -15,39 +14,48 @@ class OracleDB:
         self.port: str = os.getenv("ORACLE_PORT")
         self.service_name: str = os.getenv("ORACLE_SERVICE_NAME")
         self.connection: Optional[oracledb.Connection] = None
-        # Load schema passwords from JSON
-        self.schema_passwords = self._load_schema_passwords()
-        # Always require schema and fetch username/password from JSON
+        
+        # Always require schema and fetch username/password from database
         if not self.schema:
             raise ValueError("Schema name must be provided for OracleDB")
-        pw = self.schema_passwords.get(self.schema)
+        
+        # Get password from database
+        pw = self._get_schema_password_from_db(self.schema)
         if not pw:
-            raise ValueError(f"No password found for schema '{self.schema}' in schema_passwords.json")
+            raise ValueError(f"No password found for schema '{self.schema}' in database")
+        
         self.username = self.schema
         self.password = pw
 
-    def _load_schema_passwords(self):
+    def _get_schema_password_from_db(self, schema_name: str) -> Optional[str]:
+        """Get decrypted password for schema from SQLite database"""
         try:
-            # Try to load encrypted passwords first
-            encrypted_file = os.path.join(os.path.dirname(__file__), '../../json_data/schema_passwords_encrypted.json')
-            if os.path.exists(encrypted_file):
-                encryption = PasswordEncryption()
-                return encryption.decrypt_schema_passwords(encrypted_file)
+            from .sqlite_db import SQLiteDB
             
-            # Fallback to unencrypted file
-            unencrypted_file = os.path.join(os.path.dirname(__file__), '../../json_data/schema_passwords.json')
-            if os.path.exists(unencrypted_file):
-                with open(unencrypted_file, 'r') as f:
-                    data = json.load(f)
-                    # Return a dict mapping schema to password
-                    return {item['db_schema']: item['db_schema_password'] for item in data['details']}
+            db = SQLiteDB()
+            db.connect()
             
-            print("Warning: No schema passwords file found")
-            return {}
+            schema_record = db.get_schema_by_name(schema_name)
+            db.close()
+            
+            if not schema_record:
+                print(f"Warning: Schema '{schema_name}' not found in database")
+                return None
+            
+            # Decrypt the password
+            encrypted_password = schema_record.get('encrypted_password')
+            if not encrypted_password:
+                print(f"Warning: No encrypted password found for schema '{schema_name}'")
+                return None
+            
+            encryption = PasswordEncryption()
+            decrypted_password = encryption.decrypt_password(encrypted_password)
+            
+            return decrypted_password
             
         except Exception as e:
-            print(f"Error loading schema passwords: {e}")
-            return {}
+            print(f"Error retrieving schema password from database: {e}")
+            return None
 
     def get_conn_str(self) -> str:
         # Create SQLAlchemy engine URL

@@ -18,7 +18,7 @@ class UserSignup(BaseModel):
     email: str
     username: str
     password: str
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: schema comes from lawfirm
 
 class UserLogin(BaseModel):
     username: str
@@ -37,7 +37,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user_id: str
     username: str
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Schema from lawfirm (for frontend display only)
     role: str = 'user'
     expires_in: int
     must_change_password: bool
@@ -47,7 +47,7 @@ class TokenResponse(BaseModel):
 class UserCreateRequest(BaseModel):
     email: str
     username: str
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: schema comes from lawfirm
     role: str = 'user'
     lawfirm_id: Optional[int] = None
 
@@ -56,14 +56,14 @@ class UserCreateResponse(BaseModel):
     user_id: int
     username: str
     email: str
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Schema from lawfirm
     role: str
     lawfirm_id: Optional[int] = None
 
 class UserUpdateRequest(BaseModel):
     email: Optional[str] = None
     username: Optional[str] = None
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: schema comes from lawfirm
     role: Optional[str] = None
     lawfirm_id: Optional[int] = None
 
@@ -72,7 +72,7 @@ class UserResponse(BaseModel):
     email: Optional[str] = None
     username: str
     created_at: Optional[str] = None
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Schema from lawfirm
     role: str = 'user'
     lawfirm_id: Optional[int] = None
     lawfirm_name: Optional[str] = None
@@ -89,7 +89,8 @@ class LawfirmCreateRequest(BaseModel):
     custom_rules: Optional[str] = None
     memories: Optional[str] = None
     pdf_design: Optional[str] = None
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: kept for backward compatibility
+    schema_id: Optional[int] = None
 
 class LawfirmUpdateRequest(BaseModel):
     name: Optional[str] = None
@@ -97,7 +98,8 @@ class LawfirmUpdateRequest(BaseModel):
     custom_rules: Optional[str] = None
     memories: Optional[str] = None
     pdf_design: Optional[str] = None
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: kept for backward compatibility
+    schema_id: Optional[int] = None
 
 class LawfirmResponse(BaseModel):
     id: int
@@ -106,10 +108,33 @@ class LawfirmResponse(BaseModel):
     custom_rules: Optional[str] = None
     memories: Optional[str] = None
     pdf_design: Optional[str] = None
-    schema: Optional[str] = None
+    schema: Optional[str] = None  # Deprecated: kept for backward compatibility
+    schema_id: Optional[int] = None
     created_at: str
     updated_at: str
 
 class LawfirmListResponse(BaseModel):
     lawfirms: List[LawfirmResponse]
+    total: int
+
+# Schema models
+class SchemaCreateRequest(BaseModel):
+    schema_name: str
+    password: str
+    description: Optional[str] = None
+
+class SchemaUpdateRequest(BaseModel):
+    schema_name: Optional[str] = None
+    password: Optional[str] = None  # Will be encrypted if provided
+    description: Optional[str] = None
+
+class SchemaResponse(BaseModel):
+    id: int
+    schema_name: str
+    description: Optional[str] = None
+    created_at: str
+    updated_at: str
+
+class SchemaListResponse(BaseModel):
+    schemas: List[SchemaResponse]
     total: int

@@ -37,7 +37,7 @@ def initialize_unified_database():
         for table in sorted(tables):
             print(f"  - {table}")
             
-        expected_tables = {'chat_history', 'users', 'checkpoints', 'writes'}
+        expected_tables = {'chat_history', 'users', 'schemas', 'lawfirm', 'checkpoints', 'writes'}
         if expected_tables.issubset(set(tables)):
             print("\n✅ All required tables created successfully!")
             print(f"Database location: {chat_db.db_path}")

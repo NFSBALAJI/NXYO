@@ -49,7 +49,8 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
             pass  # Ignore if already exists
         
         # Add user to database with must_change_password flag and lawfirm_id
-        db.add_user(user_data.email, user_data.username, password_hash, user_data.schema, user_data.role, lawfirm_id=user_data.lawfirm_id)
+        # Schema comes from lawfirm, not user, so pass None for schema
+        db.add_user(user_data.email, user_data.username, password_hash, schema=None, role=user_data.role, lawfirm_id=user_data.lawfirm_id)
         db.connection.commit()
         
         user_row = db.get_user_by_username(user_data.username)
@@ -99,12 +100,16 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
             logger.warning(f"User creation rolled back due to email failure for {user_data.username}")
             raise HTTPException(status_code=500, detail=str(e))
         
+        # Get user with lawfirm to return schema from lawfirm
+        user_with_lawfirm = db.get_user_with_lawfirm(user_row['id'])
+        lawfirm_schema = user_with_lawfirm.get('lawfirm_schema') if user_with_lawfirm else None
+        
         return UserCreateResponse(
             message="User created successfully",
             user_id=user_row['id'],
             username=user_row['username'],
             email=user_row['email'],
-            schema=user_row.get('schema'),
+            schema=lawfirm_schema,  # Schema from lawfirm
             role=user_row.get('role', 'user')
         )
     except Exception as e:
@@ -129,7 +134,7 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
         # Get all users from database with lawfirm information
         cursor = db.connection.cursor()
         cursor.execute("""
-            SELECT u.id, u.email, u.username, u.created_at, u.schema, u.role, u.lawfirm_id, l.name as lawfirm_name
+            SELECT u.id, u.email, u.username, u.created_at, l.schema as lawfirm_schema, u.role, u.lawfirm_id, l.name as lawfirm_name
             FROM users u 
             LEFT JOIN lawfirm l ON u.lawfirm_id = l.id 
             ORDER BY u.created_at DESC
@@ -146,7 +151,7 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
                 "email": user_dict.get('email'),
                 "username": user_dict['username'],
                 "created_at": user_dict.get('created_at'),
-                "schema": user_dict.get('schema'),
+                "schema": user_dict.get('lawfirm_schema'),  # Schema from lawfirm
                 "role": user_dict.get('role', 'user'),
                 "lawfirm_id": user_dict.get('lawfirm_id'),
                 "lawfirm_name": user_dict.get('lawfirm_name')
@@ -267,7 +272,7 @@ async def get_users_by_lawfirm(
                 "email": user.get('email'),
                 "username": user['username'],
                 "created_at": user.get('created_at'),
-                "schema": user.get('schema'),
+                "schema": user.get('lawfirm_schema'),  # Schema from lawfirm
                 "role": user.get('role', 'user'),
                 "lawfirm_id": user.get('lawfirm_id'),
                 "lawfirm_name": user.get('lawfirm_name')
@@ -312,31 +317,31 @@ async def update_user(
             logger.warning(f"User update attempt for non-existent user_id: {user_id}")
             raise HTTPException(status_code=404, detail="User not found")
         
-        # Update user details
+        # Update user details - schema is no longer passed here as it comes from lawfirm
         db.update_user_details(
             int(user_id),
             email=user_data.email,
             username=user_data.username,
-            schema=user_data.schema,
+            schema=None,  # Schema comes from lawfirm, not user
             role=user_data.role,
             lawfirm_id=user_data.lawfirm_id
         )
         db.connection.commit()
         
-        # Get updated user data
-        updated_user = db.get_user_by_id(int(user_id))
+        # Get updated user data with lawfirm schema
+        updated_user_with_lawfirm = db.get_user_with_lawfirm(int(user_id))
         
-        logger.info(f"User '{updated_user['username']}' (ID: {user_id}) updated successfully")
+        logger.info(f"User '{updated_user_with_lawfirm['username']}' (ID: {user_id}) updated successfully")
         
         return {
-            "id": str(updated_user['id']),
-            "email": updated_user.get('email'),
-            "username": updated_user['username'],
-            "created_at": updated_user.get('created_at'),
-            "schema": updated_user.get('schema'),
-            "role": updated_user.get('role', 'user'),
-            "lawfirm_id": updated_user.get('lawfirm_id'),
-            "lawfirm_name": None  # Will be populated if needed
+            "id": str(updated_user_with_lawfirm['id']),
+            "email": updated_user_with_lawfirm.get('email'),
+            "username": updated_user_with_lawfirm['username'],
+            "created_at": updated_user_with_lawfirm.get('created_at'),
+            "schema": updated_user_with_lawfirm.get('lawfirm_schema'),  # Schema from lawfirm
+            "role": updated_user_with_lawfirm.get('role', 'user'),
+            "lawfirm_id": updated_user_with_lawfirm.get('lawfirm_id'),
+            "lawfirm_name": updated_user_with_lawfirm.get('lawfirm_name')
         }
     except HTTPException:
         raise

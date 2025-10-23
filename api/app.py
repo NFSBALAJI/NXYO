@@ -10,9 +10,10 @@ from fastapi import FastAPI, Query, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.database.unified_sqlite_checkpointer import create_unified_checkpointer
+from backend.database.sqlite_db import SQLiteDB
 from backend.logging.logging_config import NyxoLogger, get_component_logger
 from backend.core.config import LOGGING_CONFIG
-from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router
+from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router, schemas_router
 
 # --- Logging Setup ---
 NyxoLogger.configure(**LOGGING_CONFIG)
@@ -21,6 +22,22 @@ logger.info("Starting Nyxo Backend API application")
 
 # --- FastAPI App ---
 app = FastAPI(title="Nyxo Backend API", version="1.0.0")
+
+# --- Startup Event ---
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database tables on application startup"""
+    logger.info("Running startup tasks...")
+    try:
+        # Initialize database tables
+        db = SQLiteDB()
+        db.connect()
+        db.create_tables()  # This will create chat_history, users, schemas, and lawfirm tables
+        db.close()
+        logger.info("✅ Database tables initialized successfully")
+    except Exception as e:
+        logger.error(f"❌ Error initializing database tables: {e}")
+        # Don't fail startup, just log the error
 
 # --- CORS Middleware ---
 app.add_middleware(
@@ -44,6 +61,7 @@ except Exception as e:
 app.include_router(auth_router, prefix="/api")
 app.include_router(users_router, prefix="/api/admin")
 app.include_router(lawfirm_router, prefix="/api/admin")
+app.include_router(schemas_router, prefix="/api/admin")
 app.include_router(chat_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(pdf_export_router, prefix="/api")

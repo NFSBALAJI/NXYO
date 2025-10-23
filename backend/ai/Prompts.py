@@ -1082,6 +1082,12 @@ selected report : get_avg_case_value_by_practice_area
 Reason : as per report description Average Case Value = Collection_Time_Amount / Closed_Matters_Count. This report has all columns needed to calculate this values.
 output : PASS
 #Selected reports
+4) 
+Question : What is total account receivable amount for 2025?
+selected reports : get_firm_overview_report
+Reason : This report has DUE_AMOUNT column which gives total account receivable amount for current year. Current year is 2025.
+output : PASS
+
 {selected_reports}
 
 """

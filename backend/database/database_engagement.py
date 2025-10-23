@@ -206,7 +206,8 @@ class DatabaseProgressIntegrator:
     
     def wrap_database_node(self, original_database_node):
         """
-        Wraps the original database_node function to add detailed progress updates
+        [DEPRECATED] database_node has been removed from the workflow.
+        This method is kept for backward compatibility but will be removed in future versions.
         """
         async def enhanced_database_node(state, websocket_callback=None):
             # Register websocket callback if provided
@@ -249,7 +250,8 @@ database_progress_integrator = DatabaseProgressIntegrator()
 
 def create_enhanced_database_node(original_database_node, websocket_callback=None):
     """
-    Factory function to create an enhanced database node with progress updates
+    [DEPRECATED] database_node has been removed from the workflow.
+    This function is kept for backward compatibility but will be removed in future versions.
     
     Args:
         original_database_node: The original database_node function

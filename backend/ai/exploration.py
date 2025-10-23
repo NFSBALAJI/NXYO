@@ -22,13 +22,13 @@ from langchain_core.outputs import LLMResult
 # Import refactored modules
 from backend.ai.callbacks import TimingCallbackHandler, DebugCallbackHandler, WebSocketProgressCallbackHandler
 from backend.ai.workflow_nodes import (
-    database_node,
     create_planned_answer_node,
     final_answer_node_data_base,
     further_questions_node,
     create_grpah_node,
     answer_query_with_search_context
 )
+# database_node removed - no longer used in workflow
 
 set_verbose(True)
 

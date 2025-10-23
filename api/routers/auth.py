@@ -53,8 +53,8 @@ async def login(user_data: UserLogin):
                 logger.error(f"Failed to get user with lawfirm data for user ID: {user_row['id']}")
                 raise HTTPException(status_code=500, detail="Internal server error")
             
-            # Use column names for reliability
-            user_schema = user_with_lawfirm["schema"] if "schema" in user_with_lawfirm.keys() else None
+            # Use column names for reliability - schema comes from lawfirm, not user
+            user_schema = user_with_lawfirm.get("lawfirm_schema")  # Schema from lawfirm table
             user_role = user_with_lawfirm["role"] if "role" in user_with_lawfirm.keys() else "user"
             must_change_password = bool(user_with_lawfirm["must_change_password"]) if "must_change_password" in user_with_lawfirm.keys() else False
             user_id = str(user_with_lawfirm["id"])
