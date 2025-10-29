@@ -14,6 +14,13 @@ class DebugCallbackHandler(BaseCallbackHandler):
             "workflow_step": "debug_callback_init",
             "thread_id": self.thread_id
         })
+    
+    def on_chat_model_stream(self, chunk, **kwargs):
+        # 'chunk' contains the reasoning token
+        if hasattr(chunk, 'content'):
+            print(f"REASONING: {chunk.content}", end="", flush=True)
+        else:
+            print(chunk, end="", flush=True)
     def on_text(self, text, **kwargs):
         self.logger.info(f"DEBUG: Thought output: {text}", extra={
             "workflow_step": "debug_text",

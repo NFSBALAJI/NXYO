@@ -642,3 +642,20 @@ class MathsToolkit(BaseToolkit):
         maths_tools = [add, subtract, multiply, divide, percent, average, add_all, max, min,scale_numbers]
         return maths_tools
 
+@tool
+def calculate(expression: str) -> str:
+    """
+    Perform mathematical calculations.
+    Use this for math questions that don't need database data.
+    
+    Args:
+        expression: Mathematical expression to evaluate
+    
+    Returns:
+        Calculation result
+    """
+    try:
+        result = eval(expression)  # Use safe eval in production!
+        return f"Result: {result}"
+    except:
+        return "Invalid expression"

@@ -64,7 +64,7 @@ class GroqLLM:
             max_tokens=10000,
             openai_api_key=OPENAI_API_KEY,
             reasoning=reasoning,
-            stream_usage=True,  # Enable token usage tracking in streaming
+            stream_usage=True,
         )
         self.open_gpt_5_ai_model = ChatOpenAI(
             model_name="gpt-5-2025-08-07",

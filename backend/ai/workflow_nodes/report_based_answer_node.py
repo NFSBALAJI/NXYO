@@ -2,12 +2,12 @@ import uuid
 import time
 from datetime import datetime
 from typing import Annotated, List, Dict, Any, NotRequired
-from langchain.tools import BaseTool
+from langchain.tools import BaseTool, tool
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage, human
 from langgraph.prebuilt import create_react_agent
 from langgraph.prebuilt.chat_agent_executor import AgentState
 from backend.ai.Prompts import REPORT_BASED_ANSWER_PROMPT, REPORT_BASED_ANSWER_PROMPT_V2, REPORT_SELECTION_PROMPT, REPORT_SELECTION_REFLECTION_PROMPT
-from backend.ai.ai_tools import InternalToolkit, MathsToolkit, edit_file, format_large_number_tool, ls, read_file, human_clarification_tool, todays_date_tool
+from backend.ai.ai_tools import InternalToolkit, MathsToolkit, calculate, edit_file, format_large_number_tool, ls, read_file, human_clarification_tool, todays_date_tool
 from backend.ai.llm_model import GroqLLM
 from backend.ai.report_tools.reports_toolkit import ReportsToolkit, get_report_description
 from backend.ai.callbacks import DebugCallbackHandler, WebSocketProgressCallbackHandler, TimingCallbackHandler, TokenTrackingCallbackHandler, ReportAnalysisLoggingCallback
@@ -25,6 +25,32 @@ class reportAgentState(AgentState):
     schema: str
     files: Annotated[NotRequired[dict[str,str]], file_reducer]
 
+@tool
+def report_based_answer_subagent(query: str, critique_on_report_selection: str):
+    """ 
+    This is a subagent that is used to select the report that are needed to answer the question.
+    arguements:
+    - query: the question to answer
+    - critique_on_report_selection: the critique on the report selection (only  if the reason does not match the report description)
+    return: the selected report1: REASON: reason for selecting the report1, report2: REASON: reason for selecting the report2, ...
+    """
+    logger = get_component_logger("report_based_answer_subagent")
+    llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
+    tools = [get_report_description, human_clarification_tool, todays_date_tool]
+    prompt = REPORT_SELECTION_PROMPT.format(summary_reports=SUMMARY_REPORTS_LIST, detailed_reports=DETAILED_REPORTS_LIST)
+    agent = create_react_agent(llm_gpt_5_mini, tools=tools, prompt=prompt)
+    message = HumanMessage(content=query)
+    config = {
+        'recursion_limit': 40
+    }
+    if critique_on_report_selection != "" and critique_on_report_selection != "PASS":
+        crtique_message = HumanMessage(content=critique_on_report_selection)
+        messages = agent.invoke({"messages": [message, crtique_message]}, config)
+    else:
+        messages = agent.invoke({"messages": [message]}, config)
+    content = GroqLLM.fetch_llm_response_gpt5(messages, logger)
+    return content
+
 def report_based_answer_node(state: State) -> State:
     """
     Report-based answer node that uses streaming and progress callbacks similar to database_node.
@@ -40,9 +66,9 @@ def report_based_answer_node(state: State) -> State:
         "thread_id": thread_id,
         "user_id": user_id
     })
-    selected_reports = state.get('selected_reports')
-    if selected_reports == "":
-        return {"complete_context": "Error: No reports selected"}
+    # selected_reports = state.get('selected_reports')
+    # if selected_reports == "":
+    #     return {"complete_context": "Error: No reports selected"}
     print(f"[{datetime.now().isoformat()}] Entering report_based_answer_node...")
     total_start_time = time.time()
     
@@ -52,23 +78,24 @@ def report_based_answer_node(state: State) -> State:
     
     try:
         # Initialize toolkits
-        toolkit = ReportsToolkit()
-        selected_reports_tools = []
-        for tool in toolkit.get_tools():
-         for report_name in selected_reports:
-            new_tool_name = report_name.split(":Reason:")[0]
-            if tool.name == new_tool_name:
-                selected_reports_tools.append(tool)
-        selected_report_tool_name_and_description = construct_selected_report_tool_name_and_description(selected_reports_tools)
+        report_toolkit = ReportsToolkit()
+        # selected_reports_tools = []
+        # for tool in toolkit.get_tools():
+        #  for report_name in selected_reports:
+        #     new_tool_name = report_name.split(":Reason:")[0]
+        #     if tool.name == new_tool_name:
+        #         selected_reports_tools.append(tool)
+        # selected_report_tool_name_and_description = construct_selected_report_tool_name_and_description(selected_reports_tools)
         internal_toolkit = InternalToolkit()
         maths_toolkit = MathsToolkit()
-        tools = selected_reports_tools
-        tools.extend([ ls, read_file, edit_file, human_clarification_tool,get_report_description])
-        tools.extend(maths_toolkit.get_tools())
+        # tools = 
+        tools = report_toolkit.get_tools()
+        tools.extend([ ls, read_file, edit_file, human_clarification_tool,get_report_description,report_based_answer_subagent,calculate])
+        # tools.extend(maths_toolkit.get_tools())
         tools.extend(internal_toolkit.get_tools())
 
         
-        prompt = REPORT_BASED_ANSWER_PROMPT_V2.format(selected_report_tool_name_and_description=selected_report_tool_name_and_description)
+        prompt = REPORT_BASED_ANSWER_PROMPT_V2
         
         llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
         

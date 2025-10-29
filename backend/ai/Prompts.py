@@ -1180,8 +1180,6 @@ get_firm_performance_last_week_to_date_report:Reason: This report includes close
 **Detailed Reports:**
 {detailed_reports}
 
-** Selection Failure Count**
-{selection_failure_count}
 """
 
 REPORT_BASED_ANSWER_PROMPT_V2 = """
@@ -1204,7 +1202,8 @@ Once you understand the user intent, understand available reports and the filter
 - **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding. It MANDATORY to follow CLARIFICATION GUIDELINES to use this tool.
 
 2) SELECT REPORT(S)
-- The given reports have sufficient data to answer the question. But check if all of them are needed or only some are sufficient.
+- Use report_based_answer_subagent to fetch the reports that are needed answer the question. The subagent will provide report and the reason for selecting the report.
+- Reports from subagent have sufficient data to answer the question. But check if all of them are needed or only some are sufficient.
 - You have report description available. Pay specical attention to filter fields, report fields.
 - Understand the description of the report like key features and key characterstics this will give more insight about report. This is very important. As it will help reason how to fetch data from this report to answer user query.
 - Use multiple reports when comparison or cross-analysis is needed
@@ -1278,32 +1277,22 @@ Once you understand the user intent, understand available reports and the filter
 - Present results in professional markdown format. Use the markdown properly to do things like highlight important details.
 - Include clear headings, tables, and bullet points
 - Provide data-driven insights and actionable recommendations
-- Final output should be as follows (format MUST BE markdown):
-1.  **Key Highlights (Conditional):**
-    - **Include this section ONLY IF the data reveals genuinely significant insights.** A "significant insight" is a major trend, a noteworthy anomaly, or a clear performance metric that a stakeholder would need to know.
-    - **Provide 2-3 bullet points** that are specific and quantitative.
-    - **Examples of what IS worth highlighting:**
-        - A specific practice area growing by over 20%.
-        - One attorney's collections being 3x the firm average.
-        - A sudden drop in billable hours compared to the previous period.
-    - **Examples of what is NOT worth highlighting:**
-        - A simple list of names or matters with no comparative data.
-        - Data where all values are very close to each other.
-    - If there are no significant highlights, **OMIT this section entirely from final answer.**
-
-2.  **Detailed Data:**
-    - Format the data in a way which will be most helpful to a lawfirm stakeholder. for exmaple if there is a comparision then show the data in two separate tables. side by side so user can get insignt.
-    - If data is just single row or there is no need of including table then omit this section entirely from final answer.
-
-3.  **Notes & Caveats:**
-    - List any important notes, assumptions, or limitations from the context that the reader should be aware of.
-    - If there are no notes, **OMIT this section entirely.**
-4. **Executive Summary:** One-sentence bottom line answer
+- Final output should be as follows:
+    - Output MUST be in professional tone.
+    - Output should be in proper bullet points. Output should beto the point and crisp not too verbose.
+    - If it makes sense to add sections to answer then add them.
+    - The main goal of the output is provide answer to question and explain significance of the data.
+    - Output might contain insights but they MUST be includeded ONLY when they are really significant, provide some major trend, show some note worthy anamoly.
+    - The output format should be understandable for a law firm stakeholder.
+    - Things to consider when including table data: 
+       1. Include table data if the granular data can actually help. 
+       2. If you include the table make sure table is easy to read and understand.
+       3. Think of the best way to include the data so user can easily view the data and draw conclusions.
+    - DO NOT make generic recommendations. DO NOT include things that are not possible for example export results to files.
+    - If final output is long or has table data, include a 2-3 line executive summary at the end of the output. 
+- format MUST BE markdown
 - Final output will NEVER be a question or a statement about the task. For question human_clarification_tool must be used for state about the task that task must be executed.
 
-## 📊 AVAILABLE REPORTS
-
-{selected_report_tool_name_and_description}
 
 ## SPECIFIC REPORT TERMS
 Firm performance utilization rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
@@ -1735,4 +1724,30 @@ Question: "what are average hours spent for all flat fee matters"
 8. **Format:** Create output in markdown with insights and recommendations
 
 REMEMBER: Always use the tools to get real data. Never make up numbers or provide generic answers!
+"""
+
+
+
+"""
+All the below sections are optional include them if they are relevant. These are given for reference on how to format the output.
+    1.  **Key Highlights (Conditional):**
+        - **Include this section ONLY IF the data reveals genuinely significant insights.** A "significant insight" is a major trend, a noteworthy anomaly, or a clear performance metric that a stakeholder would need to know.
+        - **Provide 2-3 bullet points** that are specific and quantitative.
+        - **Examples of what IS worth highlighting:**
+            - A specific practice area growing by over 20%.
+            - One attorney's collections being 3x the firm average.
+            - A sudden drop in billable hours compared to the previous period.
+        - **Examples of what is NOT worth highlighting:**
+            - A simple list of names or matters with no comparative data.
+            - Data where all values are very close to each other.
+        - If there are no significant highlights, **OMIT this section entirely from final answer.**
+
+    2.  **Detailed Data:**
+        - Format the data in a way which will be most helpful to a lawfirm stakeholder. for exmaple if there is a comparision then show the data in two separate tables. side by side so user can get insignt.
+        - If data is just single row or there is no need of including table then omit this section entirely from final answer.
+
+    3.  **Notes & Caveats:**
+        - List any important notes, assumptions, or limitations from the context that the reader should be aware of.
+        - If there are no notes, **OMIT this section entirely.**
+    4. **Executive Summary:** One-sentence bottom line answer
 """

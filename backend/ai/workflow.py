@@ -49,13 +49,13 @@ def get_workflow(checkpointer=None):
     workflow.add_edge("load_lawfirm_rules", "choose_role_to_answer_query")
     workflow.add_edge("choose_role_to_answer_query", "abbreviation_enhancement")
     workflow.add_edge("abbreviation_enhancement", "choose_query_type")
-    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "report_based_answer_report_selection_node", "ANALYSIS": "create_planned_answer_node"})
+    workflow.add_conditional_edges("choose_query_type", check_if_data_or_analysis, {"DATABASE": "report_based_answer_node", "ANALYSIS": "create_planned_answer_node"})
     
     
     # workflow.add_edge("synthesizer_node", "final_answer_node")
     # workflow.add_edge("enhance_query_with_terminology", "database_node")
-    workflow.add_edge("report_based_answer_report_selection_node", "report_based_answer_report_selection_reflection_node")
-    workflow.add_conditional_edges("report_based_answer_report_selection_reflection_node", check_if_report_selection_is_valid, {"PASS": "report_based_answer_node", "FAIL": "report_based_answer_report_selection_node"})
+    # workflow.add_edge("report_based_answer_report_selection_node", "report_based_answer_report_selection_reflection_node")
+    # workflow.add_conditional_edges("report_based_answer_report_selection_reflection_node", check_if_report_selection_is_valid, {"PASS": "report_based_answer_node", "FAIL": "report_based_answer_report_selection_node"})
     workflow.add_edge("report_based_answer_node","create_grpah_node")
     workflow.add_edge("create_grpah_node", "final_answer_node_data_base")
     workflow.add_edge("final_answer_node_data_base", "further_questions_node")
