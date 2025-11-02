@@ -13,7 +13,7 @@ from backend.database.unified_sqlite_checkpointer import create_unified_checkpoi
 from backend.database.sqlite_db import SQLiteDB
 from backend.logging.logging_config import NyxoLogger, get_component_logger
 from backend.core.config import LOGGING_CONFIG
-from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router, schemas_router
+from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router, schemas_router, reports_router
 
 # --- Logging Setup ---
 NyxoLogger.configure(**LOGGING_CONFIG)
@@ -66,6 +66,7 @@ app.include_router(chat_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(pdf_export_router, prefix="/api")
 app.include_router(excel_export_router, prefix="/api")
+app.include_router(reports_router, prefix="/api")
 
 # --- WebSocket Endpoint ---
 @app.websocket("/ws/chat/{client_id}")

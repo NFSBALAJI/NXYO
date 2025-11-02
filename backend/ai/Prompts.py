@@ -1201,6 +1201,12 @@ Once you understand the user intent, understand available reports and the filter
 - Understand if there are any filters that neeed to be applied for example matter no., attorney name, year etc.
 - **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding. It MANDATORY to follow CLARIFICATION GUIDELINES to use this tool.
 
+2) Underestand firm rules.
+- Lawfirm might or might not have rules. That need to be followed. There are two types of rules. Mandatory and Intelligent.
+- Mandatory rules need to be always follwed.
+- Intelligent rules need to be followed if they are applicable.
+- Rules will be mentioned under Firm Rules section.
+
 2) SELECT REPORT(S)
 - Use report_based_answer_subagent to fetch the reports that are needed answer the question. The subagent will provide report and the reason for selecting the report.
 - Reports from subagent have sufficient data to answer the question. But check if all of them are needed or only some are sufficient.
@@ -1289,7 +1295,7 @@ Once you understand the user intent, understand available reports and the filter
        2. If you include the table make sure table is easy to read and understand.
        3. Think of the best way to include the data so user can easily view the data and draw conclusions.
     - DO NOT make generic recommendations. DO NOT include things that are not possible for example export results to files.
-    - If final output is long or has table data, include a 2-3 line executive summary at the end of the output. 
+    - If final output is long or has table, include a 2-3 line executive summary at the end of the output. 
 - format MUST BE markdown
 - Final output will NEVER be a question or a statement about the task. For question human_clarification_tool must be used for state about the task that task must be executed.
 
@@ -1435,6 +1441,12 @@ Aggregation can be done on only report columns and not filter columns.
 - Pagination scenarios (offset + limit)
 
 **Oracle Database Note:** The system automatically handles Oracle's ROWNUM syntax for limiting results.
+
+## 🔍 FIRM RULES
+### Mandatory rules:
+{mandatory_rules}
+### Intelligent rules:
+{intelligent_rules}
 
 ## ⚠️ CRITICAL RULES
 1) Its very important to reason properly and understand thoroughly before fetching data as fetching data is db operation which is costly. 

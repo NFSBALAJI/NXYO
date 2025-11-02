@@ -45,6 +45,126 @@ def _parse_fields_to_set(fields_str: str) -> Set[str]:
     return fields
 
 
+def _extract_column_aliases_from_query(query: str) -> Set[str]:
+    """
+    Extract column aliases from a SELECT query.
+    
+    This function parses the SELECT clause to find all column aliases (columns with AS alias_name).
+    It handles various formats:
+    - column AS alias
+    - alias = column
+    - column alias (without AS)
+    - column_name (implicit alias)
+    
+    Args:
+        query: SQL SELECT query string
+        
+    Returns:
+        Set of column alias names (uppercase)
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    column_aliases: Set[str] = set()
+    
+    if not query or not query.strip():
+        return column_aliases
+    
+    try:
+        # Find the SELECT clause
+        query_upper = query.upper()
+        select_pos = query_upper.find("SELECT")
+        if select_pos == -1:
+            return column_aliases
+        
+        # Find FROM clause to determine end of SELECT list
+        from_pos = query_upper.find("FROM", select_pos)
+        if from_pos == -1:
+            return column_aliases
+        
+        # Extract SELECT clause (between SELECT and FROM)
+        select_clause = query[select_pos + 6:from_pos].strip()
+        
+        # Handle DISTINCT keyword
+        if select_clause.upper().startswith("DISTINCT"):
+            select_clause = select_clause[8:].strip()
+        
+        # Split by comma, but be careful with nested functions/parentheses
+        # Use a simple approach: split on commas that are not inside parentheses
+        columns = []
+        current_col = ""
+        paren_depth = 0
+        
+        for char in select_clause:
+            if char == '(':
+                paren_depth += 1
+                current_col += char
+            elif char == ')':
+                paren_depth -= 1
+                current_col += char
+            elif char == ',' and paren_depth == 0:
+                if current_col.strip():
+                    columns.append(current_col.strip())
+                current_col = ""
+            else:
+                current_col += char
+        
+        # Don't forget the last column
+        if current_col.strip():
+            columns.append(current_col.strip())
+        
+        # Extract alias from each column expression
+        for col_expr in columns:
+            col_expr_upper = col_expr.upper().strip()
+            
+            # Skip empty expressions
+            if not col_expr_upper:
+                continue
+            
+            # Pattern 1: column AS alias
+            # Match "AS alias" at the end, allowing for whitespace
+            as_match = re.search(r'\bAS\s+([A-Z0-9_]+)\s*$', col_expr_upper)
+            if as_match:
+                alias = as_match.group(1).strip().upper()
+                if alias and re.match(r"^[A-Z0-9_]+$", alias):
+                    column_aliases.add(alias)
+                    logger.debug(f"Extracted alias (AS pattern): {alias}")
+                continue
+            
+            # Pattern 2: alias = column (Oracle style)
+            equals_match = re.search(r'^([A-Z0-9_]+)\s*=\s*.+$', col_expr_upper)
+            if equals_match:
+                alias = equals_match.group(1).strip().upper()
+                if alias and re.match(r"^[A-Z0-9_]+$", alias):
+                    column_aliases.add(alias)
+                    logger.debug(f"Extracted alias (= pattern): {alias}")
+                continue
+            
+            # Pattern 3: column alias (without AS)
+            # Look for a simple identifier at the end (not part of a function)
+            simple_alias_match = re.search(r'([A-Z0-9_]+)\s*$', col_expr_upper)
+            if simple_alias_match:
+                # Check if it's not just part of the expression (heuristic: if it looks like a function call, skip)
+                potential_alias = simple_alias_match.group(1).strip().upper()
+                # Only accept if the expression contains some operators or functions (indicating it's not just a column name)
+                if re.search(r'[+\-*/()]', col_expr_upper):
+                    if potential_alias and re.match(r"^[A-Z0-9_]+$", potential_alias):
+                        column_aliases.add(potential_alias)
+                        logger.debug(f"Extracted alias (simple pattern): {potential_alias}")
+                else:
+                    # If it's just a simple column name without AS, use it as the alias
+                    if potential_alias and re.match(r"^[A-Z0-9_]+$", potential_alias):
+                        column_aliases.add(potential_alias)
+                        logger.debug(f"Extracted alias (column name): {potential_alias}")
+        
+        logger.info(f"Extracted {len(column_aliases)} column aliases from query: {sorted(column_aliases)}")
+        
+    except Exception as e:
+        logger.warning(f"Error extracting column aliases from query: {e}")
+    
+    return column_aliases
+
+
 def _get_available_fields_for_report(report_name: str) -> Set[str]:
     """Get available fields for a report from the catalog."""
     try:
@@ -102,8 +222,15 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
     available_fields = _get_available_fields_for_report(report_name)
     view_name = reports_catalog.get_view_name_by_report_name(report_name)
     
+    # Extract column aliases from the query and merge with filterable fields
+    # This ensures calculated columns like TOTAL_BILLED_AMOUNT are available for ordering
+    if default_query:
+        query_column_aliases = _extract_column_aliases_from_query(default_query)
+        available_fields = available_fields.union(query_column_aliases)
+        logger.info(f"Report {report_name} - merged fields (filterable + query columns): {sorted(available_fields)}")
+    
     # Debug logging for field retrieval
-    logger.info(f"Report {report_name} - available_fields: {available_fields}")
+    logger.info(f"Report {report_name} - available_fields: {sorted(available_fields)}")
     logger.info(f"Report {report_name} - view_name: {view_name}")
     logger.info(f"Report {report_name} - filters provided: {filters}")
     

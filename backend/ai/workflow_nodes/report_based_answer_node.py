@@ -60,7 +60,12 @@ def report_based_answer_node(state: State) -> State:
     thread_id = getattr(state, '_thread_id', None) or state.get('thread_id') or str(uuid.uuid4())
     user_id = state.get('user_id')
     logger = get_component_logger("report_based_answer_node", thread_id=thread_id, user_id=user_id)
-    
+    lawfirm_rules = state.get('lawfirm_rules',{}).get('rules',[])
+    mandatory_rules = [rule for rule in lawfirm_rules if rule.get('apply') == 'always']
+    mandatory_rules_string = "\n".join([f"- {rule.get('description')}" for rule in mandatory_rules])
+    intelligently_rules = [rule for rule in lawfirm_rules if rule.get('apply') == 'intelligently']
+    intelligently_rules_string = "\n".join([f"- {rule.get('description')}" for rule in intelligently_rules])
+
     logger.info("Entering report based answer node", extra={
         "workflow_step": "report_based_answer_node_start",
         "thread_id": thread_id,
@@ -95,9 +100,9 @@ def report_based_answer_node(state: State) -> State:
         tools.extend(internal_toolkit.get_tools())
 
         
-        prompt = REPORT_BASED_ANSWER_PROMPT_V2
+        prompt = REPORT_BASED_ANSWER_PROMPT_V2.format(mandatory_rules=mandatory_rules_string, intelligent_rules=intelligently_rules_string)
         
-        llm_gpt_5_mini = GroqLLM().get_gpt_5_mini_ai_model()
+        llm_gpt_5 = GroqLLM().get_gpt_5_ai_model()
         
         # Initialize callback handlers for streaming and progress updates
         timing_callback = TimingCallbackHandler(thread_id=thread_id)
@@ -144,7 +149,7 @@ def report_based_answer_node(state: State) -> State:
         
         send_report_progress("🧠 Nyxo is analyzing your report requirements...")
         
-        agent = create_react_agent(llm_gpt_5_mini, tools=tools, prompt=prompt, state_schema=reportAgentState)
+        agent = create_react_agent(llm_gpt_5, tools=tools, prompt=prompt, state_schema=reportAgentState)
         
         message = HumanMessage(content=state['query'])
         
@@ -242,7 +247,7 @@ def report_based_answer_node(state: State) -> State:
             "execution_time_ms": total_elapsed_ms
         })
         
-        return {'complete_context': content}
+        return {'answer': content}
         
     except Exception as e:
         total_end_time = time.time()

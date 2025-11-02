@@ -158,9 +158,7 @@ def lawfirm_rules_node(state: State) -> dict:
             
             return {
                 "lawfirm_rules": {
-                    "rules": validated_rules,
-                    "lawfirm_name": lawfirm_data.get('name'),
-                    "lawfirm_id": lawfirm_id
+                    "rules": validated_rules
                 }
             }
             
