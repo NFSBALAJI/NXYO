@@ -60,11 +60,15 @@ def report_based_answer_node(state: State) -> State:
     thread_id = getattr(state, '_thread_id', None) or state.get('thread_id') or str(uuid.uuid4())
     user_id = state.get('user_id')
     logger = get_component_logger("report_based_answer_node", thread_id=thread_id, user_id=user_id)
-    lawfirm_rules = state.get('lawfirm_rules',{}).get('rules',[])
-    mandatory_rules = [rule for rule in lawfirm_rules if rule.get('apply') == 'always']
-    mandatory_rules_string = "\n".join([f"- {rule.get('description')}" for rule in mandatory_rules])
-    intelligently_rules = [rule for rule in lawfirm_rules if rule.get('apply') == 'intelligently']
-    intelligently_rules_string = "\n".join([f"- {rule.get('description')}" for rule in intelligently_rules])
+    # Get lawfirm rules - handle case where lawfirm_rules might be None or missing
+    lawfirm_rules_dict = state.get('lawfirm_rules') or {}
+    lawfirm_rules = lawfirm_rules_dict.get('rules', []) if isinstance(lawfirm_rules_dict, dict) else []
+    
+    # Safely extract mandatory and intelligently rules
+    mandatory_rules = [rule for rule in lawfirm_rules if isinstance(rule, dict) and rule.get('apply') == 'always']
+    mandatory_rules_string = "\n".join([f"- {rule.get('description', '')}" for rule in mandatory_rules]) if mandatory_rules else "None"
+    intelligently_rules = [rule for rule in lawfirm_rules if isinstance(rule, dict) and rule.get('apply') == 'intelligently']
+    intelligently_rules_string = "\n".join([f"- {rule.get('description', '')}" for rule in intelligently_rules]) if intelligently_rules else "None"
 
     logger.info("Entering report based answer node", extra={
         "workflow_step": "report_based_answer_node_start",

@@ -27,7 +27,7 @@ def lawfirm_rules_node(state: State) -> dict:
             "workflow_step": "lawfirm_rules_node_error",
             "thread_id": thread_id
         })
-        return {"lawfirm_rules": None, "error": "User authentication required for accessing lawfirm rules"}
+        return {"lawfirm_rules": {"rules": []}, "error": "User authentication required for accessing lawfirm rules"}
     
     try:
         # Get unified database manager to access SQLite database
@@ -46,7 +46,7 @@ def lawfirm_rules_node(state: State) -> dict:
                 "thread_id": thread_id,
                 "user_id": user_id
             })
-            return {"lawfirm_rules": None, "error": "User not found"}
+            return {"lawfirm_rules": {"rules": []}, "error": "User not found"}
         
         lawfirm_id = user_with_lawfirm.get('lawfirm_id')
         
@@ -56,7 +56,7 @@ def lawfirm_rules_node(state: State) -> dict:
                 "thread_id": thread_id,
                 "user_id": user_id
             })
-            return {"lawfirm_rules": None}
+            return {"lawfirm_rules": {"rules": []}}
         
         # Get lawfirm data including custom rules
         lawfirm_data = chat_db.get_lawfirm_by_id(lawfirm_id)
@@ -68,7 +68,7 @@ def lawfirm_rules_node(state: State) -> dict:
                 "user_id": user_id,
                 "lawfirm_id": lawfirm_id
             })
-            return {"lawfirm_rules": None, "error": "Lawfirm not found"}
+            return {"lawfirm_rules": {"rules": []}, "error": "Lawfirm not found"}
         
         custom_rules_str = lawfirm_data.get('custom_rules')
         
@@ -80,7 +80,8 @@ def lawfirm_rules_node(state: State) -> dict:
                 "lawfirm_id": lawfirm_id,
                 "lawfirm_name": lawfirm_data.get('name')
             })
-            return {"lawfirm_rules": None}
+            # Return empty rules structure instead of None to avoid workflow failures
+            return {"lawfirm_rules": {"rules": []}}
         
         # Parse the JSON rules
         try:
@@ -88,24 +89,24 @@ def lawfirm_rules_node(state: State) -> dict:
             
             # Validate the expected structure
             if not isinstance(rules_data, dict) or 'rules' not in rules_data:
-                logger.error("Invalid rules structure: missing 'rules' key", extra={
+                logger.warning("Invalid rules structure: missing 'rules' key, returning empty rules", extra={
                     "workflow_step": "lawfirm_rules_node_invalid_structure",
                     "thread_id": thread_id,
                     "user_id": user_id,
                     "lawfirm_id": lawfirm_id
                 })
-                return {"lawfirm_rules": None, "error": "Invalid rules structure"}
+                return {"lawfirm_rules": {"rules": []}}
             
             rules_list = rules_data.get('rules', [])
             
             if not isinstance(rules_list, list):
-                logger.error("Invalid rules structure: 'rules' must be a list", extra={
+                logger.warning("Invalid rules structure: 'rules' must be a list, returning empty rules", extra={
                     "workflow_step": "lawfirm_rules_node_invalid_rules_list",
                     "thread_id": thread_id,
                     "user_id": user_id,
                     "lawfirm_id": lawfirm_id
                 })
-                return {"lawfirm_rules": None, "error": "Invalid rules structure"}
+                return {"lawfirm_rules": {"rules": []}}
             
             # Validate each rule has required fields
             validated_rules = []
@@ -163,14 +164,15 @@ def lawfirm_rules_node(state: State) -> dict:
             }
             
         except json.JSONDecodeError as e:
-            logger.error("Failed to parse custom rules JSON", extra={
+            logger.warning(f"Failed to parse custom rules JSON: {str(e)}, returning empty rules", extra={
                 "workflow_step": "lawfirm_rules_node_json_error",
                 "thread_id": thread_id,
                 "user_id": user_id,
                 "lawfirm_id": lawfirm_id,
                 "error": str(e)
             })
-            return {"lawfirm_rules": None, "error": f"Invalid JSON in custom rules: {str(e)}"}
+            # Return empty rules structure instead of None to avoid workflow failures
+            return {"lawfirm_rules": {"rules": []}}
     
     except Exception as e:
         logger.error("Error retrieving lawfirm rules", extra={
@@ -179,4 +181,5 @@ def lawfirm_rules_node(state: State) -> dict:
             "user_id": user_id,
             "error": str(e)
         })
-        return {"lawfirm_rules": None, "error": f"Error retrieving lawfirm rules: {str(e)}"}
+        # Return empty rules structure instead of None to avoid workflow failures
+        return {"lawfirm_rules": {"rules": []}, "error": f"Error retrieving lawfirm rules: {str(e)}"}

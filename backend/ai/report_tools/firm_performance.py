@@ -159,6 +159,7 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     - Only includes time entries (excludes expense entry quantities)
     - Non-billable hours include TYPE = 'NON-BILLABLE' time entries
     - No multi-dimensional pivots beyond attorney grouping
+    - When selecting date range prefer feild ACTIVITY_DATE over YEAR.
     
     filter fields: ATTORNEY_NAME, ATTORNEY_ID, YEAR, ACTIVITY_DATE, MATTER_ID, MATTER_NUMBER, 
     ACTIVITY_ID, MATTER_DESCRIPTION, MATTER_STATUS, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 

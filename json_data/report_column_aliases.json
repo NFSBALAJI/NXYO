@@ -1,0 +1,47 @@
+{
+  "Employee Dashboard": {
+    "Tiles Report": {
+      "MTD_FLAT_CONTIN_HRS": "MTD Flat/Contingency Hours",
+      "YTD_FLAT_CONTIN_HRS": "YTD Flat/Contingency Hours",
+      "MTD_NON_BILLABLE_HOURS": "MTD Non-Billable Hours",
+      "YTD_BILLED_TIME_HRS": "YTD Billed Time Hours",
+      "YTD_NON_BILLABLE_HOURS": "YTD Non-Billable Hours",
+      "MTD_BILLABLE_HOURS": "MTD Billable Hours",
+      "YTD_BILLABLE_HOURS": "YTD Billable Hours",
+      "YTD_REALIZATION_RATE": "YTD Realization Rate",
+      "MTD_UTILIZATION_RATE": "MTD Utilization Rate",
+      "YTD_UTILIZATION_RATE": "YTD Utilization Rate",
+      "WIP": "Work in Progress",
+      "YTD_TOTAL_COLLECTION": "YTD Total Collection",
+      "MTD_TOTAL_COLLECTION": "MTD Total Collection",
+      "YTD_FIRM_CONT": "YTD Firm Contribution",
+      "MTD_FIRM_CONT": "MTD Firm Contribution",
+      "YTD_FIRM_COLL_CONT": "YTD Firm Collection Contribution",
+      "MTD_FIRM_COLL_CONT": "MTD Firm Collection Contribution",
+      "MTD_TOTAL_BILLED": "MTD Total Billed",
+      "YTD_TOTAL_BILLED": "YTD Total Billed"
+    },
+    "Average Rate by Practice Area": {
+      "C1": "Practice Area",
+      "AVG_RATE": "Average Rate"
+    },
+    "Top 5 Billed Clients": {
+      "TOTAL_BILLED_AMOUNT": "Total Billed Amount",
+      "C2": "Customer Name",
+      "MATTER_COUNT": "Matter Count",
+      "ROUND_QTY_HRS": "Round Qty Hours",
+      "BILLED_AMOUNT": "Billed Amount",
+      "COLLECTION_AMOUNT": "Collection Amount",
+      "TOTAL_COLLECTION_AMOUNT": "Total Collection Amount"
+    },
+    "Monthly Revenue Performance": {
+      "C1": "Month Start",
+      "C2": "Month",
+      "C3": "Month Year",
+      "BILLED_AMOUNT": "Billed Amount",
+      "COLLECTION_AMOUNT": "Collection Amount",
+      "TOTAL_COLLECTION_AMOUNT": "Total Collection Amount"
+    }
+  }
+}
+

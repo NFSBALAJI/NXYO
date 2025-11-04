@@ -274,10 +274,12 @@ def execute_report_query_pandas(
     dashboard_name: str,
     report_name: str,
     filters: Dict[str, Any],
-    user_id: str
+    user_id: str,
+    limit: Optional[int] = None,
+    offset: Optional[int] = None
 ) -> Dict[str, Any]:
     """
-    Execute report query with pandas caching and filtering
+    Execute report query with pandas caching, filtering, and pagination
     
     Filters are applied to the report query by adding a WHERE clause that references
     view_name.column. The DataFrame is reloaded (not cached) when filters change,
@@ -288,11 +290,13 @@ def execute_report_query_pandas(
         report_name: Name of the report
         filters: Dictionary of filters to apply (on view fields)
         user_id: User ID for connection and cache key
+        limit: Maximum number of rows to return (optional)
+        offset: Number of rows to skip (optional)
         
     Returns:
         Dictionary with:
             - data: List of dictionaries (rows)
-            - total_rows: Number of rows after filtering
+            - total_rows: Total number of rows after filtering (before pagination)
             - columns: List of column names
             - execution_time_ms: Execution time in milliseconds
     """
@@ -402,6 +406,7 @@ def execute_report_query_pandas(
         
         # Check cache (only if no filters)
         cached_df = None
+        cached_total_rows = None
         if not has_filters and cache_key:
             with _cache_lock:
                 if cache_key in _cache:
@@ -409,9 +414,13 @@ def execute_report_query_pandas(
                     if not _is_cache_expired(timestamp):
                         logger.info(f"Cache hit for {cache_key}")
                         cached_df = df.copy()
+                        cached_total_rows = len(cached_df)
                     else:
                         logger.info(f"Cache expired for {cache_key}")
                         del _cache[cache_key]
+        
+        # Get user's Oracle connection (needed for query execution and totals calculation)
+        connection = None
         
         # If not cached (or has filters), execute query
         if cached_df is None:
@@ -422,44 +431,119 @@ def execute_report_query_pandas(
             if not connection:
                 raise Exception(f"Could not get database connection for user {user_id}")
             
-            # Execute query and convert to DataFrame
-            df = _execute_query_to_dataframe(connection, query)
+            # Execute query to get total count first (for pagination)
+            # Apply pagination at SQL level using Oracle syntax
+            paginated_query = query
+            total_count_query = query
             
-            # Cache the result only if no filters (for faster subsequent queries)
-            if not has_filters and cache_key:
+            # If pagination is requested, modify query
+            if limit is not None:
+                if offset is not None and offset > 0:
+                    # Oracle syntax: OFFSET X ROWS FETCH FIRST Y ROWS ONLY
+                    paginated_query = f"{query} OFFSET {offset} ROWS FETCH FIRST {limit} ROWS ONLY"
+                else:
+                    # Simple limit without offset
+                    paginated_query = f"{query} FETCH FIRST {limit} ROWS ONLY"
+            
+            # Execute paginated query
+            df = _execute_query_to_dataframe(connection, paginated_query)
+            
+            # Get total count (for pagination info)
+            total_rows_count = len(df)
+            if limit is not None or offset is not None:
+                # We need to get the total count from a COUNT query
+                # Extract the SELECT clause and create a COUNT query
+                import re
+                # Simple approach: wrap the original query in a subquery and count
+                count_query = f"SELECT COUNT(*) as total_count FROM ({query})"
+                try:
+                    count_df = _execute_query_to_dataframe(connection, count_query)
+                    if len(count_df) > 0 and 'total_count' in count_df.columns:
+                        total_rows_count = int(count_df.iloc[0]['total_count'])
+                except Exception as e:
+                    logger.warning(f"Could not get total count, using paginated result size: {e}")
+                    # Fallback: estimate from current result
+                    if limit:
+                        total_rows_count = len(df) + (offset or 0)  # Rough estimate
+                    else:
+                        total_rows_count = len(df)
+            
+            # Cache the result only if no filters and no pagination (for faster subsequent queries)
+            if not has_filters and cache_key and limit is None and offset is None:
                 with _cache_lock:
                     _cache[cache_key] = (df.copy(), datetime.now())
                     logger.info(f"Cached query result for {cache_key}")
             
             cached_df = df.copy()
+            cached_total_rows = total_rows_count
+        elif (limit is not None or offset is not None) and has_filters:
+            # Using cached data but need connection for totals calculation from all filtered data
+            connection = get_user_pooled_oracle(user_id)
+            if not connection:
+                logger.warning(f"Could not get database connection for totals calculation")
         
         # Filters are already applied at SQL level via WHERE clause
         # No need for pandas filtering since WHERE clause filtered at database level
         filtered_df = cached_df.copy()
-        logger.info(f"Query returned {len(filtered_df)} rows with columns: {list(filtered_df.columns)}")
+        total_rows = cached_total_rows if cached_total_rows is not None else len(filtered_df)
+        logger.info(f"Query returned {len(filtered_df)} rows (total: {total_rows}) with columns: {list(filtered_df.columns)}")
         
-        # Calculate totals for numeric columns
+        # Calculate totals for numeric columns from ALL filtered data (not just paginated)
+        # If pagination was applied, we need to calculate totals from all filtered rows
         totals = {}
-        for col in filtered_df.columns:
+        if (limit is not None or offset is not None) and connection is not None:
+            # Pagination was applied, so totals need to be calculated from all filtered data
             try:
-                # Try to convert to numeric
-                numeric_series = pd.to_numeric(filtered_df[col], errors='coerce')
-                # Only calculate total if column has numeric values (not all NaN)
-                if not numeric_series.isna().all():
-                    total = numeric_series.sum()
-                    # If total is not NaN, include it
-                    if pd.notna(total):
-                        totals[col] = float(total)
-            except (ValueError, TypeError):
-                # Column is not numeric, skip it
-                pass
+                # Execute query without pagination to get all filtered data for totals
+                full_filtered_df = _execute_query_to_dataframe(connection, query)
+                logger.info(f"Calculating totals from {len(full_filtered_df)} filtered rows")
+                for col in full_filtered_df.columns:
+                    try:
+                        # Try to convert to numeric
+                        numeric_series = pd.to_numeric(full_filtered_df[col], errors='coerce')
+                        # Only calculate total if column has numeric values (not all NaN)
+                        if not numeric_series.isna().all():
+                            total = numeric_series.sum()
+                            # If total is not NaN, include it
+                            if pd.notna(total):
+                                totals[col] = float(total)
+                    except (ValueError, TypeError):
+                        # Column is not numeric, skip it
+                        pass
+            except Exception as e:
+                logger.warning(f"Could not calculate totals from all filtered data, using paginated data: {e}")
+                # Fallback to calculating from paginated data
+                for col in filtered_df.columns:
+                    try:
+                        numeric_series = pd.to_numeric(filtered_df[col], errors='coerce')
+                        if not numeric_series.isna().all():
+                            total = numeric_series.sum()
+                            if pd.notna(total):
+                                totals[col] = float(total)
+                    except (ValueError, TypeError):
+                        pass
+        else:
+            # No pagination, calculate totals from the data we have
+            for col in filtered_df.columns:
+                try:
+                    # Try to convert to numeric
+                    numeric_series = pd.to_numeric(filtered_df[col], errors='coerce')
+                    # Only calculate total if column has numeric values (not all NaN)
+                    if not numeric_series.isna().all():
+                        total = numeric_series.sum()
+                        # If total is not NaN, include it
+                        if pd.notna(total):
+                            totals[col] = float(total)
+                except (ValueError, TypeError):
+                    # Column is not numeric, skip it
+                    pass
         
         # Convert to response format
         execution_time = (time.time() - start_time) * 1000  # Convert to milliseconds
         
         result = {
             'data': filtered_df.to_dict('records'),
-            'total_rows': len(filtered_df),
+            'total_rows': total_rows,
             'columns': list(filtered_df.columns),
             'execution_time_ms': int(execution_time),
             'totals': totals
