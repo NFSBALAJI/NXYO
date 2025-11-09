@@ -1121,6 +1121,11 @@ REPORT_SELECTION_PROMPT = """
 5) Reason for selecting the report should be such that it can be helpful when fetching data.
 6) DO NOT force the reason if reason is not found the is report choice is wrong. In that case go back to list and find another report.
 ## sepcific terms:
+Firm performance utilization rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
+Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
+Employee dashboard realization rate = ((Collection time+ Collection expense)/ (Billed Time +BilledExpense)) * 100.
+Employee dashboard YTD utilization rate = If the sum of PRODUCTION_YTD_TARGET is not zero, calculate (YTD_BILLABLE_HOURS / PRODUCTION_YTD_TARGET) * 100.
+Employee dashboard utilization rate = If the sum of PRODUCTION_MTD_TARGET is not zero, calculate (MTD_BILLABLE_HOURS / PRODUCTION_MTD_TARGET) * 100. Otherwise, return 0.
 Price of menu Item = Gross Profit / Matter Count.
 For Firm performance dashboard specifically 'as of date' means YTD.
 ## What to do when selection failure count is more than 3
@@ -1304,6 +1309,9 @@ Once you understand the user intent, understand available reports and the filter
 ## SPECIFIC REPORT TERMS
 Firm performance utilization rate = Billed Hours ÷ (Attorney Count x Work Hours) x 100.
 Firm performance realization rate = (BILLED_AMT/ BILLABLE_AMT * 100)
+Employee dashboard realization rate = ((Collection time+ Collection expense)/ (Billed Time +BilledExpense)) * 100.
+Employee dashboard YTD utilization rate = If the sum of PRODUCTION_YTD_TARGET is not zero, calculate (YTD_BILLABLE_HOURS / PRODUCTION_YTD_TARGET) * 100.
+Employee dashboard utilization rate = If the sum of PRODUCTION_MTD_TARGET is not zero, calculate (MTD_BILLABLE_HOURS / PRODUCTION_MTD_TARGET) * 100. Otherwise, return 0.
 Price of menu Item = Gross Profit / Matter Count.
 For Firm performance dashboard specifically 'as of date' means YTD.
 ### MATHS TOOLS- add, subtract, multiply, divide, percent, average, add_all, max, min

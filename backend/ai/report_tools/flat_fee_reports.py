@@ -32,8 +32,8 @@ def get_flat_fee_tile_report(filters: str = '', aggregation_instructions: str = 
     Report Fields (in output):
     - TOTAL_FLAT_FEE_MATTERS - Sum of total flat fee matters
     - OPEN_FLAT_FEE_MATTERS - Sum of open flat fee matters
-    - TOTAL_HOURS - Sum of hours worked on flat fee matters
-    - TOTAL_FLAT_FEE - Sum of flat fees collected
+    - TOTAL_HOURS - total non-billable hours for flat fee matters.
+    - TOTAL_FLAT_FEE - Total billed amount for flat fee matters.
     - AVERAGE_HOURS_PER_MATTER - Calculated average hours per matter
     - AVERAGE_FEE_PER_MATTER - Calculated average fee per matter
     - AVERAGE_TURNAROUND_DAYS - Calculated average turnaround days for closed matters
