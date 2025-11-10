@@ -21,6 +21,8 @@ def get_employee_tiles_report(filters: str = '', aggregation_instructions: str =
     - Dual Time Periods: Both MTD and YTD metrics for comparative analysis
     - Performance Metrics: Enables calculation of utilization and realization rates
     - Target Tracking: Includes production targets for performance evaluation  
+    - As base view of this query is per month and the YTD value is running value by month, so to select correct YTD value month needs to be selected first.
+    
     Available fields: YEAR, MONTH, ATTORNEY_NAME, MTD_BILLABLE_HOURS, YTD_BILLABLE_HOURS, 
     MTD_BILLABLE_AMOUNT, YTD_BILLABLE_AMOUNT, MTD_FLAT_CONTIN_HRS, YTD_FLAT_CONTIN_HRS, 
     MTD_NON_BILLABLE_HOURS, YTD_NON_BILLABLE_HOURS, MTD_COLL_TIME, YTD_COLL_TIME, MTD_COLL_EXPENSE, 

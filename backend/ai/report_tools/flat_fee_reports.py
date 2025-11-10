@@ -25,7 +25,7 @@ def get_flat_fee_tile_report(filters: str = '', aggregation_instructions: str = 
     MATTER_CLOSE_DATE, PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, 
     FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, TOTAL_FLAT_FEE_MATTERS, 
     OPEN_FLAT_FEE_MATTERS, CLOSE_FLAT_FEE_MATTERS, TURNAROUND_DAYS
-    calculated fields:
+    calculated fields these are already calculated in the report:
     - Average Hours per Matter = Total Hours / Total Flat Fee Matters
     - Average Fee per Matter = Total Flat Fee / Total Flat Fee Matters
     - Average Turnaround Days = Total Turnaround Days / Closed Flat Fee Matters
@@ -68,14 +68,14 @@ def get_flat_fee_allocation_report(filters: str = '', aggregation_instructions: 
     - MATTER_NUMBER - Matter number
     - MATTER_STATUS - Matter status
     - MATTER_OPEN_DATE - Matter open date
-    - AVERAGE_FLAT_FEE - Average flat fee per matter
+    - AVERAGE_FLAT_FEE - Average billed flat fee per matter
     - AVERAGE_TOTAL_HRS - Average total hours per matter
     - AVERAGE_BILLED_TIME_AMT - Average billed time amount per matter
     - AVERAGE_COLLECTION_TIME_AMT - Average collection time amount per matter
     - ATTORNEY_NAME - Attorney name
-    - TOTAL_NON_BILLABLE_HRS - Sum of non-billable hours per matter-attorney
-    - TOTAL_NON_BILLABLE_AMT - Sum of non-billable amount per matter-attorney
-    - TOTAL_FLAT_FEE_ALLOCATION - Sum of flat fee allocation per matter-attorney
+    - TOTAL_NON_BILLABLE_HRS - Total non-billable hours for the attorney on the matter
+    - TOTAL_NON_BILLABLE_AMT - Total non-billable amount for the attorney on the matter
+    - TOTAL_FLAT_FEE_ALLOCATION - Total flat fee allocation based on hours proportion for the attorney
     """
     return _execute_report_query("Flat Fee Allocation", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 
@@ -100,7 +100,7 @@ def get_flat_fee_profitability_report(filters: str = '', aggregation_instruction
     filter fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, 
     PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, 
     FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER
-    calculated fields:
+    calculated fields already present in the report:
     - Profitability = Flat Fee - Total Charge
     Report Fields (in output):
     - PRACTICE_AREA - Practice area name
@@ -166,7 +166,7 @@ def get_flat_fee_profitability_across_matter_types_report(filters: str = '', agg
     filter fields: MATTER_NAME, MATTER_ID, MATTER_STATUS, MATTER_OPEN_DATE, 
     PRACTICE_AREA, RESPONSIBLE_ATTORNEY, ORIGINATING_ATTORNEY, MATTER_CLOSE_DATE, 
     FLAT_FEE, HOURS, TOTAL_CHARGE, PROFITABILITY, PROJECT_MANAGER
-    calculated fields:
+    calculated fields already calculated in the report:
     - Profitability = Flat Fee - Total Charge
     - Profit Margin % = (Profitability / Total Charge) * 100
     Report Fields (in output):

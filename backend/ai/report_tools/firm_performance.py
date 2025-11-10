@@ -189,11 +189,13 @@ def get_firm_performance_by_activity_type_report(filters: str = '', aggregation_
     - Billable vs non-billable activity segmentation
     - Activity economics summary by billing status
     Key Characteristics:
+    - This report DOES NOT include flat fee matters.
     - Groups by billing class (BILLABLE or NON-BILLABLE) and TYPE
     - Billable classification: TYPE IN ('BILLED', 'UNBILLED', 'DRAFT')
     - Non-billable classification: all other types
     - Hours column excludes flat-rate time (flat_rate = 0) and expense quantities
     - Only time entry hours counted (entry_category = 'TimeEntry')
+
     filter fields: INVOICE_YEAR, INVOICE_MONTH, TYPE, INVOICE_TYPE, ACTIVITY_ID, 
     INVOICE_NUMBER, INVOICE_LINE_NUMBER, MATTER_ID, MATTER_NUMBER, MATTER_DESCRIPTION, 
     STATUS, MATTER_STATUS, MATTER_BILLING_METHOD, MATTER_OPEN_DATE, MATTER_CLOSE_DATE, 
