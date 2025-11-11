@@ -154,6 +154,7 @@ def get_firm_performance_ytd_productive_hours_by_user_report(filters: str = '', 
     - Adjustable by filters from the activity view
     - Attorney-level grouping only
     Key Characteristics:
+    - This report DOES NOT include flat fee matters.
     - Groups exclusively by attorney name
     - Billable hours exclude flat_rate time entries (flat_rate = 1)
     - Only includes time entries (excludes expense entry quantities)

@@ -367,11 +367,11 @@ def get_yoy_billed_and_collected_report(filters: str = '', aggregation_instructi
     - Year-over-year trend analysis support
     - Includes only non-trust invoices with awaiting_payment or paid status
     Key Characteristics:
+    - DO NOT use this for realization rate calculations as trust invoices are not included.
     - Groups by year and month
     - Billed data based on invoice_date
-    - Collection data based on transaction_date
+    - Collection data based on transaction_date (includes trust invoices)
     - Time entries and expense entries tracked separately
-    - Excludes trust invoices and deleted/void invoices
     - Credits issued included in collection totals
     filter fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,CUSTOMER_NAME,matter_id,MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,COLLECTION_EXPENSE_AMOUNT,CREDITS_ISSUED
     Report Fields (in output):
@@ -405,12 +405,12 @@ def get_billed_and_collected_by_matters_report(filters: str = '', aggregation_in
     - Comprehensive Coverage: Includes all matters and all time periods
     filter fields: DATES,YEAR,MONTH,TYPE,RESPONSIBLE_ATTORNEY,ORIGINATING_ATTORNEY,ATTORNEY_NAME,CUSTOMER_NAME,matter_id,MATTER_NUMBER,matter_Status,PRACTICE_AREA,ENTRY_CATEGORY,INVOICE_NUMBER,INVOICE_DATE,TRANSACTION_DATE,QUANTITY,TOTAL,BILLED_TIME_HRS,BILLED_EXPENSE_HRS,BILLED_TIME_AMOUNT,BILLED_EXPENSE_AMOUNT,COLLECTION_TIME_AMOUNT,COLLECTION_EXPENSE_AMOUNT,CREDITS_ISSUED
     Report Fields (in output):
-    - C1 (ATTORNEY_NAME) - Name of the attorney
-    - C2 (RESPONSIBLE_ATTORNEY) - Attorney responsible for the matter
-    - C3 (ORIGINATING_ATTORNEY) - Attorney who originated the matter
-    - C4 (CUSTOMER_NAME) - Name of the client
-    - C5 (MATTER_NUMBER) - Matter number
-    - C6 (MATTER_ID) - Unique matter identifier
+    - C1 - (ATTORNEY_NAME) Name of the attorney
+    - C2 - (RESPONSIBLE_ATTORNEY) Attorney responsible for the matter
+    - C3 - (ORIGINATING_ATTORNEY) Attorney who originated the matter
+    - C4 - (CUSTOMER_NAME) Name of the client
+    - C5 - (MATTER_NUMBER) Matter number
+    - C6 - (MATTER_ID) Unique matter identifier
     - TOTAL_COLLECTION_AMOUNT - Sum of total collected amount (time + expense)
     - TOTAL_BILLED_AMOUNT - Sum of total billed amount (time + expense)
     - BILLED_TIME_HRS - Sum of billed time hours

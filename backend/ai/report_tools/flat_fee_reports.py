@@ -71,11 +71,11 @@ def get_flat_fee_allocation_report(filters: str = '', aggregation_instructions: 
     - AVERAGE_FLAT_FEE - Average billed flat fee per matter
     - AVERAGE_TOTAL_HRS - Average total hours per matter
     - AVERAGE_BILLED_TIME_AMT - Average billed time amount per matter
-    - AVERAGE_COLLECTION_TIME_AMT - Average collection time amount per matter
+    - AVERAGE_COLLECTION_TIME_AMT - Average collection time amount per matter 
     - ATTORNEY_NAME - Attorney name
-    - TOTAL_NON_BILLABLE_HRS - Total non-billable hours for the attorney on the matter
-    - TOTAL_NON_BILLABLE_AMT - Total non-billable amount for the attorney on the matter
-    - TOTAL_FLAT_FEE_ALLOCATION - Total flat fee allocation based on hours proportion for the attorney
+    - TOTAL_NON_BILLABLE_HRS - Total non-billable hours for the attorney on the matter (TimeEntry Category only)
+    - TOTAL_NON_BILLABLE_AMT - Total non-billable amount for the attorney on the matter (TimeEntry Category only)
+    - TOTAL_FLAT_FEE_ALLOCATION - Total flat fee allocation based on hours proportion for the attorney (TimeEntry Category only)
     """
     return _execute_report_query("Flat Fee Allocation", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 

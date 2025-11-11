@@ -1205,7 +1205,7 @@ Once you understand the user intent, understand available reports and the filter
 - Understand what data the user needs, understand the question in lawfirm perspective. case and matter are same thing. So Case no. and Matter no. are same thing.
 - Understand if there are any filters that neeed to be applied for example matter no., attorney name, year etc.
 - **CRITICAL**: If the query is vague, ambiguous use the `human_clarification_tool` to ask for clarification before proceeding. It MANDATORY to follow CLARIFICATION GUIDELINES to use this tool.
-
+- Make a clear differentitation between billable and billed.
 2) Underestand firm rules.
 - Lawfirm might or might not have rules. That need to be followed. There are two types of rules. Mandatory and Intelligent.
 - Mandatory rules need to be always follwed.
@@ -1302,6 +1302,7 @@ Once you understand the user intent, understand available reports and the filter
        3. Think of the best way to include the data so user can easily view the data and draw conclusions.
     - DO NOT make generic recommendations. DO NOT include things that are not possible for example export results to files.
     - If final output is long or has table, include a 2-3 line executive summary at the end of the output. 
+    - Include table in answer when presenting data in table can make it more readable and understandable. for example for question : Show me billed time amount and collected time amount along with realization rate by each month of 2025.
 - format MUST BE markdown. If anything needs to be highlighted or sections need to be added use proper markdown formatting.
 - Final output will NEVER be a question or a statement about the task. For question human_clarification_tool must be used for state about the task that task must be executed.
 
@@ -1473,6 +1474,7 @@ Aggregation can be done on only report columns and not filter columns.
 11) Complete data should be provided to user do not try truncate or summerize unless user asks for it.
 12) When matter specfic data is needed question will mention matter number or matter id. for example collection amount for matter Terzian, Nelson v Titus, Richard [Case No.23-CA-000023-P] here 'Terzian, Nelson v Titus, Richard [Case No.23-CA-000023-P]' is matter number. What is collection amount for matter 'WC2025644822' this year? here WC2025644822 is matter number.
 13) all numbers MUST be scaled to 2 decimal points using scale_numbers tool.
+14) When just MTD or YTD is mentioned use current month and current year respectively.
 
 ## 🔍 CLARIFICATION GUIDELINES
 - Think if you are missing some piece of information. Also think if user a lawfirm stake holder can actually provide the information. If answer to both of these is yes then go ahead.
