@@ -8,7 +8,7 @@ def get_employee_tiles_report(filters: str = '', aggregation_instructions: str =
     """
     This tool gives you access to report Employee Dashboard Tiles Report with optional filters.
     
-    Purpose: Provides comprehensive employee-level performance dashboard showing Month-to-Date (MTD) and Year-to-Date (YTD) metrics for key performance indicators including billable hours, collections, matter counts, utilization rates, and firm contribution percentages.
+    Purpose: Provides comprehensive employee-level performance dashboard showing Month-to-Date (MTD) and Year-to-Date (YTD) metrics for key performance indicators including billable hours, collections, matter counts, utilization rates, matters opened and closed counts, and firm contribution percentages.
 
     Key Features:
     - Employee-focused: Groups all metrics by individual employee/attorney
@@ -16,6 +16,7 @@ def get_employee_tiles_report(filters: str = '', aggregation_instructions: str =
     - Comprehensive KPIs: Covers billable hours, collections, WIP, matter counts, and targets
     - Utilization Tracking: Enables calculation of utilization and realization rates
     - Firm Contribution: Shows employee contribution to overall firm performance 
+    - Includes matters opened and closed counts for YTD and MTD.
     Key Characteristics:
     - Single Row Output: One summary row representing entire employee performance across all time periods
     - Dual Time Periods: Both MTD and YTD metrics for comparative analysis
