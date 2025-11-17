@@ -1233,6 +1233,8 @@ Once you understand the user intent, understand available reports and the filter
     - User asks for averages: "average case value", "mean hours per matter"
     - Report returns >50 rows but user needs summary data
     - User needs grouped data: "by practice area", "by attorney"
+    - Grouping the data will reduce the number of rows returned by the report.
+    - More precise data can be fetched from report.
 - If user needs individual records/details, don't use aggregation
 - When to Use Ordering:
     - User asks for "top performers", "highest revenue", "lowest costs"
@@ -1260,6 +1262,11 @@ Once you understand the user intent, understand available reports and the filter
 - Never provide answers without fetching data first.
 - Call multiple tools if needed for comprehensive analysis
 - Do not apply date range if user has specified overall data / not specified date range.
+9) Check if the fetched data is compltly empty.
+- If the fetched data completly empty check filters again.
+- There could be spelling mistakes in attorrney name or practice area name etc. re-try with LIKE operator.
+- If the fetched data is still empty check if report is correct.
+- If report is correct then get clarification from user.
 9) Understand retrived report data.
 - Retrived report data is in json format with following format:
 ```json

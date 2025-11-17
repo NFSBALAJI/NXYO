@@ -34,25 +34,34 @@ def get_employee_tiles_report(filters: str = '', aggregation_instructions: str =
     YTD_FIRM_COLLECTION, YTD_FIRM_COLL_CONT, MTD_ATTORNEY_BILLABLE_HOURS, MTD_FIRM_BILLABLE_HOURS, 
     MTD_FIRM_CONT, YTD_ATTORNEY_BILLABLE_HOURS, YTD_FIRM_BILLABLE_HOURS, YTD_FIRM_CONT
     Report Fields (in output):
-    - MTD_FLAT_CONTIN_HRS - Sum of MTD flat/contingency hours
-    - YTD_FLAT_CONTIN_HRS - Sum of YTD flat/contingency hours
-    - MTD_NON_BILLABLE_HOURS - Sum of MTD non-billable hours
-    - YTD_BILLED_TIME_HRS - Sum of YTD billed time hours
-    - YTD_NON_BILLABLE_HOURS - Sum of YTD non-billable hours
-    - MTD_BILLABLE_HOURS - Sum of MTD billable hours
-    - YTD_BILLABLE_HOURS - Sum of YTD billable hours
-    - YTD_REALIZATION_RATE - Calculated YTD realization rate percentage
-    - MTD_UTILIZATION_RATE - Calculated MTD utilization rate percentage
-    - YTD_UTILIZATION_RATE - Calculated YTD utilization rate percentage
-    - WIP - Sum of work-in-progress amount
-    - YTD_TOTAL_COLLECTION - Sum of YTD total collection amount
-    - MTD_TOTAL_COLLECTION - Sum of MTD total collection amount
-    - YTD_FIRM_CONT - Sum of YTD firm contribution percentage
-    - MTD_FIRM_CONT - Sum of MTD firm contribution percentage
-    - YTD_FIRM_COLL_CONT - Sum of YTD firm collection contribution percentage
-    - MTD_FIRM_COLL_CONT - Sum of MTD firm collection contribution percentage
-    - MTD_TOTAL_BILLED - Sum of MTD total billed amount
-    - YTD_TOTAL_BILLED - Sum of YTD total billed amount
+    - MTD_FLAT_CONTIN_HRS - Total month-to-date hours for flat fee and contingency matters
+    - YTD_FLAT_CONTIN_HRS - Total year-to-date hours for flat fee and contingency matters
+    - MTD_NON_BILLABLE_HOURS - Total month-to-date non-billable hours
+    - YTD_BILLED_TIME_HRS - Total year-to-date billed time hours
+    - YTD_NON_BILLABLE_HOURS - Total year-to-date non-billable hours
+    - MTD_BILLABLE_HOURS - Total month-to-date billable hours (excludes flat-rate activities)
+    - YTD_BILLABLE_HOURS - Total year-to-date billable hours (excludes flat-rate activities)
+    - YTD_REALIZATION_RATE - Calculated percentage of collections received vs amounts billed year-to-date (returns 0 if billed total is 0)
+    - MTD_UTILIZATION_RATE - Calculated percentage of MTD billable hours vs MTD production target (returns 0 if target is 0)
+    - YTD_UTILIZATION_RATE - Calculated percentage of YTD billable hours vs YTD production target (returns 0 if target is 0)
+    - WIP - Total work in progress amount (cumulative unbilled work)
+    - YTD_TOTAL_COLLECTION - Sum of YTD collections from time and expense combined
+    - MTD_TOTAL_COLLECTION - Sum of MTD collections from time and expense combined
+    - YTD_FIRM_CONT - Year-to-date attorney contribution percentage to firm billable hours
+    - MTD_FIRM_CONT - Month-to-date attorney contribution percentage to firm billable hours
+    - YTD_FIRM_COLL_CONT - Year-to-date attorney contribution percentage to firm collections
+    - MTD_FIRM_COLL_CONT - Month-to-date attorney contribution percentage to firm collections
+    - MTD_TOTAL_BILLED - Sum of MTD billed time and billed expense amounts combined
+    - YTD_TOTAL_BILLED - Sum of YTD billed time and billed expense amounts combined
+    - MTD_OPEN_MATTERS - Total matters opened month-to-date
+    - YTD_OPEN_MATTERS - Total matters opened year-to-date
+    - MTD_CLOSE_MATTERS - Total matters closed month-to-date
+    - MTD_BILLED_TIME_HRS - Total month-to-date billed time hours
+    - YTD_CLOSE_MATTERS - Total matters closed year-to-date
+    - PRODUCTION_MTD_TARGET - Month-to-date production target (billable hours goal)
+    - PRODUCTION_YTD_TARGET - Year-to-date production target (billable hours goal)
+    - MTD_BILLABLE_AMOUNT - Total month-to-date billable amount (before discounts)
+    - YTD_BILLABLE_AMOUNT - Total year-to-date billable amount (before discounts)
 
     """
     return _execute_report_query("Tiles Report", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)

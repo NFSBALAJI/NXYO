@@ -64,13 +64,19 @@ def get_accounts_receivable_aging_report(filters: str = '', aggregation_instruct
     DAYS1_30, DAYS31_60, DAYS61_90, DAYS91PLUS, BUCKET
     
     Report fields
-    - Customer Name: The client/customer associated with the outstanding invoices (grouping key).
-    - Current Due Amount: Sum of outstanding amounts where aging days ≤ 0 for the customer.
-    - 1-30 Days Due Amount: Sum where aging days are between 1 and 30 for the customer.
-    - 31-60 Days Due Amount: Sum where aging days are between 31 and 60 for the customer.
-    - 61-90 Days Due Amount: Sum where aging days are between 61 and 90 for the customer.
-    - 91+ Days Due Amount: Sum where aging days > 90 for the customer.
-    - Total Outstanding AR: Fixed as the sum of Current, 1-30, 31-60, 61-90, and 91+ for the customer.
+    - C1 - Name of the client/customer for the invoice
+    - C2 - Name of the matter associated with the invoice
+    - C3 - Attorney responsible for managing the matter
+    - C4 - Attorney who originated the matter
+    - C5 - Unique invoice identifier
+    - C6 - Earliest invoice date for this invoice number
+    - C7 - Payment due date for the invoice
+    - SUM(DAYSCURRENT) - Total outstanding amount that is current (0 or negative days overdue)
+    - SUM(DAYS1_30) - Total outstanding amount overdue by 1-30 days
+    - SUM(DAYS31_60) - Total outstanding amount overdue by 31-60 days
+    - SUM(DAYS61_90) - Total outstanding amount overdue by 61-90 days
+    - SUM(DAYS91PLUS) - Total outstanding amount overdue by more than 90 days
+    - Total Outstanding - Sum of all aging buckets (DAYSCURRENT + DAYS1_30 + DAYS31_60 + DAYS61_90 + DAYS91PLUS)
     """
     return _execute_report_query("Accounts Receivable Aging", filters, state, aggregation_instructions, ordering_instructions, limit_instructions)
 

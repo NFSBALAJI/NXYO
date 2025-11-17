@@ -15,7 +15,6 @@ from backend.ai.Prompts import EDIT_FILE_TOOL_DESCRIPTION, GET_TABLE_DETAILS_TOO
 from backend.logging.logging_config import get_component_logger
 from backend.streaming.state import State, Todo
 from langgraph.prebuilt import InjectedState
-from langgraph_bigtool.utils import ( convert_positional_only_function_to_tool )
 # Cache loaded JSON data to avoid repeated file reads
 _cache = {}
 _scratchpad = ""
