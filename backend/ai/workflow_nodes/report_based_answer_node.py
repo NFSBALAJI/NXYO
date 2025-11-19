@@ -147,7 +147,7 @@ def report_based_answer_node(state: State) -> State:
         print(f"[REPORT NODE DEBUG] Progress manager available: {websocket_progress_callback.progress_manager is not None}")
         
         config = {
-            'recursion_limit': 60,
+            'recursion_limit': 100,
             'callbacks': [timing_callback, debug_callback, websocket_progress_callback, token_tracking_callback, report_logging_callback]
         }
         

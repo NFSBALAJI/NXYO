@@ -1365,7 +1365,7 @@ For Firm performance dashboard specifically 'as of date' means YTD.
 {{"field": "PRACTICE_AREA", "op": "IN", "value": ["Corporate Law", "Family Law", "Personal Injury"]}}
 ```
 
-### Available Operators: =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, IS NULL, IS NOT NULL
+### Available Operators: =, !=, >, >=, <, <=, IN, NOT IN, BETWEEN, LIKE, NOT LIKE,IS NULL, IS NOT NULL
 
 ## 🔄 AGGREGATION SYNTAX
 

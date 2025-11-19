@@ -48,7 +48,7 @@ class FilterBuilder:
         """
         self.allowed_fields = {field.upper() for field in allowed_fields}
         self.allowed_ops = allowed_ops or {
-            "=", "!=", ">", ">=", "<", "<=", "IN", "NOT IN", "BETWEEN", "LIKE", "IS NULL", "IS NOT NULL"
+            "=", "!=", ">", ">=", "<", "<=", "IN", "NOT IN", "BETWEEN", "LIKE", "NOT LIKE", "IS NULL", "IS NOT NULL"
         }
     
     def _next_placeholder(self, params_list: List[Any]) -> str:
@@ -117,7 +117,7 @@ class FilterBuilder:
                 params_out.append(value[1])
                 return f"{field} BETWEEN {ph1} AND {ph2}"
         else:
-            # Standard binary operators: =, !=, >, >=, <, <=, LIKE
+            # Standard binary operators: =, !=, >, >=, <, <=, LIKE, NOT LIKE
             ph = self._next_placeholder(params_out)
             
             # Handle date fields specially for Oracle
