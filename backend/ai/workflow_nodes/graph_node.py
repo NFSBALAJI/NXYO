@@ -11,5 +11,5 @@ def create_grpah_node(state: State):
         input_variables=["context"]
     )
     chain = prompt | llm
-    response = chain.invoke({"context": state['complete_context']})
+    response = chain.invoke({"context": state['answer']})
     return {"graph": response.content} 

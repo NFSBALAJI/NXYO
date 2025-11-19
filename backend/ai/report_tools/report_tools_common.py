@@ -270,7 +270,13 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
                     try:
                         from backend.ai.report_tools.data_aggregation_utils import aggregate_report_data
                         logger.info(f"Applying aggregation to {len(parsed_result)} rows: {aggregation_instructions}")
-                        aggregated_result = aggregate_report_data(parsed_result, aggregation_instructions, report_name)
+                        # Pass ordering_instructions to aggregation so it can be applied after aggregation
+                        aggregated_result = aggregate_report_data(
+                            parsed_result, 
+                            aggregation_instructions, 
+                            report_name,
+                            ordering_instructions=ordering_instructions
+                        )
                         
                         if isinstance(aggregated_result, list):
                             logger.info(f"Aggregation reduced data to after aggregation : {aggregated_result} ")
@@ -298,7 +304,13 @@ def _execute_report_query(report_name: str, filters: str, state: Annotated[dict,
                 try:
                     from backend.ai.report_tools.data_aggregation_utils import aggregate_report_data
                     logger.info(f"Applying aggregation to {len(result)} rows: {aggregation_instructions}")
-                    aggregated_result = aggregate_report_data(result, aggregation_instructions, report_name)
+                    # Pass ordering_instructions to aggregation so it can be applied after aggregation
+                    aggregated_result = aggregate_report_data(
+                        result, 
+                        aggregation_instructions, 
+                        report_name,
+                        ordering_instructions=ordering_instructions
+                    )
                     
                     if isinstance(aggregated_result, list):
                         logger.info(f"Aggregation reduced data to after aggregation : {aggregated_result} ")

@@ -1240,6 +1240,7 @@ Once you understand the user intent, understand available reports and the filter
     - User asks for "top performers", "highest revenue", "lowest costs"
     - User wants results sorted by specific criteria
     - Performance optimization - get most relevant data first
+    - **IMPORTANT**: Ordering can be applied both before aggregation (on raw data from database) and after aggregation (on aggregated results). When using aggregation, you can specify ordering_instructions to sort the aggregated results. For example, if you aggregate by practice area and want to see the highest totals first, use ordering after aggregation.
 - When to Use Limiting:
     - User asks for "top 10", "first 5", "last 20" results
     - Report might return many rows but user only needs a subset
@@ -1408,7 +1409,12 @@ Aggregation can be done on only report columns and not filter columns.
 
 ## 📊 ORDERING SYNTAX
 
-**CRITICAL**: Use ordering_instructions parameter to control the order of results returned from the database. This helps get the most relevant data first and improves performance.
+**CRITICAL**: Use ordering_instructions parameter to control the order of results. 
+Ordering can be applied in two scenarios:
+1. **Before aggregation**: Applied to raw data from the database query (improves performance by getting most relevant data first)
+2. **After aggregation**: Applied to aggregated results (e.g., when you group by practice area and want to sort by total amount)
+
+When you use aggregation, the ordering_instructions will automatically be applied to the aggregated results (pandas DataFrame) after aggregation is complete. This allows you to sort grouped/aggregated data by the aggregated columns.
 
 **Simple Ordering:**
 ```json
@@ -1429,12 +1435,32 @@ Aggregation can be done on only report columns and not filter columns.
 }}
 ```
 
+**Ordering After Aggregation Example:**
+If you aggregate by practice area and want to see results sorted by total amount (descending):
+```json
+Aggregation: {{
+  "operation": "sum",
+  "columns": ["TOTAL_AMOUNT"],
+  "group_by": ["PRACTICE_AREA"]
+}}
+
+Ordering: {{
+  "order_by": [
+    {{"field": "TOTAL_AMOUNT", "direction": "DESC"}}
+  ]
+}}
+```
+This will group by practice area, sum the amounts, then sort the aggregated results by TOTAL_AMOUNT in descending order.
+
 **Available Directions:** ASC (ascending), DESC (descending)
-**Important:** Only report columns (not filter columns) can be used for ordering.
+**Important:** 
+- Only report columns (not filter columns) can be used for ordering
+- When ordering after aggregation, use the column names from the aggregated results (which may include prefixes like TOTAL_, AVG_, etc. depending on the aggregation operation)
 
 ## 🔢 LIMITING SYNTAX
 
-**CRITICAL**: Use limit_instructions parameter to control the number of rows returned from the database. This is essential for performance when dealing with large datasets.
+**CRITICAL**: Use limit_instructions parameter to control the number of rows returned from the database.
+ This is essential for performance when dealing with large datasets. Very important thing is limiting can only be applied before aggregation not before.
 
 **Simple Limit (no offset):**
 ```json
@@ -1524,6 +1550,15 @@ Question: "what are average hours spent for all flat fee matters"
 6. **Fetch:** Call get_flat_fee_tile_report tool
 7. **Think:** Think about the data retrieved and if it is sufficient to answer question.
 8. **Format:** Create output in markdown with insights and recommendations
+Questoin: "Tell me which matter has the most outstanding invoices, and how many outstanding invoices it has"
+1. Question is about outstanding so invoices so report needs to be chosen accordingly.
+2. report_based_answer_subagent needs to be called to decide which report to use.
+3. report_based_answer_subagent returns get_accounts_receivable_aging_details_report report with appropriate reason.
+4. Checking report description its clear that report has all the information needed.
+5. No filter needs to be applied. No limits to be applied as each row is one invoice so limiting will automatically limit number of invoices fetched.
+6. Aggregation needs to be applied with group by on C2 column which is for matter name. with count on C5 which is for invoice number.
+7. This will fetch matter with highst outstanding invoices count.
+8. Format output in markdown with proper output formatting.
 
 REMEMBER: Always use the tools to get real data. Never make up numbers or provide generic answers!
 """

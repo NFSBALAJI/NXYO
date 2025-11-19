@@ -12,10 +12,99 @@ from backend.logging.logging_config import get_component_logger
 
 logger = get_component_logger("data_aggregation_utils")
 
+def _apply_ordering_to_dataframe(df: pd.DataFrame, ordering_instructions: str) -> pd.DataFrame:
+    """
+    Apply ordering instructions to a pandas DataFrame.
+    
+    Args:
+        df: pandas DataFrame to order
+        ordering_instructions: JSON string with ordering instructions
+        
+    Returns:
+        Ordered DataFrame
+        
+    Example ordering_instructions:
+    {
+        "order_by": [
+            {"field": "ATTORNEY_NAME", "direction": "ASC"},
+            {"field": "TOTAL_BILLED_AMOUNT", "direction": "DESC"}
+        ]
+    }
+    """
+    if not ordering_instructions or not ordering_instructions.strip():
+        return df
+        
+    try:
+        # Parse ordering instructions
+        if isinstance(ordering_instructions, str):
+            instructions = json.loads(ordering_instructions)
+        else:
+            instructions = ordering_instructions
+            
+        if not isinstance(instructions, dict) or "order_by" not in instructions:
+            logger.warning(f"Invalid ordering instructions format: {ordering_instructions}")
+            return df
+            
+        order_by_list = instructions["order_by"]
+        if not isinstance(order_by_list, list) or not order_by_list:
+            logger.warning(f"Empty or invalid order_by list: {order_by_list}")
+            return df
+            
+        # Build list of columns and directions for pandas sort_values
+        sort_columns = []
+        sort_ascending = []
+        
+        for order_item in order_by_list:
+            if not isinstance(order_item, dict):
+                logger.warning(f"Invalid order item format: {order_item}")
+                continue
+                
+            field = order_item.get("field", "").strip()
+            direction = order_item.get("direction", "ASC").strip().upper()
+            
+            if not field:
+                logger.warning(f"Empty field in order item: {order_item}")
+                continue
+                
+            # Check if field exists in DataFrame (case-insensitive)
+            matching_col = None
+            if field in df.columns:
+                matching_col = field
+            else:
+                # Try case-insensitive match
+                matching_cols = [df_col for df_col in df.columns if df_col.lower() == field.lower()]
+                if matching_cols:
+                    matching_col = matching_cols[0]
+                    logger.info(f"Column name case mismatch for ordering: '{field}' -> '{matching_col}'")
+            
+            if matching_col:
+                sort_columns.append(matching_col)
+                sort_ascending.append(direction == "ASC")
+            else:
+                logger.warning(f"Field '{field}' not found in DataFrame columns: {list(df.columns)}")
+                
+        if not sort_columns:
+            logger.warning("No valid order columns found")
+            return df
+            
+        # Apply sorting
+        df_sorted = df.sort_values(by=sort_columns, ascending=sort_ascending).reset_index(drop=True)
+        logger.info(f"Applied ordering to DataFrame: {sort_columns} with directions {sort_ascending}")
+        return df_sorted
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"Invalid JSON in ordering instructions: {e}")
+        return df
+    except Exception as e:
+        logger.error(f"Error applying ordering to DataFrame: {e}", exc_info=True)
+        return df
+
+
 def aggregate_report_data(
     data: List[Dict[str, Any]], 
     aggregation_instructions: str,
-    report_name: str = ""
+    report_name: str = "",
+    ordering_instructions: str = ""
 ) -> Union[List[Dict[str, Any]], str]:
     """
     Aggregate report data based on LLM instructions.
@@ -24,6 +113,7 @@ def aggregate_report_data(
         data: List of dictionaries containing report data
         aggregation_instructions: JSON string with aggregation instructions from LLM
         report_name: Name of the report for logging
+        ordering_instructions: JSON string with ordering instructions to apply after aggregation (optional)
         
     Returns:
         Aggregated data as list of dictionaries or error message
@@ -44,6 +134,14 @@ def aggregate_report_data(
     {
         "operation": "count",
         "distinct_column": "MATTER_NUMBER"
+    }
+    
+    Example ordering_instructions (applied after aggregation):
+    {
+        "order_by": [
+            {"field": "PRACTICE_AREA", "direction": "ASC"},
+            {"field": "TOTAL_AMOUNT", "direction": "DESC"}
+        ]
     }
     """
     
@@ -69,23 +167,37 @@ def aggregate_report_data(
             
         operation = instructions.get("operation", "").lower()
         
+        # Perform aggregation operation
         if operation == "total_sum":
-            return _total_sum(df, instructions)
+            result = _total_sum(df, instructions)
         elif operation == "sum":
-            return _group_sum(df, instructions)
+            result = _group_sum(df, instructions)
         elif operation == "count":
-            return _count_operation(df, instructions)
+            result = _count_operation(df, instructions)
         elif operation == "average":
-            return _average_operation(df, instructions)
+            result = _average_operation(df, instructions)
         elif operation == "group_by":
-            return _group_by_operation(df, instructions)
+            result = _group_by_operation(df, instructions)
         elif operation == "max":
-            return _max_operation(df, instructions)
+            result = _max_operation(df, instructions)
         elif operation == "min":
-            return _min_operation(df, instructions)
+            result = _min_operation(df, instructions)
         else:
             logger.warning(f"Unknown aggregation operation: {operation}")
-            return data
+            result = data
+        
+        # Apply ordering after aggregation if specified
+        if ordering_instructions and ordering_instructions.strip():
+            if isinstance(result, list) and len(result) > 0:
+                # Convert result back to DataFrame for ordering
+                result_df = pd.DataFrame(result)
+                # Apply ordering
+                result_df = _apply_ordering_to_dataframe(result_df, ordering_instructions)
+                # Convert back to list of dictionaries
+                result = result_df.to_dict('records')
+                logger.info(f"Applied ordering to aggregated results: {len(result)} rows")
+        
+        return result
             
     except Exception as e:
         logger.error(f"Error aggregating data for {report_name}: {e}", exc_info=True)
