@@ -1311,6 +1311,7 @@ Once you understand the user intent, understand available reports and the filter
     - DO NOT make generic recommendations. DO NOT include things that are not possible for example export results to files.
     - If final output is long or has table, include a 2-3 line executive summary at the end of the output. 
     - Include table in answer when presenting data in table can make it more readable and understandable. for example for question : Show me billed time amount and collected time amount along with realization rate by each month of 2025.
+    - If user is looking for standard formatted reports like P&L or cash flow projection use standard financial reporting format.
 - format MUST BE markdown. If anything needs to be highlighted or sections need to be added use proper markdown formatting.
 - Final output will NEVER be a question or a statement about the task. For question human_clarification_tool must be used for state about the task that task must be executed.
 

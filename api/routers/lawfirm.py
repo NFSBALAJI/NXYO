@@ -10,7 +10,7 @@ from typing import List
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form
 from fastapi.responses import FileResponse
 
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import get_admin_user
 from backend.logging.logging_config import get_component_logger
 from api.models import (
@@ -71,7 +71,7 @@ async def create_lawfirm(
             logger.error(f"Error saving logo: {str(e)}")
             raise HTTPException(status_code=500, detail=f"Error saving logo: {str(e)}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         
@@ -112,7 +112,7 @@ async def get_all_lawfirms(current_user: dict = Depends(get_admin_user)):
     """Get all lawfirms (admin only)"""
     logger.info("Admin request to get all lawfirms")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         lawfirms = db.get_all_lawfirms()
@@ -138,7 +138,7 @@ async def get_lawfirm_by_id(
     """Get a specific lawfirm by ID (admin only)"""
     logger.info(f"Admin request to get lawfirm with ID: {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         lawfirm = db.get_lawfirm_by_id(lawfirm_id)
@@ -167,7 +167,7 @@ async def get_lawfirm_logo(
     """Get lawfirm logo file"""
     logger.info(f"Request to get logo for lawfirm ID: {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         lawfirm = db.get_lawfirm_by_id(lawfirm_id)
@@ -205,7 +205,7 @@ async def update_lawfirm(
     """Update a lawfirm by ID (admin only)"""
     logger.info(f"Admin request to update lawfirm with ID: {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         
@@ -285,7 +285,7 @@ async def delete_lawfirm(
     """Delete a lawfirm by ID (admin only)"""
     logger.info(f"Admin request to delete lawfirm with ID: {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         

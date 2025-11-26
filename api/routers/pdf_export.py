@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import get_current_user
 from backend.logging.logging_config import get_component_logger
 from .pdf_generator import PDFGenerator
@@ -41,7 +41,7 @@ async def export_to_pdf(
         lawfirm_data = None
         if request.lawfirm_id:
             logger.info(f"Retrieving lawfirm data for ID: {request.lawfirm_id}")
-            db = SQLiteDB()
+            db = create_database()
             try:
                 db.connect()
                 lawfirm_data = db.get_lawfirm_by_id(request.lawfirm_id)
@@ -88,7 +88,7 @@ async def get_pdf_template(
     logger.info(f"PDF template request for lawfirm: {lawfirm_id}")
     
     try:
-        db = SQLiteDB()
+        db = create_database()
         try:
             db.connect()
             lawfirm = db.get_lawfirm_by_id(lawfirm_id)

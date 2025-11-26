@@ -10,7 +10,7 @@ from typing import List, Dict
 from fastapi import APIRouter, HTTPException, Depends
 from passlib.hash import bcrypt
 
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import get_admin_user
 from backend.core.password_validation import password_validator
 from backend.logging.logging_config import get_component_logger
@@ -35,7 +35,7 @@ async def create_user(user_data: UserCreateRequest, current_user: dict = Depends
         logger.warning(f"User creation attempt with invalid role: {user_data.role}")
         raise HTTPException(status_code=400, detail=f'Role must be one of: {", ".join(valid_roles)}')
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Generate a secure temporary password that meets strong password requirements
@@ -128,7 +128,7 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
     """Get all users (admin only)"""
     logger.info("Admin users list request")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Get all users from database with lawfirm information
@@ -143,14 +143,26 @@ async def get_users(current_user: dict = Depends(get_admin_user)):
         
         # Convert to list of user objects
         user_list = []
+        columns = [description[0] for description in cursor.description]
         for user_row in users:
-            columns = [description[0] for description in cursor.description]
-            user_dict = dict(zip(columns, user_row))
+            # Handle both SQLite (tuple) and PostgreSQL (dict) row types
+            if hasattr(user_row, 'keys'):
+                # PostgreSQL RealDictRow - already a dict
+                user_dict = dict(user_row)
+            else:
+                # SQLite Row or tuple
+                user_dict = dict(zip(columns, user_row))
+            
+            # Convert datetime to string if needed
+            created_at = user_dict.get('created_at')
+            if created_at and hasattr(created_at, 'isoformat'):
+                created_at = created_at.isoformat()
+            
             user_list.append({
                 "id": str(user_dict['id']),
                 "email": user_dict.get('email'),
                 "username": user_dict['username'],
-                "created_at": user_dict.get('created_at'),
+                "created_at": created_at,
                 "schema": user_dict.get('lawfirm_schema'),  # Schema from lawfirm
                 "role": user_dict.get('role', 'user'),
                 "lawfirm_id": user_dict.get('lawfirm_id'),
@@ -171,7 +183,7 @@ async def delete_user(user_id: str, current_user: dict = Depends(get_admin_user)
     """Delete a user (admin only)"""
     logger.info(f"Admin user deletion request for user_id: {user_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Check if user exists first
@@ -215,21 +227,19 @@ async def update_user_lawfirm(
     """Update a user's lawfirm association (admin only)"""
     logger.info(f"Admin request to update user {user_id} lawfirm to {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Check if user exists
         cursor = db.connection.cursor()
-        cursor.execute("SELECT id, username FROM users WHERE id = ?", (user_id,))
-        user_row = cursor.fetchone()
+        # Use db adapter method instead of raw SQL for database compatibility
+        user = db.get_user_by_id(int(user_id))
         
-        if not user_row:
+        if not user:
             logger.warning(f"User lawfirm update attempt for non-existent user_id: {user_id}")
             raise HTTPException(status_code=404, detail="User not found")
         
-        # Convert to dictionary with column names
-        columns = [description[0] for description in cursor.description]
-        user_dict = dict(zip(columns, user_row))
+        user_dict = user
         
         # Update user's lawfirm association
         db.update_user_lawfirm(int(user_id), lawfirm_id)
@@ -259,7 +269,7 @@ async def get_users_by_lawfirm(
     """Get all users belonging to a specific lawfirm (admin only)"""
     logger.info(f"Admin request to get users for lawfirm {lawfirm_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         users = db.get_users_by_lawfirm(lawfirm_id)
@@ -267,11 +277,16 @@ async def get_users_by_lawfirm(
         # Convert to response format
         user_list = []
         for user in users:
+            # Handle datetime conversion
+            created_at = user.get('created_at')
+            if created_at and hasattr(created_at, 'isoformat'):
+                created_at = created_at.isoformat()
+            
             user_list.append({
                 "id": str(user['id']),
                 "email": user.get('email'),
                 "username": user['username'],
-                "created_at": user.get('created_at'),
+                "created_at": created_at,
                 "schema": user.get('lawfirm_schema'),  # Schema from lawfirm
                 "role": user.get('role', 'user'),
                 "lawfirm_id": user.get('lawfirm_id'),
@@ -308,7 +323,7 @@ async def update_user(
             logger.warning(f"User update attempt with invalid role: {user_data.role}")
             raise HTTPException(status_code=400, detail=f'Role must be one of: {", ".join(valid_roles)}')
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Check if user exists
@@ -360,7 +375,7 @@ async def reset_user_password(
     """Reset user password (admin only)"""
     logger.info(f"Admin password reset request for user_id: {user_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         # Check if user exists

@@ -1,65 +1,71 @@
-# Dockerfile for nyxo backend
-FROM python:3.11-slim
+# Dockerfile for nyxo backend - Optimized for size
+# Multi-stage build to reduce final image size
 
-# Set work directory
+# Stage 1: Build stage
+FROM python:3.11-slim as builder
+
 WORKDIR /app
 
-# Install system dependencies including weasyprint requirements
+# Install build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libpq-dev \
+    libffi-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY requirements-prod.txt ./requirements.txt
+
+# Install Python dependencies to a virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Install dependencies (no torch/transformers needed - using OpenAI API)
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: Production stage
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install only runtime dependencies (no dev packages)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
     libpango-1.0-0 \
     libpangoft2-1.0-0 \
     libcairo2 \
     libpangocairo-1.0-0 \
-    libgdk-pixbuf2.0-0 \
-    libffi-dev \
+    libgdk-pixbuf-2.0-0 \
     shared-mime-info \
-    libjpeg-dev \
-    libopenjp2-7-dev \
-    libpng-dev \
-    libgif-dev \
-    librsvg2-dev \
-    libwebp-dev \
-    libharfbuzz-dev \
-    libfribidi-dev \
-    libxcb1-dev \
-    libxcb-render0-dev \
-    libxcb-shape0-dev \
-    libxcb-xfixes0-dev \
-    libx11-dev \
-    libxext-dev \
-    libxrender-dev \
-    libxss-dev \
-    libxtst-dev \
-    libxrandr-dev \
-    libasound2-dev \
-    libatk1.0-dev \
-    libgtk-3-dev \
-    libgirepository1.0-dev \
-    libcairo2-dev \
-    libpango1.0-dev \
-    libglib2.0-dev \
-    libgdk-pixbuf2.0-dev \
-    libfreetype6-dev \
-    libfontconfig1-dev \
-    libtiff-dev \
-    && rm -rf /var/lib/apt/lists/*
+    libffi8 \
+    libjpeg62-turbo \
+    libpng16-16 \
+    libgif7 \
+    librsvg2-2 \
+    libwebp7 \
+    libharfbuzz0b \
+    libfribidi0 \
+    fontconfig \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean \
+    && rm -rf /tmp/* /var/tmp/*
 
-# Copy requirements and install
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# Copy virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Copy backend code
+# Copy backend code only (no tests, docs, etc.)
 COPY backend/ ./backend/
 COPY api/ ./api/
-COPY setup.py ./
+COPY json_data/ ./json_data/
 
-# Expose port (adjust if your backend uses a different port)
-EXPOSE 8000
+# Expose port
+EXPOSE 5001
 
-# Set environment variables (add more as needed)
+# Set environment variables
 ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
 
-# Default command (adjust if you use a different entrypoint)
+# Run the application
 CMD ["python", "api/main.py"]

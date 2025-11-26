@@ -6,7 +6,7 @@ This ensures database is the single source of truth for user configuration.
 
 import logging
 from typing import Optional, Dict, Any, Tuple
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ class UserPoolUtils:
             }
         """
         try:
-            db = SQLiteDB()
+            db = create_database()
             db.connect()
             
             # Get user with lawfirm information (includes lawfirm_schema)

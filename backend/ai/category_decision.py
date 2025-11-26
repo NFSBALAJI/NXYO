@@ -2,7 +2,7 @@ from backend.ai.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, VALIDATOR_NOD
 from backend.ai.llm_model import GroqLLM
 from backend.logging.logging_config import get_component_logger
 from backend.streaming.state import State, Category, FirmRole, QueryType
-from langchain.output_parsers import StructuredOutputParser, ResponseSchema
+from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import PromptTemplate
 
 # Initialize logger for exploration module
@@ -10,8 +10,8 @@ category_decision_logger = get_component_logger("category_decision")
 
 def make_category_decision(state: State, model:str=None):
     
-    category_schema = [ResponseSchema(name="step", description="The category of the query")]
-    output_parser = StructuredOutputParser.from_response_schemas(category_schema)
+    # Use PydanticOutputParser to get format instructions for the Category model
+    output_parser = PydanticOutputParser(pydantic_object=Category)
     format_instructions = output_parser.get_format_instructions()
     prompt = PromptTemplate(
         template=CATEGORY_PROMPT,
@@ -38,8 +38,8 @@ def make_category_decision(state: State, model:str=None):
     }
 
 def make_query_type_decision(state: State, model:str=None):
-    query_type_schema = [ResponseSchema(name="type", description="The type of the query")]
-    output_parser = StructuredOutputParser.from_response_schemas(query_type_schema)
+    # Use PydanticOutputParser to get format instructions for the QueryType model
+    output_parser = PydanticOutputParser(pydantic_object=QueryType)
     format_instructions = output_parser.get_format_instructions()
     prompt = PromptTemplate(
         template=QUERY_TYPE_PROMPT,
@@ -56,8 +56,8 @@ def make_query_type_decision(state: State, model:str=None):
     return {"query_type": category}
 
 def choose_role_to_answer_query(state: State, model:str=None):
-    role_schema = [ResponseSchema(name="role", description="The role of the person in the law firm")]
-    output_parser = StructuredOutputParser.from_response_schemas(role_schema)
+    # Use PydanticOutputParser to get format instructions for the FirmRole model
+    output_parser = PydanticOutputParser(pydantic_object=FirmRole)
     format_instructions = output_parser.get_format_instructions()
     prompt = PromptTemplate(
         template=Role_Decision,

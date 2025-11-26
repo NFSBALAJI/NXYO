@@ -1,0 +1,42 @@
+# Production dependencies only (no testing libraries, no local LLM packages)
+
+langgraph
+langchain-core
+langchain-groq
+langchain-community
+tavily-python
+python-dotenv
+langchain
+typing_extensions
+pydantic
+aiosqlite
+setuptools
+oracledb
+langchain_tavily
+fastapi
+uvicorn[standard]
+websockets
+openai
+langchain-openai
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.0,<4.1.0
+PyJWT
+langgraph-checkpoint-sqlite
+psycopg2-binary
+sqlalchemy
+pandas
+cryptography
+weasyprint
+jinja2
+matplotlib
+numpy
+python-multipart
+openpyxl
+langgraph_bigtool
+
+# Removed for production:
+# - ipython (dev tool)
+# - deepeval (testing)
+# - pytest (testing)
+# - pytest-asyncio (testing)
+

@@ -19,6 +19,17 @@ ORACLE_DB_CONFIG = {
     "connection_timeout": int(os.getenv("DB_CONNECTION_TIMEOUT", "30")),
 }
 
+# PostgreSQL configuration
+DATABASE_CONFIG = {
+    "url": os.getenv("DATABASE_URL"),
+    "host": os.getenv("POSTGRES_HOST", "localhost"),
+    "port": int(os.getenv("POSTGRES_PORT", "5432")),
+    "db": os.getenv("POSTGRES_DB", "nyxo_db"),
+    "user": os.getenv("POSTGRES_USER", "nyxo_user"),
+    "password": os.getenv("POSTGRES_PASSWORD", "nyxo_password"),
+    "use_postgres": os.getenv("USE_POSTGRES", "false").lower() == "true",
+}
+
 # LLM configuration
 LLM_CONFIG = {
     "temperature": float(os.getenv("LLM_TEMPERATURE", "0.1")),

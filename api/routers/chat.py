@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 
 from backend.ai.workflow import get_workflow
 from backend.streaming.state import State
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import get_current_user, decode_websocket_token
 from backend.logging.logging_config import get_component_logger
 from api.models import ChatHistoryResponse
@@ -44,7 +44,7 @@ async def get_chat_history(
         logger.warning("Chat history request missing required parameters")
         raise HTTPException(status_code=400, detail="Either user_id or thread_id is required")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         history = db.get_chat_history(user_id=user_id, thread_id=thread_id, limit=limit)
@@ -62,7 +62,7 @@ async def delete_thread(thread_id: str):
     """Delete a chat thread"""
     logger.info(f"Delete thread request for thread_id: {thread_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         db.delete_thread(thread_id)
@@ -245,7 +245,7 @@ async def _handle_clarification_response(client_id: str, user_message: str, thre
         logger.info(f"Workflow completed successfully for thread {thread_id}")
         
         # Save the clarification and response to database
-        db = SQLiteDB()
+        db = create_database()
         db.connect()
         
         # Get the original question from the workflow state
@@ -451,7 +451,7 @@ async def _handle_new_message(client_id: str, user_message: str, thread_id: str,
         logger.info(f"Workflow completed successfully for thread {thread_id}")
         
         # Save the chat message to SQLite database
-        db = SQLiteDB()
+        db = create_database()
         db.connect()
         db.save_chat_message(
             message=user_message,

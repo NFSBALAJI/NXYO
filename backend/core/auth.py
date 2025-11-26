@@ -6,7 +6,7 @@ import jwt
 from datetime import datetime, timedelta
 from fastapi import HTTPException, Security, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from backend.database.sqlite_db import SQLiteDB  
+from backend.database.db_factory import create_database  
 from backend.core.config import JWT_SECRET, JWT_ALGORITHM, JWT_EXP_DELTA_SECONDS
 
 # Use HTTPBearer for Authorization: Bearer <token> pattern
@@ -37,7 +37,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Security(
     if not user_id:
         raise HTTPException(status_code=401, detail='Invalid token payload')
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         user = db.get_user_by_id(user_id)
@@ -60,7 +60,7 @@ async def get_admin_user(credentials: HTTPAuthorizationCredentials = Security(se
     if user_role != 'admin':
         raise HTTPException(status_code=403, detail='Admin access required')
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         user = db.get_user_by_id(user_id)

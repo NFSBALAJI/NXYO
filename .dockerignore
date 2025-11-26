@@ -1,0 +1,62 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.venv
+venv
+env
+.env.local
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+.cursor
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Testing
+tests/
+*_test.py
+test_*.py
+pytest.ini
+.pytest_cache
+.coverage
+htmlcov/
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Logs and data (mounted as volumes)
+logs/
+data/
+uploads/
+
+# Scripts not needed in container
+scripts/
+*.sh
+!docker-entrypoint.sh
+
+# Other
+*.tar
+*.tar.gz
+*.zip
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+nyxo.code-workspace
+

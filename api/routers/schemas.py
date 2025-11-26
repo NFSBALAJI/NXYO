@@ -6,7 +6,7 @@ Handles Oracle schema management functionality (admin only).
 
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import get_admin_user
 from backend.core.password_encryption import PasswordEncryption
 from backend.logging.logging_config import get_component_logger
@@ -31,7 +31,7 @@ async def create_schema(
         logger.warning("Schema creation attempt with missing fields")
         raise HTTPException(status_code=400, detail='Schema name and password are required.')
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         
@@ -77,7 +77,7 @@ async def get_all_schemas(current_user: dict = Depends(get_admin_user)):
     """Get all Oracle schemas (admin only)"""
     logger.info("Admin request to get all schemas")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         schemas = db.get_all_schemas()
@@ -113,7 +113,7 @@ async def get_schema_by_id(
     """Get a schema by ID (admin only)"""
     logger.info(f"Admin request to get schema {schema_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         schema = db.get_schema_by_id(schema_id)
@@ -150,7 +150,7 @@ async def update_schema(
     """Update a schema (admin only)"""
     logger.info(f"Admin request to update schema {schema_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         
@@ -208,7 +208,7 @@ async def delete_schema(
     """Delete a schema (admin only)"""
     logger.info(f"Admin request to delete schema {schema_id}")
     
-    db = SQLiteDB()
+    db = create_database()
     try:
         db.connect()
         

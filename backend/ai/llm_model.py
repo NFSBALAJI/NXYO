@@ -1,6 +1,5 @@
 import logging
 from typing import Any, Dict, Type, List
-from langchain.output_parsers import StructuredOutputParser,ResponseSchema
 from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import PromptTemplate
@@ -110,8 +109,9 @@ class GroqLLM:
             Dict[str, Any]: The structured response matching the output_schema.
         """
         try:
-            # Create the output parser
-            parser = StructuredOutputParser.from_json_schema(output_schema)
+            # Use PydanticOutputParser to get format instructions
+            from langchain_core.output_parsers import PydanticOutputParser
+            parser = PydanticOutputParser(pydantic_object=output_schema)
             format_instructions = parser.get_format_instructions()
 
             # Create the prompt template
@@ -121,15 +121,15 @@ class GroqLLM:
                 partial_variables={"format_instructions": format_instructions}
             )
 
-            # Generate the formatted prompt
-            formatted_prompt = prompt.format(query=query)
-
-            # Get the response from the model
-            response = self.model.with_structured_output(output_schema)
-
-            # Parse the response
-            structured_response = parser.parse(response.content)
-            return structured_response
+            # Create chain with structured output
+            structured_llm = self.model.with_structured_output(output_schema)
+            chain = prompt | structured_llm
+            
+            # Invoke the chain
+            result = chain.invoke({"query": query})
+            
+            # Return the structured response (already parsed by with_structured_output)
+            return result.dict() if hasattr(result, 'dict') else result
 
         except OutputParserException as e:
             return {"error": f"Failed to parse response: {str(e)}"}
@@ -173,9 +173,39 @@ class GroqLLM:
         else:
             final_answer = "No Response"
 
-        if final_answer and isinstance(final_answer, list) and 'text' in final_answer[0]:
-            text_content = final_answer[0]['text']
-            logger.info(f"Final answer extracted: {len(text_content)} characters")
+        # Handle different content formats
+        if final_answer and isinstance(final_answer, list):
+            # Find the text message in the list (may have reasoning steps first)
+            text_content = None
+            for item in final_answer:
+                if isinstance(item, dict):
+                    # Check for type: "text" message
+                    if item.get('type') == 'text' and 'text' in item:
+                        text_content = item['text']
+                        break
+                    # Fallback: check if item has 'text' key directly
+                    elif 'text' in item:
+                        text_content = item['text']
+                        break
+                elif isinstance(item, str):
+                    # Direct string in list
+                    text_content = item
+                    break
+            
+            if text_content:
+                logger.info(f"Final answer extracted: {len(text_content)} characters")
+                return text_content
+            else:
+                # If no text found, return string representation
+                logger.warning("No text content found in list, returning string representation")
+                return str(final_answer)
+        elif isinstance(final_answer, dict):
+            # Handle dict with 'text' key
+            if 'text' in final_answer:
+                return final_answer['text']
+            else:
+                return str(final_answer)
+        elif isinstance(final_answer, str):
+            return final_answer
         else:
-            text_content = final_answer
-        return text_content
+            return str(final_answer) if final_answer else "No Response"

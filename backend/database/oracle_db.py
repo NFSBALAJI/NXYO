@@ -28,11 +28,11 @@ class OracleDB:
         self.password = pw
 
     def _get_schema_password_from_db(self, schema_name: str) -> Optional[str]:
-        """Get decrypted password for schema from SQLite database"""
+        """Get decrypted password for schema from database (SQLite or PostgreSQL)"""
         try:
-            from .sqlite_db import SQLiteDB
+            from .db_factory import create_database
             
-            db = SQLiteDB()
+            db = create_database()
             db.connect()
             
             schema_record = db.get_schema_by_name(schema_name)
@@ -69,11 +69,14 @@ class OracleDB:
             oracledb.init_oracle_client(lib_dir=ld)
 
         try:
-            dsn = f"{self.host}:{self.port}/{self.service_name}"
+            # Use explicit connection parameters for thin mode (no Oracle Instant Client required)
+            # This avoids any config directory requirements
             self.connection = oracledb.connect(
                 user=self.username,
                 password=self.password,
-                dsn=dsn
+                host=self.host,
+                port=int(self.port),
+                service_name=self.service_name
             )
             print(f"Connected to Oracle database: {self.connection.version}")
             if self.schema:

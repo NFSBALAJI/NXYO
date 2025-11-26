@@ -9,8 +9,8 @@ import os
 from fastapi import FastAPI, Query, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.database.unified_sqlite_checkpointer import create_unified_checkpointer
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.unified_checkpointer import create_unified_checkpointer
+from backend.database.db_factory import create_database
 from backend.logging.logging_config import NyxoLogger, get_component_logger
 from backend.core.config import LOGGING_CONFIG
 from api.routers import auth_router, users_router, chat_router, health_router, lawfirm_router, pdf_export_router, excel_export_router, schemas_router, reports_router
@@ -30,7 +30,7 @@ async def startup_event():
     logger.info("Running startup tasks...")
     try:
         # Initialize database tables
-        db = SQLiteDB()
+        db = create_database()
         db.connect()
         db.create_tables()  # This will create chat_history, users, schemas, and lawfirm tables
         db.close()

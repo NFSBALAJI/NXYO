@@ -19,9 +19,12 @@ uvicorn[standard]
 websockets
 openai
 langchain-openai
-passlib[bcrypt]
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.0,<4.1.0
 PyJWT
 langgraph-checkpoint-sqlite
+psycopg2-binary
+sqlalchemy
 pandas
 cryptography
 weasyprint
