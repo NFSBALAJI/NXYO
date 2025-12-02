@@ -18,23 +18,38 @@ if __name__ == '__main__':
         
     cert_path = os.path.join(os.path.dirname(__file__), '..', 'certs', 'cert_.pem')
     key_path = os.path.join(os.path.dirname(__file__), '..', 'certs', 'key_.pem')
-    resload_needed = os.getenv("NYXO_RELOAD_NEEDED",False)
+    reload_needed = os.getenv("NYXO_RELOAD_NEEDED", "false").lower() == "true"
+    
+    # Worker configuration - use multiple workers in production for better concurrency
+    workers = int(os.getenv("UVICORN_WORKERS", "1"))
+    timeout_keep_alive = int(os.getenv("UVICORN_TIMEOUT_KEEP_ALIVE", "120"))
+    
+    # Common uvicorn config
+    uvicorn_config = {
+        "host": "0.0.0.0",
+        "port": 5001,
+        "timeout_keep_alive": timeout_keep_alive,
+        "limit_concurrency": 100,  # Limit concurrent connections
+        "limit_max_requests": 10000,  # Restart workers after N requests to prevent memory leaks
+    }
+    
     if os.path.exists(cert_path) and os.path.exists(key_path):
         # Run with SSL
-        logger.info("SSL certificates found. Starting server with HTTPS on port 5001")
+        logger.info(f"SSL certificates found. Starting server with HTTPS on port 5001 with {workers} worker(s)")
         uvicorn.run(
-            "main:app",
-            host="0.0.0.0",
-            port=5001,
+            "api.app:app",
             ssl_keyfile=key_path,
             ssl_certfile=cert_path,
+            workers=workers if not reload_needed else 1,
+            reload=reload_needed,
+            **uvicorn_config
         )
     else:
-        logger.warning("SSL certificates not found. Running without SSL on port 5001")
+        logger.warning(f"SSL certificates not found. Running without SSL on port 5001 with {workers} worker(s)")
         logger.info("Server will be available at http://localhost:5001")
         uvicorn.run(
-            "main:app",
-            host="0.0.0.0",
-            port=5001,
-            reload=resload_needed
+            "api.app:app",
+            workers=workers if not reload_needed else 1,
+            reload=reload_needed,
+            **uvicorn_config
         )

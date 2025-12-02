@@ -12,7 +12,7 @@ from typing import Dict
 from fastapi import APIRouter, HTTPException, Depends
 from passlib.hash import bcrypt
 
-from backend.database.sqlite_db import SQLiteDB
+from backend.database.db_factory import create_database
 from backend.core.auth import create_access_token, get_current_user, get_admin_user
 from backend.core.config import JWT_EXP_DELTA_SECONDS
 from backend.core.password_validation import password_validator
@@ -33,7 +33,7 @@ async def login(user_data: UserLogin):
         logger.warning(f"Login attempt with missing credentials for username: {user_data.username}")
         raise HTTPException(status_code=400, detail='Username and password are required.')
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         user_row = db.get_user_by_username(user_data.username)
@@ -124,7 +124,7 @@ async def change_password(data: ChangePasswordRequest):
     """Change user password endpoint"""
     logger.info(f"Password change request for username: {data.username}")
     
-    db = SQLiteDB()
+    db = create_database()
     db.connect()
     try:
         user_row = db.get_user_by_username(data.username)

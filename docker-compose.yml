@@ -9,6 +9,14 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nyxo_password}
       POSTGRES_DB: ${POSTGRES_DB:-nyxo_db}
       PGDATA: /var/lib/postgresql/data/pgdata
+    # PostgreSQL performance tuning for handling more connections
+    command: >
+      postgres
+      -c max_connections=100
+      -c shared_buffers=256MB
+      -c effective_cache_size=512MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=64MB
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -22,6 +30,12 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
 
   nyxo-backend:
     image: nyxo-backend:latest
@@ -44,6 +58,12 @@ services:
       - ORACLE_HOST=${ORACLE_HOST}
       - ORACLE_PORT=${ORACLE_PORT}
       - ORACLE_SERVICE_NAME=${ORACLE_SERVICE_NAME}
+      # Uvicorn worker configuration
+      - UVICORN_WORKERS=${UVICORN_WORKERS:-2}
+      - UVICORN_TIMEOUT_KEEP_ALIVE=${UVICORN_TIMEOUT_KEEP_ALIVE:-120}
+      # Pool cleanup configuration
+      - POOL_CLEANUP_INTERVAL_SECONDS=${POOL_CLEANUP_INTERVAL_SECONDS:-300}
+      - POOL_MAX_IDLE_MINUTES=${POOL_MAX_IDLE_MINUTES:-30}
     ports:
       - "${BACKEND_PORT:-5001}:5001"
     volumes:
@@ -56,6 +76,21 @@ services:
     networks:
       - nyxo-network
     restart: unless-stopped
+    # Resource limits - adjust based on your EC2 instance
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '1.0'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     command: sh -c "PYTHONPATH=/app python api/main.py"
 
 volumes:

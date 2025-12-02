@@ -4,8 +4,9 @@ Configuration settings for the nyxo backend application.
 import os
 from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
+# Load environment variables from .env file (if exists)
+# override=False ensures Docker's environment variables take precedence
+load_dotenv(override=False)
 
 # Retry configuration for handling OpenAI rate limits (HTTP 429)
 RATE_LIMIT_RETRY_CONFIG = {

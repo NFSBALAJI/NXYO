@@ -42,9 +42,12 @@ class PostgreSQLDB:
                 # Initialize connection pool if not already done
                 if PostgreSQLDB._connection_pool is None:
                     try:
+                        # Increase pool size for better concurrent access
+                        # minconn: connections to keep ready
+                        # maxconn: maximum connections (adjust based on PostgreSQL max_connections)
                         PostgreSQLDB._connection_pool = psycopg2.pool.ThreadedConnectionPool(
-                            minconn=1,
-                            maxconn=10,
+                            minconn=5,
+                            maxconn=30,
                             dsn=self._connection_string
                         )
                     except Exception as e:
