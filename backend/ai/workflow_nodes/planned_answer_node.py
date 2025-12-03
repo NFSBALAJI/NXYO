@@ -1,9 +1,12 @@
 import uuid
+from backend.ai.ai_tools import calculate, human_clarification_tool, todays_date_tool, write_todos
 from backend.ai.llm_model import GroqLLM
+from backend.ai.report_tools.reports_toolkit import get_report_description
+from backend.ai.workflow_nodes.report_based_answer_node import report_based_answer_subagent
 from backend.streaming.state import State
 from backend.logging.logging_config import get_component_logger
 from backend.logging.logger_utils import log_error_with_context
-from backend.core.utils import get_description_from_role_json, retry_on_rate_limit
+from backend.core.utils import get_description_from_role_json
 from backend.ai.callbacks import TimingCallbackHandler, WebSocketProgressCallbackHandler, TokenTrackingCallbackHandler
 from backend.ai.utils.token_utils import create_state_token_updater
 from langchain_tavily import TavilySearch
@@ -64,25 +67,16 @@ def create_planned_answer_node(state: State) -> dict:
     
     tools = [tavily_tool]
     tools.extend(report_tools)
-    
-    # Get role from state - no default fallback, role must be set by choose_role_to_answer_query
-    role = state.get('role')
-    logger.info(f"Role for planned answer node: {role}", extra={
-            "workflow_step": "planned_answer_node_error",
-            "thread_id": thread_id,
-            "user_id": user_id
-        })
-    if not role:
-        logger.error("No role found in state - role must be set by choose_role_to_answer_query node", extra={
-            "workflow_step": "planned_answer_node_missing_role",
-            "thread_id": thread_id,
-            "user_id": user_id,
-            "state_keys": list(state.keys())
-        })
-        return {"answer": "Error: Role not specified. The choose_role_to_answer_query node must be executed first to determine the appropriate role for answering this query."}
+    tools.append(report_based_answer_subagent)
+    tools.append(get_report_description)
+    tools.append(todays_date_tool)
+    tools.append(human_clarification_tool)
+    tools.append(write_todos)
+    tools.append(calculate)
+
     
     # Use user-specific agent pool to get cached React agent (role-specific for this user)
-    agent_exec = get_user_pooled_planned_answer_agent(user_id, tools, role, state_schema=PlannedAnswerAgentState) 
+    agent_exec = get_user_pooled_planned_answer_agent(user_id, tools, state_schema=PlannedAnswerAgentState) 
     
     if not agent_exec:
         logger.error("Failed to get planned answer agent", extra={
@@ -119,18 +113,14 @@ def create_planned_answer_node(state: State) -> dict:
         if websocket_progress_callback.progress_manager and thread_id:
             websocket_progress_callback._send_progress("🔬 Nyxo is starting comprehensive analysis planning...")
         
-        # Use synchronous invoke with retry logic and progress callbacks
+        # Use synchronous invoke with progress callbacks
         agent_input = {
             "messages": [message],
             "user_id": state['user_id'],
             "thread_id": state['thread_id'],
             "schema": state.get('schema')
         }
-        output = retry_on_rate_limit(
-            agent_exec.invoke,
-            agent_input,
-            config
-        )
+        output = agent_exec.invoke(agent_input, config)
         final_answer = GroqLLM().fetch_llm_response_gpt5(output, logger)
         messages = output['messages']
         logger.debug("Agent execution messages received", extra={
@@ -138,51 +128,8 @@ def create_planned_answer_node(state: State) -> dict:
             "thread_id": thread_id,
             "message_count": len(messages)
         })
-            
-        if isinstance(messages[-1], AIMessage):
-            final_answer = messages[-1].content
-        else:
-            final_answer = "No Response"
         
-        # Send completion message
-        if websocket_progress_callback.progress_manager and thread_id:
-            websocket_progress_callback._send_progress("✅ Analysis planning complete! Preparing detailed insights...")
-        
-        # Extract text content from final_answer
-        text_content = ""
-        if final_answer:
-            if isinstance(final_answer, list) and len(final_answer) > 0 and isinstance(final_answer[0], dict) and 'text' in final_answer[0]:
-                # Handle list format with text key
-                text_content = final_answer[0]['text']
-                logger.debug("Analysis text content extracted from list format", extra={
-                    "workflow_step": "planned_answer_text_extracted",
-                    "thread_id": thread_id,
-                    "content_length": len(text_content)
-                })
-            elif isinstance(final_answer, str):
-                # Handle direct string content from AIMessage
-                text_content = final_answer
-                logger.debug("Analysis text content extracted from string format", extra={
-                    "workflow_step": "planned_answer_text_extracted",
-                    "thread_id": thread_id,
-                    "content_length": len(text_content)
-                })
-            else:
-                # Handle other formats by converting to string
-                text_content = str(final_answer)
-                logger.warning("Analysis content in unexpected format, converted to string", extra={
-                    "workflow_step": "planned_answer_unexpected_format",
-                    "thread_id": thread_id,
-                    "final_answer_type": type(final_answer).__name__
-                })
-        else:
-            text_content = "No analysis content available"
-            logger.warning("No final_answer content received from agent", extra={
-                "workflow_step": "planned_answer_no_content",
-                "thread_id": thread_id
-            })
-        
-        return {"answer": text_content}
+        return {"answer": final_answer}
         
     except Exception as e:
         # Send error recovery message

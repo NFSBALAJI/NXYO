@@ -1,12 +1,11 @@
 
 from langgraph.graph import StateGraph, START, END
 
-from backend.ai.category_decision import choose_role_to_answer_query, make_category_decision, make_query_type_decision, retrun_fall_back, validate_output_of_query
+from backend.ai.category_decision import choose_role_to_answer_query, make_category_decision, make_query_type_decision, retrun_fall_back
 from backend.ai.exploration import answer_query_with_search_context, create_grpah_node, create_planned_answer_node, final_answer_node_data_base, further_questions_node
 from backend.ai.workflow_nodes.report_based_answer_node import check_if_report_selection_is_valid, report_based_answer_node, report_based_answer_report_selection_node, report_based_answer_report_selection_reflection_node
 from backend.streaming.state import State
 from backend.core.utils import check_if_data_or_analysis, check_if_general_or_law, check_if_is_valid
-from backend.ai.workflow_nodes.abbreviation_enhancement_node import abbreviation_enhancement_node
 from backend.ai.workflow_nodes.lawfirm_rules_node import lawfirm_rules_node
 
 def get_workflow(checkpointer=None):
@@ -34,9 +33,7 @@ def get_workflow(checkpointer=None):
     workflow.add_node("create_grpah_node", create_grpah_node)
     workflow.add_node("create_planned_answer_node", create_planned_answer_node)
     workflow.add_node("further_questions_node", further_questions_node)
-    workflow.add_node("validate_output_of_query", validate_output_of_query)
     workflow.add_node("retrun_fall_back", retrun_fall_back)
-    workflow.add_node("abbreviation_enhancement", abbreviation_enhancement_node)
     workflow.add_node("load_lawfirm_rules", lawfirm_rules_node)
     workflow.add_node("report_based_answer_node", report_based_answer_node)
     workflow.add_node("report_based_answer_report_selection_node", report_based_answer_report_selection_node)

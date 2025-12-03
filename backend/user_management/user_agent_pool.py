@@ -14,9 +14,7 @@ from langgraph.prebuilt import create_react_agent
 
 from backend.ai.llm_model import GroqLLM
 from backend.ai.Prompts import (
-    DATA_BASE_NODE_PROMPT, DATABASE_USAGE_GUIDELINES, 
-    PLAN_AND_ANSWER_PROMPT, CREATE_REPORT_SECTIONS_PROMPT, 
-    PLAN_AND_ANSWER_PROMPT_V2, PLAN_AND_ANSWER_PROMPT_V4, PLAN_AND_ANSWER_PROMPT_V6, PLAN_AND_ANSWER_PROMPT_V7
+    PLAN_AND_ANSWER_PROMPT_V7
 )
 from backend.ai.constants import REPORTS_LIST
 from backend.core.utils import get_description_from_role_json
@@ -40,28 +38,6 @@ class UserAgentPool:
         
         logger.info(f"Created agent pool for user {user_id} with role {role}")
     
-    def get_database_agent(self, tools, db_dialect="oracle"):
-        """Get cached database agent for this user"""
-        with self._lock:
-            if self._database_agent is None:
-                logger.info(f"Creating database agent for user {self.user_id}")
-                start_time = time.time()
-                
-                llm = GroqLLM().get_model()
-                self._database_agent = create_react_agent(
-                    llm, 
-                    tools=tools,
-                    prompt=DATA_BASE_NODE_PROMPT.format(
-                        dialect=db_dialect, 
-                        db_considerations=DATABASE_USAGE_GUIDELINES
-                    )
-                )
-                
-                agent_time = time.time() - start_time
-                logger.info(f"Database agent created for user {self.user_id} in {agent_time:.2f}s")
-            
-            self.last_accessed = datetime.now()
-            return self._database_agent
     
     def get_planned_answer_agent(self, tools, custom_role_key=None, state_schema=None):
         """Get cached planned answer agent for user's role"""
@@ -73,11 +49,7 @@ class UserAgentPool:
                 logger.info(f"Creating planned answer agent for user {self.user_id}")
                 start_time = time.time()
                 
-                llm = GroqLLM().get_o4mini_ai_model()
                 llm_gpt_5 = GroqLLM().get_gpt_5_ai_model()
-                
-                # Get role-specific description
-                role_description = get_description_from_role_json(custom_role_key)
                 
                 prompt_template = PLAN_AND_ANSWER_PROMPT_V7
                 
@@ -85,8 +57,6 @@ class UserAgentPool:
                     llm_gpt_5,
                     tools=tools,
                     prompt=prompt_template.format(
-                        role = custom_role_key,
-                        description=role_description,
                         Report_tools_description=REPORTS_LIST
                     ),
                     state_schema=state_schema
@@ -100,25 +70,6 @@ class UserAgentPool:
             self.last_accessed = datetime.now()
             return self._planned_answer_agents[user_id_key]
     
-    def get_sections_agent(self, tools):
-        """Get cached sections agent for this user"""
-        with self._lock:
-            if self._sections_agent is None:
-                logger.info(f"Creating sections agent for user {self.user_id}")
-                start_time = time.time()
-                
-                llm = GroqLLM().get_model()
-                self._sections_agent = create_react_agent(
-                    llm,
-                    tools=tools,
-                    prompt=CREATE_REPORT_SECTIONS_PROMPT
-                )
-                
-                agent_time = time.time() - start_time
-                logger.info(f"Sections agent created for user {self.user_id} in {agent_time:.2f}s")
-            
-            self.last_accessed = datetime.now()
-            return self._sections_agent
     
     def clear_cache(self):
         """Clear all cached agents for this user"""
@@ -133,35 +84,9 @@ class UserAgentPool:
         return datetime.now() - self.last_accessed > max_idle_time
     
     # Convenience methods for stateless execution
-    def execute_database_query(self, question: str, tools, db_dialect="oracle", previous_messages=None):
-        """Execute a database question using cached agent (stateless)"""
-        agent = self.get_database_agent(tools, db_dialect)
-        
-        # Build messages array
-        messages = []
-        if previous_messages:
-            messages.extend(previous_messages)
-        messages.append(HumanMessage(content=question))
-        
-        # Execute without thread_id for stateless operation
-        return agent.invoke({"messages": messages})
-    
     def execute_planned_answer(self, question: str, tools, custom_role_key=None, previous_messages=None):
         """Execute a planned answer question using cached agent (stateless)"""
         agent = self.get_planned_answer_agent(tools, custom_role_key)
-        
-        # Build messages array
-        messages = []
-        if previous_messages:
-            messages.extend(previous_messages)
-        messages.append(HumanMessage(content=question))
-        
-        # Execute without thread_id for stateless operation
-        return agent.invoke({"messages": messages})
-    
-    def execute_sections_generation(self, question: str, tools, previous_messages=None):
-        """Execute sections generation using cached agent (stateless)"""
-        agent = self.get_sections_agent(tools)
         
         # Build messages array
         messages = []
@@ -222,13 +147,6 @@ class UserAgentPoolManager:
             self._user_pools[user_id] = pool
             return pool
     
-    def get_user_database_agent(self, user_id: str, tools, db_dialect="oracle"):
-        """Get database agent for specific user"""
-        pool = self.get_user_pool(user_id)
-        if pool:
-            return pool.get_database_agent(tools, db_dialect)
-        return None
-    
     def get_user_planned_answer_agent(self, user_id: str, tools, custom_role_key=None, state_schema=None):
         """Get planned answer agent for specific user"""
         pool = self.get_user_pool(user_id)
@@ -236,21 +154,7 @@ class UserAgentPoolManager:
             return pool.get_planned_answer_agent(tools, custom_role_key, state_schema)
         return None
     
-    def get_user_sections_agent(self, user_id: str, tools):
-        """Get sections agent for specific user"""
-        pool = self.get_user_pool(user_id)
-        if pool:
-            return pool.get_sections_agent(tools)
-        return None
-    
     # Convenience methods for stateless execution
-    def execute_user_database_query(self, user_id: str, question: str, tools, db_dialect="oracle", previous_messages=None):
-        """Execute database query for specific user"""
-        pool = self.get_user_pool(user_id)
-        if pool:
-            return pool.execute_database_query(question, tools, db_dialect, previous_messages)
-        return None
-    
     def execute_user_planned_answer(self, user_id: str, question: str, tools, custom_role_key=None, previous_messages=None):
         """Execute planned answer for specific user"""
         pool = self.get_user_pool(user_id)
@@ -325,21 +229,9 @@ class UserAgentPoolManager:
 # Global instance
 _user_agent_pool_manager = UserAgentPoolManager()
 
-def get_user_pooled_database_agent(user_id: str, tools, db_dialect="oracle"):
-    """Get pooled database agent for specific user"""
-    return _user_agent_pool_manager.get_user_database_agent(user_id, tools, db_dialect)
-
 def get_user_pooled_planned_answer_agent(user_id: str, tools, custom_role_key=None, state_schema=None):
     """Get pooled planned answer agent for specific user"""
     return _user_agent_pool_manager.get_user_planned_answer_agent(user_id, tools, custom_role_key, state_schema)
-
-def get_user_pooled_sections_agent(user_id: str, tools):
-    """Get pooled sections agent for specific user"""
-    return _user_agent_pool_manager.get_user_sections_agent(user_id, tools)
-
-def execute_user_pooled_database_query(user_id: str, question: str, tools, db_dialect="oracle", previous_messages=None):
-    """Execute pooled database query for specific user"""
-    return _user_agent_pool_manager.execute_user_database_query(user_id, question, tools, db_dialect, previous_messages)
 
 def execute_user_pooled_planned_answer(user_id: str, question: str, tools, custom_role_key=None, previous_messages=None):
     """Execute pooled planned answer for specific user"""

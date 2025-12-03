@@ -5,8 +5,8 @@ set -e
 
 IMAGE_NAME="nyxo-backend:latest"
 IMAGE_FILE="nyxo-backend-latest.tar"
-S3_BUCKET="${S3_BUCKET:-your-bucket-name}"
-S3_KEY="${S3_KEY:-docker-images/nyxo-backend-latest.tar}"
+S3_BUCKET="${S3_BUCKET:-lawkpis}"
+S3_KEY="${S3_KEY:-Nyxo/nyxo-backend-latest.tar}"
 
 echo "📦 Saving Docker image ${IMAGE_NAME} to ${IMAGE_FILE}..."
 docker save ${IMAGE_NAME} -o ${IMAGE_FILE}

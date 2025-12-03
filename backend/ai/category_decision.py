@@ -1,4 +1,4 @@
-from backend.ai.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, VALIDATOR_NODE_PROMPT, Role_Decision
+from backend.ai.Prompts import CATEGORY_PROMPT, QUERY_TYPE_PROMPT, Role_Decision
 from backend.ai.llm_model import GroqLLM
 from backend.logging.logging_config import get_component_logger
 from backend.streaming.state import State, Category, FirmRole, QueryType
@@ -73,26 +73,6 @@ def choose_role_to_answer_query(state: State, model:str=None):
     role = output.role
     category_decision_logger.info(f"Chosen role for query '{state['query']}': {role}")
     return {"role": role}
-
-def validate_output_of_query(state: State):
-    logger = get_component_logger("validate_output_of_query", thread_id=state['thread_id'], user_id=state['user_id'])
-    """
-    Validate the output to make sure there is not hallucination or invalid response.
-    """
-    final_answer = state['answer']
-    query= state['query']
-    llm = GroqLLM().get_model()
-    prompt = PromptTemplate(
-        template=VALIDATOR_NODE_PROMPT,
-        input_variables=["query", "context"],
-    )
-    chain = prompt | llm
-    response = chain.invoke({"query": query, "context": final_answer})
-    if response.content == "VALID":
-        return {"is_valid": True}
-    else:
-        logger.error(f"Invalid output of query: {response.content}")
-        return {"is_valid": False, "error": response.content.split(",")[1]}
     
 def retrun_fall_back(state: State):
     """

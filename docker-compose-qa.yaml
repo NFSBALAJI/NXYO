@@ -1,0 +1,154 @@
+# Docker Compose for QA/Testing Environment
+# This runs alongside production on the same EC2 instance with different ports
+#
+# Ports:
+#   - PostgreSQL QA: 5433 (prod: 5432)
+#   - Backend QA: 5002 (prod: 5001)
+#   - Frontend QA: 3001 (prod: 3000)
+#
+# Test Users (pre-created):
+#   - test_admin / test123 (admin role)
+#   - test_user / test123 (user role)
+#
+# Usage:
+#   docker-compose -f docker-compose-qa.yaml up -d
+#   docker-compose -f docker-compose-qa.yaml down
+#   docker-compose -f docker-compose-qa.yaml logs -f
+
+version: '3.8'
+
+services:
+  postgres-qa:
+    image: postgres:15-alpine
+    container_name: nyxo-postgres-qa
+    environment:
+      POSTGRES_USER: ${QA_POSTGRES_USER:-nyxo_qa_user}
+      POSTGRES_PASSWORD: ${QA_POSTGRES_PASSWORD:-nyxo_qa_password}
+      POSTGRES_DB: ${QA_POSTGRES_DB:-nyxo_qa_db}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    # PostgreSQL performance tuning
+    command: >
+      postgres
+      -c max_connections=50
+      -c shared_buffers=128MB
+      -c effective_cache_size=256MB
+      -c work_mem=8MB
+      -c maintenance_work_mem=32MB
+    volumes:
+      - postgres_qa_data:/var/lib/postgresql/data
+      - ./init-qa.sql:/docker-entrypoint-initdb.d/init-qa.sql:ro
+    ports:
+      - "${QA_POSTGRES_PORT:-5433}:5432"
+    networks:
+      - nyxo-qa-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${QA_POSTGRES_USER:-nyxo_qa_user} -d ${QA_POSTGRES_DB:-nyxo_qa_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+
+  nyxo-backend-qa:
+    image: nyxo-backend:latest
+    container_name: nyxo-backend-qa
+    environment:
+      - USE_POSTGRES=true
+      - POSTGRES_HOST=postgres-qa
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${QA_POSTGRES_DB:-nyxo_qa_db}
+      - POSTGRES_USER=${QA_POSTGRES_USER:-nyxo_qa_user}
+      - POSTGRES_PASSWORD=${QA_POSTGRES_PASSWORD:-nyxo_qa_password}
+      - DATABASE_URL=postgresql://${QA_POSTGRES_USER:-nyxo_qa_user}:${QA_POSTGRES_PASSWORD:-nyxo_qa_password}@postgres-qa:5432/${QA_POSTGRES_DB:-nyxo_qa_db}
+      - JWT_SECRET=${QA_JWT_SECRET:-qa_secret_key_for_testing}
+      - NYXO_MASTER_KEY=${QA_NYXO_MASTER_KEY:-qa_master_key_for_testing}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TAVILY_API_KEY=${TAVILY_API_KEY}
+      - LOG_LEVEL=${QA_LOG_LEVEL:-DEBUG}
+      # Oracle database connection (use QA Oracle if available, or same as prod for testing)
+      - ORACLE_HOST=${QA_ORACLE_HOST:-${ORACLE_HOST}}
+      - ORACLE_PORT=${QA_ORACLE_PORT:-${ORACLE_PORT}}
+      - ORACLE_SERVICE_NAME=${QA_ORACLE_SERVICE_NAME:-${ORACLE_SERVICE_NAME}}
+      # Uvicorn configuration - QA runs on port 5002
+      - UVICORN_PORT=5002
+      - UVICORN_WORKERS=${QA_UVICORN_WORKERS:-1}
+      - UVICORN_TIMEOUT_KEEP_ALIVE=${UVICORN_TIMEOUT_KEEP_ALIVE:-120}
+      # Pool cleanup configuration
+      - POOL_CLEANUP_INTERVAL_SECONDS=${POOL_CLEANUP_INTERVAL_SECONDS:-300}
+      - POOL_MAX_IDLE_MINUTES=${POOL_MAX_IDLE_MINUTES:-30}
+    ports:
+      - "${QA_BACKEND_PORT:-5002}:5002"
+    volumes:
+      - ./data-qa:/app/data
+      - ./logs-qa:/app/logs
+      - ./uploads-qa:/app/uploads
+    depends_on:
+      postgres-qa:
+        condition: service_healthy
+    networks:
+      - nyxo-qa-network
+    restart: unless-stopped
+    # Resource limits - reduced for QA environment
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5002/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    command: sh -c "PYTHONPATH=/app python api/main.py"
+
+  nyxo-frontend-qa:
+    image: nyxo-frontend:qa
+    build:
+      context: ../nyxo-frontend
+      dockerfile: Dockerfile
+      args:
+        # Point to QA backend - adjust this URL based on your setup
+        # For same EC2 instance, use the public IP or domain with QA port
+        VITE_API_BASE_URL: ${QA_VITE_API_BASE_URL:-https://localhost:5002}
+    container_name: nyxo-frontend-qa
+    ports:
+      - "${QA_FRONTEND_PORT:-3001}:80"
+      - "${QA_FRONTEND_SSL_PORT:-4431}:443"
+    environment:
+      - NODE_ENV=qa
+    volumes:
+      # Mount SSL certs if using HTTPS
+      - ../nyxo-frontend/certs:/etc/nginx/certs:ro
+    depends_on:
+      - nyxo-backend-qa
+    networks:
+      - nyxo-qa-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+volumes:
+  postgres_qa_data:
+    driver: local
+
+networks:
+  nyxo-qa-network:
+    driver: bridge
+    # Optionally connect to production network for shared resources
+    # external: true

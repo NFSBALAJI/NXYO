@@ -638,23 +638,78 @@ def scale_numbers(list: list[float]):
 class MathsToolkit(BaseToolkit):
     """Maths toolkit"""
     def get_tools(self):
-        maths_tools = [add, subtract, multiply, divide, percent, average, add_all, max, min,scale_numbers]
+        maths_tools = [add, subtract, multiply, divide, percent, average, add_all, max, min, scale_numbers]
         return maths_tools
 
 @tool
-def calculate(expression: str) -> str:
+def calculate(expressions: str) -> str:
     """
-    Perform mathematical calculations.
-    Use this for math questions that don't need database data.
+    Perform mathematical calculations. Supports BOTH single and batch calculations.
+    
+    For SINGLE calculation:
+        Input: "100 + 200"
+        Output: "Result: 300"
+    
+    For BATCH calculations (preferred for multiple calculations - saves time):
+        Input: JSON object mapping names to expressions
+        '{"total_hours": "120.5 + 95.25", "utilization": "(150 / 200) * 100", "avg": "(1500 + 2000 + 1800) / 3"}'
+        
+        Output: JSON with all results
+        '{"total_hours": 215.75, "utilization": 75.0, "avg": 1766.67}'
     
     Args:
-        expression: Mathematical expression to evaluate
+        expressions: Either a single math expression OR a JSON object with named expressions
     
     Returns:
-        Calculation result
+        Single result OR JSON object with all named results
     """
+    logger = get_component_logger("calculate")
+    
     try:
-        result = eval(expression)  # Use safe eval in production!
-        return f"Result: {result}"
-    except:
-        return "Invalid expression"
+        # Try to parse as JSON for batch mode
+        parsed = json.loads(expressions)
+        
+        if isinstance(parsed, dict):
+            # Batch mode: {"name1": "expr1", "name2": "expr2", ...}
+            logger.info(f"Batch calculate called with {len(parsed)} expressions")
+            results = {}
+            errors = {}
+            
+            for name, expr in parsed.items():
+                try:
+                    # Safe eval with limited scope
+                    result = eval(str(expr), {"__builtins__": {}}, {"abs": abs, "round": round, "min": min, "max": max, "sum": sum, "len": len})
+                    # Round to 2 decimal places if it's a float
+                    if isinstance(result, float):
+                        result = round(result, 2)
+                    results[name] = result
+                except Exception as e:
+                    errors[name] = f"Error: {str(e)}"
+                    logger.error(f"Error evaluating '{name}': {expr} - {str(e)}")
+            
+            response = results
+            if errors:
+                response["_errors"] = errors
+            
+            logger.info(f"Batch calculate completed: {len(results)} results, {len(errors)} errors")
+            return json.dumps(response)
+        else:
+            # Single expression passed as JSON (unlikely but handle it)
+            result = eval(str(parsed), {"__builtins__": {}}, {"abs": abs, "round": round, "min": min, "max": max, "sum": sum, "len": len})
+            if isinstance(result, float):
+                result = round(result, 2)
+            return f"Result: {result}"
+            
+    except json.JSONDecodeError:
+        # Not JSON - single expression mode (original behavior)
+        try:
+            result = eval(expressions, {"__builtins__": {}}, {"abs": abs, "round": round, "min": min, "max": max, "sum": sum, "len": len})
+            if isinstance(result, float):
+                result = round(result, 2)
+            return f"Result: {result}"
+        except Exception as e:
+            logger.error(f"Error evaluating expression '{expressions}': {str(e)}")
+            return f"Invalid expression: {str(e)}"
+    except Exception as e:
+        logger.error(f"Error in calculate: {str(e)}")
+        return f"Error: {str(e)}"
